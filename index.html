@@ -1131,6 +1131,10 @@ button.tp-clickable:hover{transform:translateY(-2px);border-color:#fff;}
 .tp-order{text-align:center;color:#e2e8f0;margin:12px 0;font-weight:700;min-height:1.5em;}
 .tp-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
 @media (max-width:640px){.tp-card{min-height:104px}.tp-card img{width:52px;height:52px}}
+#moves-container .special-row{grid-column:1 / -1;display:flex;flex-wrap:nowrap;gap:8px;width:100%;}
+#moves-container .special-row > button{flex:1 1 0;min-width:0;padding:4px 6px;font-size:clamp(.6rem,1.7vw,.85rem);line-height:1.2;white-space:normal;overflow-wrap:anywhere;}
+body.smartphone-mode #moves-container .special-row{gap:4px;}
+body.smartphone-mode #moves-container .special-row > button{font-size:clamp(.5rem,2.6vw,.7rem);padding:2px 3px;}
 </style>
 </head>
 <body class="bg-gray-100 flex items-center justify-center min-h-screen">
@@ -1871,9 +1875,11 @@ document.addEventListener('DOMContentLoaded', () => {
         currentPlayerItemIndex = 3;
         if (onlineMode) {
             onlineLocalItemsReady = true;
-            onlineSend({type:'items-ready'});
-            onlineShowWaiting('持ちものの選択が完了しました。相手の選択完了を待っています…');
-            onlineTryBeginTeraSelection();
+            onlineLocalPartySent = true;
+            // 相手には6匹の顔ぶれだけを見せる（持ち物は最終の3匹確定まで送らない）
+            onlineSend({type:'party', keys:[...selectedPlayerKeys]});
+            onlineShowWaiting('6匹の選出が完了しました。相手の選出を待っています…');
+            onlineTryShowPreview();
             return;
         }
         showOpponentSelection();
@@ -2303,6 +2309,9 @@ let onlineLocalItemsReady = false;
 let onlineRemoteItemsReady = false;
 let onlineTeraSelectionStarted = false;
 let onlineRemoteTeamData = null;
+let onlineLocalPartySent = false;      // 6匹の顔ぶれを送信済みか
+let onlineRemotePartyKeys = null;      // 相手の6匹（見せ合い用。持ち物は送られない）
+let onlinePreviewShown = false;
 let onlineActionResolver = null;
 let onlineQueuedActions = [];
 let onlineWaitingForRemote = false;
@@ -2779,6 +2788,8 @@ function onlineShowOnly(screen) {
         selectionScreen.style.display = 'block';
     } else if (screen === 'items') {
         itemSelectionScreen.style.display = 'block';
+    } else if (screen === 'preview') {
+        if (teamPreviewScreen) teamPreviewScreen.style.display = 'block';
     } else if (screen === 'tera') {
         if (teraSelectionScreen) teraSelectionScreen.style.display = 'block';
     } else if (screen === 'battle') {
@@ -2898,9 +2909,18 @@ function setupOnlineConnection(conn, role) {
     conn.on('open', () => {
         connectionOpened = true;
         clearTimeout(connectionTimeout);
-        onlineLobbyStatus.textContent = role === 'host' ? '相手が接続しました。自分の3匹を選んでください。' : '接続しました。自分の3匹を選んでください。';
+        onlineLobbyStatus.textContent = role === 'host' ? '相手が接続しました。自分の6匹を選んでください。' : '接続しました。自分の6匹を選んでください。';
 
         // 接続成功後は、ルーム画面に留まらずポケモン選択へ進む
+        onlineLocalPartySent = false;
+        onlineRemotePartyKeys = null;
+        onlinePreviewShown = false;
+        onlineLocalReady = false;
+        onlineRemoteReady = false;
+        onlineLocalItemsReady = false;
+        onlineRemoteItemsReady = false;
+        onlineTeraSelectionStarted = false;
+        onlineRemoteTeamData = null;
         selectedPlayerKeys = [];
         selectedPlayerItemNames = [];
         selectedOpponentKeys = [];
@@ -2948,7 +2968,7 @@ function onlineTryStartHostBattle() {
     if (!onlineConn || !onlineConn.open) return;
     if (!onlineLocalReady || !onlineRemoteReady) return;
     if (onlineBattleStarted || onlineBattleStartSent) return;
-    if (selectedPlayerKeys.length !== getPickCount() || selectedPlayerItemNames.length !== getPickCount()) return;
+    if (selectedPlayerKeys.length !== 3 || selectedPlayerItemNames.length !== 3) return;
     if (!onlineRemoteTeamData || !Array.isArray(onlineRemoteTeamData.keys) || onlineRemoteTeamData.keys.length !== 3) return;
 
     onlineBattleStartSent = true;
@@ -2984,6 +3004,16 @@ function handleOnlineData(data) {
         (team.teraTypes === undefined ||
             (Array.isArray(team.teraTypes) && team.teraTypes.length === 3 &&
              team.teraTypes.every(type => typeof type === 'string' && type.length <= 30)));
+    if (data.type === 'party') {
+        const validKey = key =>
+            typeof key === 'string' && key.length > 0 && key.length <= 120 &&
+            (Object.prototype.hasOwnProperty.call(pokemonBaseData, key) ||
+             Object.prototype.hasOwnProperty.call(customOriginalPokemonBaseData, key));
+        if (!Array.isArray(data.keys) || data.keys.length !== 6 || !data.keys.every(validKey)) return;
+        onlineRemotePartyKeys = [...data.keys];
+        onlineTryShowPreview();
+        return;
+    }
     if (data.type === 'team' || data.type === 'battle-start') {
         if (!validTeam(data.team)) return;
     } else if (data.type === 'action') {
@@ -3005,7 +3035,7 @@ function handleOnlineData(data) {
         return;
     }
     if (data.type === 'hello') {
-        onlineLobbyStatus.textContent = '相手が接続しました。自分の3匹を選んでください。';
+        onlineLobbyStatus.textContent = '相手が接続しました。自分の6匹を選んでください。';
         return;
     }
     if (data.type === 'items-ready') {
@@ -3023,6 +3053,7 @@ function handleOnlineData(data) {
                 onlineTryStartHostBattle();
             } else if (
                 selectedPlayerKeys.length < getPickCount() &&
+                !onlineLocalPartySent &&
                 !onlineLocalItemsReady &&
                 !onlineTeraSelectionStarted &&
                 !onlineLocalReady
@@ -3030,7 +3061,7 @@ function handleOnlineData(data) {
                 // 相手の選出完了通知で画面を戻すのは、自分がまだポケモン選択中のときだけ。
                 // 持ち物選択・テラスタイプ選択・選出完了後は、オンラインの進行状態を優先する。
                 showPlayerSelection();
-                selectionTitle.textContent = '相手の選出が完了しました。あなたの3匹を選んでください。';
+                selectionTitle.textContent = '相手の選出が完了しました。あなたの6匹を選んでください。';
             }
         }
         return;
@@ -3113,6 +3144,13 @@ function handleOnlineData(data) {
     }
 }
 
+function onlineTryShowPreview() {
+    if (!onlineMode || !onlineLocalPartySent || !onlineRemotePartyKeys || onlinePreviewShown) return;
+    if (!onlineConn || !onlineConn.open) return;
+    onlinePreviewShown = true;
+    showTeamPreview('online');
+}
+
 function onlineTryBeginTeraSelection() {
     if (!onlineMode || !onlineLocalItemsReady || !onlineRemoteItemsReady || onlineTeraSelectionStarted) return;
     onlineTeraSelectionStarted = true;
@@ -3124,7 +3162,7 @@ function onlineSubmitLocalTeam() {
         alert('対戦相手との接続がまだできていません。');
         return;
     }
-    if (selectedPlayerKeys.length !== getPickCount() || selectedPlayerItemNames.length !== getPickCount() || (teraRuleEnabled && selectedPlayerTeraTypes.length !== 3)) {
+    if (selectedPlayerKeys.length !== 3 || selectedPlayerItemNames.length !== 3 || (teraRuleEnabled && selectedPlayerTeraTypes.length !== 3)) {
         alert('ポケモン3匹・持ち物3つ・テラスタイプ3つを選んでください。');
         return;
     }
@@ -3168,7 +3206,7 @@ function onlineStartGuestBattle(hostTeam) {
 
 function onlineCleanup() {
     safeSessionStorage.removeItem('pokemonBattleInProgress');
-    onlineMode=false; onlineRole=null; onlineLocalReady=false; onlineRemoteReady=false; onlineLocalItemsReady=false; onlineRemoteItemsReady=false; onlineTeraSelectionStarted=false; onlineRemoteTeamData=null; onlineBattleStarted=false; onlineBattleStartSent=false;
+    onlineMode=false; onlineRole=null; onlineLocalReady=false; onlineRemoteReady=false; onlineLocalItemsReady=false; onlineRemoteItemsReady=false; onlineLocalPartySent=false; onlineRemotePartyKeys=null; onlinePreviewShown=false; if (typeof stopTeamPreviewTimer === 'function') stopTeamPreviewTimer(); if (typeof teamPreviewScreen !== 'undefined' && teamPreviewScreen) teamPreviewScreen.style.display='none'; onlineTeraSelectionStarted=false; onlineRemoteTeamData=null; onlineBattleStarted=false; onlineBattleStartSent=false;
     // 接続終了時に行動待ちの Promise を解放し、次の対戦へ古い入力を持ち越さない。
     if (onlineActionResolver) { const resolve = onlineActionResolver; onlineActionResolver = null; resolve(null); }
     onlineQueuedActions = [];
@@ -5043,7 +5081,7 @@ function getShownName(pokemon){
     // ============================================================
     // 選出数：CPU対戦は6匹→見せ合いで3匹、オンライン対戦は従来どおり3匹
     // ============================================================
-    function getPickCount() { return onlineMode ? 3 : 6; }
+    function getPickCount() { return 6; }  // 持ち寄る数。最終的に場へ出すのは3匹
 
     let pendingDifficultyLevel = 'normal';
     let tpSelected = [];
@@ -5057,10 +5095,14 @@ function getShownName(pokemon){
     function showTeamPreview(difficultyKey) {
         pendingDifficultyLevel = difficultyKey;
         tpSelected = [];
-        [selectionScreen, itemSelectionScreen, opponentSelectionScreen, opponentItemSelectionScreen, difficultySelectionScreen].forEach(el => { if (el) el.style.display = 'none'; });
-        const tera = document.getElementById('tera-selection-screen');
-        if (tera) tera.style.display = 'none';
-        battleScreen.style.display = 'none';
+        if (onlineMode) {
+            onlineShowOnly('preview');   // 待機画面などを隠して見せ合い画面だけ表示
+        } else {
+            [selectionScreen, itemSelectionScreen, opponentSelectionScreen, opponentItemSelectionScreen, difficultySelectionScreen].forEach(el => { if (el) el.style.display = 'none'; });
+            const tera = document.getElementById('tera-selection-screen');
+            if (tera) tera.style.display = 'none';
+            battleScreen.style.display = 'none';
+        }
         teamPreviewScreen.style.display = 'block';
         renderTeamPreview();
 
@@ -5077,7 +5119,7 @@ function getShownName(pokemon){
         draw();
         tpTimerId = setInterval(() => {
             // 画面が閉じられていたら止める
-            if (teamPreviewScreen.style.display === 'none') { stopTeamPreviewTimer(); return; }
+            if (teamPreviewScreen.style.display === 'none' || gameContainer.style.display === 'none') { stopTeamPreviewTimer(); return; }
             remain--;
             draw();
             if (remain <= 0) {
@@ -5093,7 +5135,7 @@ function getShownName(pokemon){
 
     function renderTeamPreview() {
         const makeCard = (key, idx, isPlayer) => {
-            const p = pokemonBaseData[key];
+            const p = pokemonBaseData[key] || customOriginalPokemonBaseData[key];
             const card = document.createElement(isPlayer ? 'button' : 'div');
             if (isPlayer) card.type = 'button';
             card.className = 'tp-card' + (isPlayer ? ' tp-clickable' : '');
@@ -5138,7 +5180,7 @@ function getShownName(pokemon){
         pList.innerHTML = '';
         oList.innerHTML = '';
         selectedPlayerKeys.forEach((key, i) => pList.appendChild(makeCard(key, i, true)));
-        selectedOpponentKeys.forEach((key, i) => oList.appendChild(makeCard(key, i, false)));
+        (onlineMode ? (onlineRemotePartyKeys || []) : selectedOpponentKeys).forEach((key, i) => oList.appendChild(makeCard(key, i, false)));
 
         const orderEl = document.getElementById('tp-order');
         const marks = ['①', '②', '③'];
@@ -5198,6 +5240,19 @@ function getShownName(pokemon){
         if (tpSelected.length !== 3) return;
         stopTeamPreviewTimer();
         const pIdx = [...tpSelected];
+
+        if (onlineMode) {
+            // 対人戦：自分の3匹だけを確定し、テラスタイプ選択→従来の team 送信へ進む
+            const pkO = selectedPlayerKeys, piO = selectedPlayerItemNames;
+            selectedPlayerKeys = pIdx.map(i => pkO[i]);
+            selectedPlayerItemNames = pIdx.map(i => piO[i]);
+            currentPlayerItemIndex = 3;
+            teamPreviewScreen.style.display = 'none';
+            onlineTeraSelectionStarted = true;
+            beginTeraSelection('player');
+            return;
+        }
+
         const cIdx = cpuChooseTeamIndices(pendingDifficultyLevel);
 
         const pk = selectedPlayerKeys, pi = selectedPlayerItemNames;
@@ -5241,9 +5296,7 @@ function getShownName(pokemon){
 
         if(document.getElementById('mode-selection-screen')) document.getElementById('mode-selection-screen').style.display = 'none';
         selectionScreen.style.display = 'block';
-        if (selectionTitle) selectionTitle.textContent = onlineMode
-            ? 'せんとうに だす ポケモンを えらんでくれ！'
-            : 'パーティの ポケモンを 6匹 えらんでくれ！（このあと 3匹に しぼります）';
+        if (selectionTitle) selectionTitle.textContent = 'パーティの ポケモンを 6匹 えらんでくれ！（このあと 3匹に しぼります）';
 
         pokemonSelectionGrid.innerHTML = '';
         if(playerPokemonSearch)playerPokemonSearch.value='';
@@ -7057,6 +7110,17 @@ async function endDynamax(pokemon, isPlayer) {
     await showMessage(`${getShownName(pokemon)} の ダイマックスが とけた！`);
 }
 
+function appendSpecialButton(btn) {
+    // テラスタル／ダイマックス／メガシンカ／Zワザを、技ボタンの下の1行にまとめる
+    let row = movesContainer.querySelector(':scope > .special-row');
+    if (!row) {
+        row = document.createElement('div');
+        row.className = 'special-row';
+        movesContainer.appendChild(row);
+    }
+    row.appendChild(btn);
+}
+
 function updateMoves() {
     // 技画面は常に2×2のレイアウトに戻す
     // （交代画面で3列に変更されたあとも、交代先の技を2×2で表示する）
@@ -7193,7 +7257,7 @@ if (
         }
     };
 
-    movesContainer.appendChild(teraBtn);
+    appendSpecialButton(teraBtn);
 }
 
     // ダイマックス：チームで1回、3ターン。技を選ぶときに発動を予約する。
@@ -7216,7 +7280,7 @@ if (
                 messageText.textContent = 'ダイマックスを とりやめた！';
             }
         };
-        movesContainer.appendChild(dynamaxBtn);
+        appendSpecialButton(dynamaxBtn);
     }
 
     // メガ進化
@@ -7250,7 +7314,7 @@ if (
             }
         };
 
-        movesContainer.appendChild(megaBtn);
+        appendSpecialButton(megaBtn);
     }
     // ===== Zワザ =====
 if (canUseZMove(playerPokemon)) {
@@ -7331,7 +7395,7 @@ btn.onmouseout = () => {
         movesContainer.appendChild(zMoveBackButton);
     };
 
-    movesContainer.appendChild(zBtn);
+    appendSpecialButton(zBtn);
 }
 
     // 「たたかう」から入った技選択画面を閉じて、
