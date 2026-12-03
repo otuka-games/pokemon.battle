@@ -1104,6 +1104,34 @@
             opacity:.55;
         }
 </style>
+<style id="team-preview-style">
+#team-preview-screen{background:rgba(15,23,42,.94)!important;border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.28);padding:clamp(14px,3vw,28px)!important;}
+#team-preview-screen h2{color:#f8fafc;text-shadow:none;font-size:clamp(1.05rem,2.5vw,1.45rem);font-weight:800;line-height:1.5;}
+.tp-wrap{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;align-items:stretch;}
+.tp-panel{flex:1 1 280px;max-width:430px;border:3px solid;border-radius:12px;overflow:hidden;}
+.tp-panel.tp-player{border-color:#1d4ed8;background:linear-gradient(#bfe3f5,#7fc0e6);}
+.tp-panel.tp-opponent{border-color:#c2410c;background:linear-gradient(#fbd3a6,#f4a261);}
+.tp-name{color:#fff;font-weight:800;padding:6px 12px;font-size:1rem;}
+.tp-player .tp-name{background:#1d4ed8;}
+.tp-opponent .tp-name{background:#c2410c;}
+.tp-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;}
+.tp-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:8px;background:rgba(255,255,255,.55);border:3px solid transparent;color:#111;font-size:.75rem;font-weight:700;text-align:center;min-height:118px;font-family:inherit;}
+.tp-card img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;}
+.tp-card .tp-lv{font-size:.7rem;color:#374151;}
+.tp-card .tp-types{font-size:.65rem;color:#475569;font-weight:600;}
+.tp-card .tp-item{font-size:.65rem;color:#1d4ed8;font-weight:700;overflow-wrap:anywhere;}
+button.tp-clickable{cursor:pointer;transition:transform .12s,border-color .12s;}
+button.tp-clickable:hover{transform:translateY(-2px);border-color:#fff;}
+.tp-card.is-picked{border-color:#facc15;background:rgba(255,255,255,.92);box-shadow:0 0 0 3px rgba(250,204,21,.5);}
+.tp-badge{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#facc15;color:#111;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.8rem;}
+.tp-timer{margin:16px auto 0;max-width:420px;text-align:center;border:3px solid #cbd5e1;border-radius:12px;background:linear-gradient(#374151,#111827);color:#fff;padding:8px 12px;}
+.tp-timer-label{font-size:.8rem;letter-spacing:.08em;}
+.tp-time{font-size:1.5rem;font-weight:800;}
+.tp-timer.is-low .tp-time{color:#f87171;}
+.tp-order{text-align:center;color:#e2e8f0;margin:12px 0;font-weight:700;min-height:1.5em;}
+.tp-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+@media (max-width:640px){.tp-card{min-height:104px}.tp-card img{width:52px;height:52px}}
+</style>
 </head>
 <body class="bg-gray-100 flex items-center justify-center min-h-screen">
 <div id="selection-tooltip" class="fixed hidden nes-container bg-white/95 p-2 text-xs z-[100] w-auto pointer-events-none"></div>
@@ -1298,7 +1326,7 @@ ON</button>
         </div>
 
         <div id="opponent-selection-screen" class="hidden p-4">
-            <h2 class="text-center text-lg md:text-2xl mb-4 text-outline">あいての ポケモンを えらんでくれ！</h2>
+            <h2 class="text-center text-lg md:text-2xl mb-4 text-outline">あいての ポケモンを 6匹 えらんでくれ！</h2>
             <div id="opponent-selection-preview" class="pokemon-selection-preview" aria-live="polite"></div>
             <div style="max-width:520px;margin:0 auto 14px;">
                 <input id="opponent-pokemon-search" type="text" autocomplete="off" placeholder="相手のポケモン名で検索（例：リザ、ガブリ）" aria-label="相手のポケモンを検索" style="width:100%;padding:10px;border:2px solid #333;border-radius:6px;color:#111;box-sizing:border-box;">
@@ -1330,6 +1358,29 @@ ON</button>
         <div id="difficulty-selection-screen" class="hidden p-4">
             <h2 class="text-center text-lg md:text-2xl mb-4 text-outline">あいての つよさを えらんでくれ！</h2>
             <div id="difficulty-selection-grid" class="flex flex-wrap justify-center items-center gap-4">
+            </div>
+        </div>
+
+<div id="team-preview-screen" class="hidden p-4" style="display:none;">
+            <h2 class="text-center text-lg md:text-2xl mb-4 text-outline">みせあい！ たたかう 3匹を えらんでくれ！</h2>
+            <div class="tp-wrap">
+                <div class="tp-panel tp-player">
+                    <div class="tp-name">じぶん</div>
+                    <div id="tp-player-list" class="tp-list"></div>
+                </div>
+                <div class="tp-panel tp-opponent">
+                    <div class="tp-name">あいて</div>
+                    <div id="tp-opponent-list" class="tp-list"></div>
+                </div>
+            </div>
+            <div id="tp-timer" class="tp-timer">
+                <div class="tp-timer-label">SELECT TIME</div>
+                <div id="tp-timer-text" class="tp-time">01:30</div>
+            </div>
+            <p id="tp-order" class="tp-order"></p>
+            <div class="tp-actions">
+                <button id="tp-reset-button" type="button" class="btn-primary border-2 border-gray-800 font-bold py-2 px-4 rounded shadow-md">えらびなおす</button>
+                <button id="tp-confirm-button" type="button" class="btn-primary border-2 border-gray-800 font-bold py-2 px-4 rounded shadow-md" disabled>3匹を決定</button>
             </div>
         </div>
 
@@ -1804,19 +1855,19 @@ document.addEventListener('DOMContentLoaded', () => {
     if(playerPokemonSearch)playerPokemonSearch.addEventListener('input',()=>filterPokemonSelectionCards(pokemonSelectionGrid,playerPokemonSearch.value));
     if(opponentPokemonSearch)opponentPokemonSearch.addEventListener('input',()=>filterPokemonSelectionCards(opponentPokemonSelectionGrid,opponentPokemonSearch.value));
     confirmPlayerSelectionButton?.addEventListener('click', () => {
-        if (selectedPlayerKeys.length !== 3) return;
+        if (selectedPlayerKeys.length !== getPickCount()) return;
         currentPlayerItemIndex = 0;
         selectedPlayerItemNames = [];
         showItemSelection();
     });
     confirmOpponentSelectionButton?.addEventListener('click', () => {
-        if (selectedOpponentKeys.length !== 3) return;
+        if (selectedOpponentKeys.length !== getPickCount()) return;
         currentOpponentItemIndex = 0;
         selectedOpponentItemNames = [];
         showOpponentItemSelection();
     });
     confirmPlayerItemsButton?.addEventListener('click', () => {
-        if (selectedPlayerItemNames.length !== 3) return;
+        if (selectedPlayerItemNames.length !== getPickCount()) return;
         currentPlayerItemIndex = 3;
         if (onlineMode) {
             onlineLocalItemsReady = true;
@@ -1825,12 +1876,12 @@ document.addEventListener('DOMContentLoaded', () => {
             onlineTryBeginTeraSelection();
             return;
         }
-        beginTeraSelection('player');
+        showOpponentSelection();
     });
     confirmOpponentItemsButton?.addEventListener('click', () => {
-        if (selectedOpponentItemNames.length !== 3) return;
-        currentOpponentItemIndex = 3;
-        beginTeraSelection('opponent');
+        if (selectedOpponentItemNames.length !== getPickCount()) return;
+        currentOpponentItemIndex = getPickCount();
+        showDifficultySelection();
     });
     const randomOpponentButton = document.getElementById('random-opponent-button');
     const opponentItemSelectionScreen = document.getElementById('opponent-item-selection-screen');
@@ -1838,6 +1889,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const opponentItemSelectionTitle = document.getElementById('opponent-item-selection-title');
     const difficultySelectionScreen = document.getElementById('difficulty-selection-screen');
     const difficultySelectionGrid = document.getElementById('difficulty-selection-grid');
+    const teamPreviewScreen = document.getElementById('team-preview-screen');
     const battleScreen = document.getElementById('battle-screen');
     const player = { nameEl: document.getElementById('player-name'), hpBar: document.getElementById('player-hp'), currentHpEl: document.getElementById('player-current-hp'), maxHpEl: document.getElementById('player-max-hp'), sprite: document.getElementById('player-sprite'), tooltip: document.getElementById('player-tooltip'), statusEl: document.getElementById('player-status') };
     const opponent = { nameEl: document.getElementById('opponent-name'), hpBar: document.getElementById('opponent-hp'), sprite: document.getElementById('opponent-sprite'), tooltip: document.getElementById('opponent-tooltip'), statusEl: document.getElementById('opponent-status') };
@@ -1867,7 +1919,7 @@ document.getElementById("reset-no-button");
         itemSelectionScreen.style.display = 'none';
         opponentSelectionScreen.style.display = 'none';
         opponentItemSelectionScreen.style.display = 'none';
-        difficultySelectionScreen.style.display = 'none';
+        difficultySelectionScreen.style.display = 'none'; if (typeof teamPreviewScreen !== 'undefined' && teamPreviewScreen) teamPreviewScreen.style.display = 'none';
         battleScreen.style.display = 'none';
         if (typeof screenOverlay !== 'undefined') screenOverlay.classList.remove('active');
         if (typeof gameOverScreen !== 'undefined') gameOverScreen.style.display = 'none';
@@ -2714,7 +2766,7 @@ function onlineShowOnly(screen) {
     itemSelectionScreen.style.display = 'none';
     opponentSelectionScreen.style.display = 'none';
     opponentItemSelectionScreen.style.display = 'none';
-    difficultySelectionScreen.style.display = 'none';
+    difficultySelectionScreen.style.display = 'none'; if (typeof teamPreviewScreen !== 'undefined' && teamPreviewScreen) teamPreviewScreen.style.display = 'none';
     const teraSelectionScreen = document.getElementById('tera-selection-screen');
     if (teraSelectionScreen) teraSelectionScreen.style.display = 'none';
     battleScreen.style.display = 'none';
@@ -2896,7 +2948,7 @@ function onlineTryStartHostBattle() {
     if (!onlineConn || !onlineConn.open) return;
     if (!onlineLocalReady || !onlineRemoteReady) return;
     if (onlineBattleStarted || onlineBattleStartSent) return;
-    if (selectedPlayerKeys.length !== 3 || selectedPlayerItemNames.length !== 3) return;
+    if (selectedPlayerKeys.length !== getPickCount() || selectedPlayerItemNames.length !== getPickCount()) return;
     if (!onlineRemoteTeamData || !Array.isArray(onlineRemoteTeamData.keys) || onlineRemoteTeamData.keys.length !== 3) return;
 
     onlineBattleStartSent = true;
@@ -2970,7 +3022,7 @@ function handleOnlineData(data) {
                 // 相手が先でも自分が先でも、共通の開始判定に通す。
                 onlineTryStartHostBattle();
             } else if (
-                selectedPlayerKeys.length < 3 &&
+                selectedPlayerKeys.length < getPickCount() &&
                 !onlineLocalItemsReady &&
                 !onlineTeraSelectionStarted &&
                 !onlineLocalReady
@@ -3072,7 +3124,7 @@ function onlineSubmitLocalTeam() {
         alert('対戦相手との接続がまだできていません。');
         return;
     }
-    if (selectedPlayerKeys.length !== 3 || selectedPlayerItemNames.length !== 3 || (teraRuleEnabled && selectedPlayerTeraTypes.length !== 3)) {
+    if (selectedPlayerKeys.length !== getPickCount() || selectedPlayerItemNames.length !== getPickCount() || (teraRuleEnabled && selectedPlayerTeraTypes.length !== 3)) {
         alert('ポケモン3匹・持ち物3つ・テラスタイプ3つを選んでください。');
         return;
     }
@@ -4988,6 +5040,187 @@ function getShownName(pokemon){
 
     return pokemon.name;
 }
+    // ============================================================
+    // 選出数：CPU対戦は6匹→見せ合いで3匹、オンライン対戦は従来どおり3匹
+    // ============================================================
+    function getPickCount() { return onlineMode ? 3 : 6; }
+
+    let pendingDifficultyLevel = 'normal';
+    let tpSelected = [];
+    let tpTimerId = null;
+    const TP_TIME_LIMIT = 90;
+
+    function stopTeamPreviewTimer() {
+        if (tpTimerId) { clearInterval(tpTimerId); tpTimerId = null; }
+    }
+
+    function showTeamPreview(difficultyKey) {
+        pendingDifficultyLevel = difficultyKey;
+        tpSelected = [];
+        [selectionScreen, itemSelectionScreen, opponentSelectionScreen, opponentItemSelectionScreen, difficultySelectionScreen].forEach(el => { if (el) el.style.display = 'none'; });
+        const tera = document.getElementById('tera-selection-screen');
+        if (tera) tera.style.display = 'none';
+        battleScreen.style.display = 'none';
+        teamPreviewScreen.style.display = 'block';
+        renderTeamPreview();
+
+        stopTeamPreviewTimer();
+        let remain = TP_TIME_LIMIT;
+        const timerBox = document.getElementById('tp-timer');
+        const timerText = document.getElementById('tp-timer-text');
+        const draw = () => {
+            const m = String(Math.floor(remain / 60)).padStart(2, '0');
+            const s = String(remain % 60).padStart(2, '0');
+            timerText.textContent = `${m}:${s}`;
+            timerBox.classList.toggle('is-low', remain <= 10);
+        };
+        draw();
+        tpTimerId = setInterval(() => {
+            // 画面が閉じられていたら止める
+            if (teamPreviewScreen.style.display === 'none') { stopTeamPreviewTimer(); return; }
+            remain--;
+            draw();
+            if (remain <= 0) {
+                stopTeamPreviewTimer();
+                // 時間切れ：足りない分は上から順に自動で選ぶ
+                for (let i = 0; i < selectedPlayerKeys.length && tpSelected.length < 3; i++) {
+                    if (!tpSelected.includes(i)) tpSelected.push(i);
+                }
+                confirmTeamPreview();
+            }
+        }, 1000);
+    }
+
+    function renderTeamPreview() {
+        const makeCard = (key, idx, isPlayer) => {
+            const p = pokemonBaseData[key];
+            const card = document.createElement(isPlayer ? 'button' : 'div');
+            if (isPlayer) card.type = 'button';
+            card.className = 'tp-card' + (isPlayer ? ' tp-clickable' : '');
+            const img = document.createElement('img');
+            img.alt = p ? p.name : '';
+            if (p) setPokemonSprite(img, { id: p.id });
+            const name = document.createElement('span');
+            name.textContent = p ? p.name : key;
+            const lv = document.createElement('span');
+            lv.className = 'tp-lv';
+            lv.textContent = 'Lv.50';
+            const types = document.createElement('span');
+            types.className = 'tp-types';
+            types.textContent = p ? (p.types || []).join('/') : '';
+            card.append(img, name, lv, types);
+            if (isPlayer) {
+                const item = document.createElement('span');
+                item.className = 'tp-item';
+                item.textContent = selectedPlayerItemNames[idx] || '';
+                card.appendChild(item);
+                const order = tpSelected.indexOf(idx);
+                if (order >= 0) {
+                    card.classList.add('is-picked');
+                    const badge = document.createElement('span');
+                    badge.className = 'tp-badge';
+                    badge.textContent = String(order + 1);
+                    card.appendChild(badge);
+                }
+                card.setAttribute('aria-pressed', String(order >= 0));
+                card.onclick = () => {
+                    const pos = tpSelected.indexOf(idx);
+                    if (pos >= 0) tpSelected.splice(pos, 1);
+                    else if (tpSelected.length < 3) tpSelected.push(idx);
+                    renderTeamPreview();
+                };
+            }
+            return card;
+        };
+
+        const pList = document.getElementById('tp-player-list');
+        const oList = document.getElementById('tp-opponent-list');
+        pList.innerHTML = '';
+        oList.innerHTML = '';
+        selectedPlayerKeys.forEach((key, i) => pList.appendChild(makeCard(key, i, true)));
+        selectedOpponentKeys.forEach((key, i) => oList.appendChild(makeCard(key, i, false)));
+
+        const orderEl = document.getElementById('tp-order');
+        const marks = ['①', '②', '③'];
+        orderEl.textContent = tpSelected.length
+            ? '出す順番： ' + tpSelected.map((idx, n) => `${marks[n]} ${pokemonBaseData[selectedPlayerKeys[idx]]?.name || ''}`).join('　')
+            : 'ポケモンを タップして 3匹 えらんでね（1匹目が さいしょに でるよ）';
+
+        const confirmBtn = document.getElementById('tp-confirm-button');
+        confirmBtn.disabled = tpSelected.length !== 3;
+        confirmBtn.textContent = tpSelected.length === 3 ? 'この3匹で決定' : `あと ${3 - tpSelected.length}匹選んでね`;
+        document.getElementById('tp-reset-button').onclick = () => { tpSelected = []; renderTeamPreview(); };
+        confirmBtn.onclick = confirmTeamPreview;
+    }
+
+    // CPUが、相手(自分)の6匹を見ながら自分の6匹から3匹を選ぶ
+    function cpuChooseTeamIndices(difficultyKey) {
+        const cpuKeys = selectedOpponentKeys;
+        const idxs = cpuKeys.map((_, i) => i);
+        if (difficultyKey === 'easy') {
+            for (let i = idxs.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [idxs[i], idxs[j]] = [idxs[j], idxs[i]];
+            }
+            return idxs.slice(0, 3);
+        }
+        const eff = (atkType, defTypes) => (defTypes || []).reduce((m, d) => m * (typeChart[atkType]?.[d] ?? 1), 1);
+        const bestMove = (p, defTypes) => {
+            let best = 0;
+            (p.moves || []).forEach(mv => {
+                if (!mv || !mv.power) return;
+                const stab = (p.types || []).includes(mv.type) ? 1.5 : 1;
+                const v = eff(mv.type, defTypes) * stab * Math.min(mv.power, 120) / 100;
+                if (v > best) best = v;
+            });
+            return best;
+        };
+        const scored = idxs.map(i => {
+            const me = pokemonBaseData[cpuKeys[i]];
+            let s = 0;
+            if (me) {
+                selectedPlayerKeys.forEach(pk => {
+                    const foe = pokemonBaseData[pk];
+                    if (!foe) return;
+                    s += bestMove(me, foe.types) - bestMove(foe, me.types) * 0.8;
+                });
+                const bst = me.baseHp + me.baseAttack + me.baseDefense + me.baseSpAttack + me.baseSpDefense + me.baseSpeed;
+                s += bst / 400;
+            }
+            if (difficultyKey !== 'hard') s += Math.random() * 3; // ノーマルは少しブレる
+            return { i, s };
+        });
+        scored.sort((a, b) => b.s - a.s);
+        return scored.slice(0, 3).map(x => x.i);
+    }
+
+    function confirmTeamPreview() {
+        if (tpSelected.length !== 3) return;
+        stopTeamPreviewTimer();
+        const pIdx = [...tpSelected];
+        const cIdx = cpuChooseTeamIndices(pendingDifficultyLevel);
+
+        const pk = selectedPlayerKeys, pi = selectedPlayerItemNames;
+        const ck = selectedOpponentKeys, ci = selectedOpponentItemNames;
+        selectedPlayerKeys = pIdx.map(i => pk[i]);
+        selectedPlayerItemNames = pIdx.map(i => pi[i]);
+        selectedOpponentKeys = cIdx.map(i => ck[i]);
+        selectedOpponentItemNames = cIdx.map(i => ci[i]);
+        currentPlayerItemIndex = 3;
+        currentOpponentItemIndex = 3;
+
+        // 相手のテラスタイプは、最終的に選ばれた3匹に対してCPUが決める
+        selectedOpponentTeraTypes = selectedOpponentKeys.map(key =>
+            teraRuleEnabled
+                ? pickOpponentTeraType(key)
+                : ((pokemonBaseData[key]?.types || ['ノーマル'])[0])
+        );
+
+        teamPreviewScreen.style.display = 'none';
+        // 自分のテラスタイプ選択（ルールOFFなら自動でスキップされ、そのままバトル開始）
+        beginTeraSelection('player');
+    }
+
     function showPlayerSelection() {
         // オンラインでも1人用と同じ手動3匹選出を使用する。
         // 「ランダムにえらぶ」は任意で残し、手動選択を基本にする。
@@ -5002,12 +5235,15 @@ function getShownName(pokemon){
         itemSelectionScreen.style.display = 'none';
         opponentSelectionScreen.style.display = 'none';
         opponentItemSelectionScreen.style.display = 'none';
-        difficultySelectionScreen.style.display = 'none';
+        difficultySelectionScreen.style.display = 'none'; if (typeof teamPreviewScreen !== 'undefined' && teamPreviewScreen) teamPreviewScreen.style.display = 'none';
         battleScreen.style.display = 'none';
         screenOverlay.classList.remove('active');
 
         if(document.getElementById('mode-selection-screen')) document.getElementById('mode-selection-screen').style.display = 'none';
         selectionScreen.style.display = 'block';
+        if (selectionTitle) selectionTitle.textContent = onlineMode
+            ? 'せんとうに だす ポケモンを えらんでくれ！'
+            : 'パーティの ポケモンを 6匹 えらんでくれ！（このあと 3匹に しぼります）';
 
         pokemonSelectionGrid.innerHTML = '';
         if(playerPokemonSearch)playerPokemonSearch.value='';
@@ -5101,9 +5337,9 @@ function updatePokemonSelectionPreview(side) {
     if (!root || !grid) return;
     root.innerHTML = '';
     const heading = document.createElement('strong');
-    heading.textContent = `選出 ${keys.length}/3`;
+    heading.textContent = `選出 ${keys.length}/${getPickCount()}`;
     root.appendChild(heading);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < getPickCount(); i++) {
         const key = keys[i];
         const slot = document.createElement('div');
         slot.className = 'preview-slot';
@@ -5129,13 +5365,13 @@ function updatePokemonSelectionPreview(side) {
     });
     const confirmButton = isPlayer ? confirmPlayerSelectionButton : confirmOpponentSelectionButton;
     const randomButton = document.getElementById(isPlayer ? 'random-player-button' : 'random-opponent-button');
-    const teamIsComplete = keys.length === 3;
+    const teamIsComplete = keys.length === getPickCount();
 
     // 3匹そろったら、下部には決定ボタンだけを表示する。
     if (randomButton) randomButton.classList.toggle('hidden', teamIsComplete);
     if (confirmButton) {
         confirmButton.disabled = !teamIsComplete;
-        confirmButton.textContent = teamIsComplete ? 'この3匹で決定' : `あと ${3 - keys.length}匹選ぶと決定できます`;
+        confirmButton.textContent = teamIsComplete ? `この${getPickCount()}匹で決定` : `あと ${getPickCount() - keys.length}匹選ぶと決定できます`;
     }
 }
 
@@ -5147,14 +5383,14 @@ function handlePlayerPokemonSelect(key) {
         showMessage(`${pokemonBaseData[key]?.name || 'ポケモン'}の選択を解除しました`);
         return;
     }
-    if (selectedPlayerKeys.length >= 3) return;
+    if (selectedPlayerKeys.length >= getPickCount()) return;
 
     selectedPlayerKeys.push(key);
     updatePokemonSelectionPreview('player');
-    if (selectedPlayerKeys.length < 3) {
-        showMessage(`あと ${3 - selectedPlayerKeys.length}体 えらんでください`);
+    if (selectedPlayerKeys.length < getPickCount()) {
+        showMessage(`あと ${getPickCount() - selectedPlayerKeys.length}体 えらんでください`);
     } else {
-        showMessage('3匹選び終わりました。選択済みカードを押すと解除できます');
+        showMessage(`${getPickCount()}匹選び終わりました。選択済みカードを押すと解除できます`);
     }
 }
 
@@ -5165,7 +5401,7 @@ function selectRandomPlayerPokemon() {
     selectedPlayerKeys = [];
 
     // 3匹を重複なしでランダム選出
-    while (selectedPlayerKeys.length < 3) {
+    while (selectedPlayerKeys.length < getPickCount()) {
 
         const key =
             playerKeys[
@@ -5199,10 +5435,10 @@ function selectRandomPlayerPokemon() {
 
     root.innerHTML = '';
     const heading = document.createElement('strong');
-    heading.textContent = `持ち物 ${names.length}/3`;
+    heading.textContent = `持ち物 ${names.length}/${getPickCount()}`;
     root.appendChild(heading);
 
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < getPickCount(); i++) {
         const slot = document.createElement('div');
         slot.className = 'preview-slot';
         const pokemon = pokemonBaseData[keys[i]];
@@ -5228,8 +5464,8 @@ function selectRandomPlayerPokemon() {
         card.setAttribute('aria-pressed', String(selected));
     });
     if (confirmButton) {
-        confirmButton.disabled = names.length !== 3;
-        confirmButton.textContent = names.length === 3 ? 'この3匹の持ち物で決定' : `あと ${3 - names.length}個選ぶと決定できます`;
+        confirmButton.disabled = names.length !== getPickCount();
+        confirmButton.textContent = names.length === getPickCount() ? `この${getPickCount()}匹の持ち物で決定` : `あと ${getPickCount() - names.length}個選ぶと決定できます`;
     }
 }
 
@@ -5270,7 +5506,7 @@ function handlePlayerItemSelect(itemName) {
     if (selectedIndex >= 0) {
         selectedPlayerItemNames.splice(selectedIndex, 1);
     } else {
-        if (selectedPlayerItemNames.length >= 3) return;
+        if (selectedPlayerItemNames.length >= getPickCount()) return;
         selectedPlayerItemNames.push(itemName);
     }
     currentPlayerItemIndex = selectedPlayerItemNames.length;
@@ -5370,14 +5606,14 @@ card.addEventListener('mousemove', (e) => {
         showMessage(`${pokemonBaseData[key]?.name || 'ポケモン'}の選択を解除しました`);
         return;
     }
-    if (selectedOpponentKeys.length >= 3) return;
+    if (selectedOpponentKeys.length >= getPickCount()) return;
 
     selectedOpponentKeys.push(key);
     updatePokemonSelectionPreview('opponent');
-    if (selectedOpponentKeys.length < 3) {
-        showMessage(`あと ${3 - selectedOpponentKeys.length}体 えらんでください`);
+    if (selectedOpponentKeys.length < getPickCount()) {
+        showMessage(`あと ${getPickCount() - selectedOpponentKeys.length}体 えらんでください`);
     } else {
-        showMessage('3匹選び終わりました。選択済みカードを押すと解除できます');
+        showMessage(`${getPickCount()}匹選び終わりました。選択済みカードを押すと解除できます`);
     }
 }
 function selectRandomOpponentAndItem() {
@@ -5387,7 +5623,7 @@ function selectRandomOpponentAndItem() {
 
     selectedOpponentKeys = [];
 
-    while (selectedOpponentKeys.length < 3) {
+    while (selectedOpponentKeys.length < getPickCount()) {
 
         const key =
             opponentKeys[
@@ -5402,23 +5638,10 @@ function selectRandomOpponentAndItem() {
         }
     }
 
-    selectedOpponentItemNames = [
-        'random',
-        'random',
-        'random'
-    ];
+    selectedOpponentItemNames = Array(getPickCount()).fill('random');
 
-    // CPUチームをランダム選択した場合、テラスタルルールONなら
-    // 3匹それぞれのテラスタイプもランダムに決定し、選択画面を省略する。
-    // ルールOFFなら通常どおり元タイプを設定する。
-    if (teraRuleEnabled) {
-        selectedOpponentTeraTypes = selectedOpponentKeys.map(key =>
-            pickOpponentTeraType(key)
-        );
-        finishTeraSelection('opponent');
-    } else {
-        beginTeraSelection('opponent');
-    }
+    // 6匹そろったら難易度選択へ。テラスタイプは見せ合いで3匹が決まった後に決める。
+    showDifficultySelection();
 }
     
     function showOpponentItemSelection() {
@@ -5458,7 +5681,7 @@ function handleOpponentItemSelect(itemName) {
     if (selectedIndex >= 0) {
         selectedOpponentItemNames.splice(selectedIndex, 1);
     } else {
-        if (selectedOpponentItemNames.length >= 3) return;
+        if (selectedOpponentItemNames.length >= getPickCount()) return;
         selectedOpponentItemNames.push(itemName);
     }
     currentOpponentItemIndex = selectedOpponentItemNames.length;
@@ -5552,10 +5775,10 @@ function handleOpponentItemSelect(itemName) {
         if (screen) screen.style.display = 'none';
         if (side === 'player') {
             if (onlineMode) { onlineSubmitLocalTeam(); return; }
-            showOpponentSelection();
+            startGame(pendingDifficultyLevel);
             return;
         }
-        showDifficultySelection();
+        startGame(pendingDifficultyLevel);
     }
 
     function showDifficultySelection() {
@@ -5568,7 +5791,7 @@ function handleOpponentItemSelect(itemName) {
             const diff = difficulties[key];
             const card = document.createElement('button');
             card.className = "nes-container bg-white p-4 text-center cursor-pointer difficulty-card w-48";
-            card.onclick = () => startGame(key);
+            card.onclick = () => showTeamPreview(key);
             card.innerHTML = `<p class="text-sm font-bold">${diff.name}</p><p class="mt-2 text-xs">${diff.description}</p>`;
             difficultySelectionGrid.appendChild(card);
         }
@@ -5667,7 +5890,7 @@ function startGame(difficultyLevel) {
         onlineShowOnly('battle');
     }
 
-    difficultySelectionScreen.style.display = 'none';
+    difficultySelectionScreen.style.display = 'none'; if (typeof teamPreviewScreen !== 'undefined' && teamPreviewScreen) teamPreviewScreen.style.display = 'none';
     battleScreen.style.display = 'block';
     safeSessionStorage.setItem(
     'pokemonBattleInProgress',
