@@ -512,9 +512,10 @@
             body.smartphone-mode #battle-screen { min-height:0; }
         }
         #battle-status-stack #rating-display,
+        #battle-status-stack #opponent-team-button,
         #battle-status-stack #weather-indicator,
         #battle-status-stack #field-indicator { position:static !important; transform:none !important; max-width:100%; white-space:normal; line-height:1.35; }
-        body.smartphone-mode #turn-counter, body.smartphone-mode #rating-display,
+        body.smartphone-mode #turn-counter, body.smartphone-mode #rating-display, body.smartphone-mode #opponent-team-button,
         body.smartphone-mode #weather-indicator, body.smartphone-mode #field-indicator { font-size:10px !important; }
         body.smartphone-mode #opening-screen, body.smartphone-mode #history-screen { width:min(100vw,432px); margin:0 auto; }
         body:not(.smartphone-mode) #game-container { height:auto; }
@@ -1242,6 +1243,14 @@ ON</button>
     </div>
 </div>
 
+<div id="opponent-team-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);padding:16px;align-items:center;justify-content:center;">
+  <div style="width:min(100%,420px);background:#fff8e8;border:4px solid #171717;box-shadow:6px 6px 0 rgba(0,0,0,.45);padding:18px 14px;color:#171717;font-family:'Press Start 2P',monospace;">
+    <p style="font-size:clamp(12px,3.5vw,16px);line-height:1.9;font-weight:900;margin:0 0 14px;text-align:center;">あいてのポケモン</p>
+    <div id="opponent-team-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <button id="opponent-team-close" type="button" class="btn-neutral" style="width:100%;margin-top:14px;min-height:44px;border:3px solid #171717;padding:8px 10px;font-weight:900;font-size:14px;cursor:pointer;">とじる</button>
+  </div>
+</div>
+
 <div id="surrender-confirm-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);padding:16px;align-items:center;justify-content:center;">
   <div style="width:min(100%,360px);background:#fff8e8;border:4px solid #171717;box-shadow:6px 6px 0 rgba(0,0,0,.45);padding:22px 18px;text-align:center;color:#171717;font-family:'Press Start 2P',monospace;">
     <p style="font-size:clamp(12px,3.5vw,16px);line-height:1.9;font-weight:900;margin:0 0 22px;">本当にこうさんする？</p>
@@ -1393,6 +1402,7 @@ ON</button>
     <div id="turn-counter" class="absolute top-4 left-4 text-sm bg-black/50 text-white p-1 rounded">ターン: 1</div>
     <div id="battle-status-stack" class="absolute top-12 left-4 flex flex-col items-start gap-1 z-20 max-w-[48%]">
         <div id="rating-display" class="text-sm bg-black/50 text-white p-1 rounded"></div>
+        <button id="opponent-team-button" type="button" class="text-sm bg-black/50 text-white p-1 rounded border border-white/60 cursor-pointer">相手のポケモン</button>
         <div id="weather-indicator" class="text-sm bg-black/50 text-white p-1 rounded hidden"></div>
         <div id="field-indicator" class="text-sm bg-black/50 text-white p-1 rounded hidden"></div>
     </div>
@@ -2236,6 +2246,47 @@ pokemonButton.onclick = () => {
 };
 
 const surrenderConfirmModal = document.getElementById('surrender-confirm-modal');
+
+// 対戦中に相手の手持ちポケモン一覧を表示する（名前・画像・場に出ているか・ひんしか）
+(function setupOpponentTeamViewer() {
+    const openBtn = document.getElementById('opponent-team-button');
+    const modal = document.getElementById('opponent-team-modal');
+    const list = document.getElementById('opponent-team-list');
+    const closeBtn = document.getElementById('opponent-team-close');
+    if (!openBtn || !modal || !list || !closeBtn) return;
+
+    function render() {
+        list.innerHTML = '';
+        (Array.isArray(opponentTeam) ? opponentTeam : []).forEach((member, index) => {
+            if (!member) return;
+            const isActive = index === opponentActiveIndex;
+            const isFainted = member.currentHp <= 0;
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:6px 8px;border:3px solid #171717;background:' +
+                (isFainted ? '#d1d5db' : isActive ? '#fde68a' : '#ffffff') + ';';
+            const img = document.createElement('img');
+            img.style.cssText = 'width:56px;height:56px;object-fit:contain;image-rendering:pixelated;' + (isFainted ? 'filter:grayscale(1);opacity:.6;' : '');
+            img.alt = '';
+            try { img.src = getSpriteUrl({ ...member, _shinySoundPlayed: true }); } catch (e) {}
+            const text = document.createElement('div');
+            text.style.cssText = 'flex:1;font-size:12px;line-height:1.7;font-weight:900;';
+            const name = document.createElement('div');
+            name.textContent = member.name;
+            const state = document.createElement('div');
+            state.style.cssText = 'font-size:10px;';
+            state.textContent = isFainted ? 'ひんし' : isActive ? 'たたかっている' : 'ひかえ';
+            text.appendChild(name);
+            text.appendChild(state);
+            row.appendChild(img);
+            row.appendChild(text);
+            list.appendChild(row);
+        });
+    }
+
+    openBtn.addEventListener('click', () => { render(); modal.style.display = 'flex'; });
+    closeBtn.addEventListener('click', () => { modal.style.display = 'none'; });
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+})();
 const surrenderConfirmYesButton = document.getElementById('surrender-confirm-yes');
 const surrenderConfirmNoButton = document.getElementById('surrender-confirm-no');
 
@@ -3491,7 +3542,7 @@ let isBattleInProgress = false;
         Glastrier: { name: "ブリザポス", id: "glastrier", types: ["こおり"], baseHp: 100, baseAttack: 145, baseDefense: 130, baseSpAttack: 65, baseSpDefense: 110, baseSpeed: 30, ability: "しろのいななき",evs: { hp: 252, atk: 252, def: 0, spa: 0, spd: 4, spe: 0 },ai:"aggressive",nature: "しんちょう", moves: [{name: "つららおとし", type: "こおり", category: "physical", power: 85, pp: 10, accuracy: 90,secondary: {chance: 30, effect: 'flinch'} },{ name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} },{ name: "ヘビーボンバー", power: 100, pp: 10, type: "はがね", category: "physical", accuracy: 100, isContact: true }, { name: "10まんばりき", power: 95, pp: 10, type: "じめん", category: "physical", accuracy: 95, isContact: true,}] },
         Ursaluna: { name: "ガチグマ", id: "ursaluna", types: ["じめん", "ノーマル"], baseHp: 130, baseAttack: 140, baseDefense: 105, baseSpAttack: 45, baseSpDefense: 80, baseSpeed: 50, ability: "こんじょう",evs: { hp: 140, atk: 252, def: 0, spa: 0, spd: 116, spe: 0 },ai:"aggressive", nature: "いじっぱり",moves: [ { name: "じしん", power: 100, pp: 10, type: "じめん", category: "physical", accuracy: 100 },{ name: "からげんき", power: 70, pp: 15, type: "ノーマル", category: "physical", accuracy: 100 },{ name: "じゃれつく", power: 90, pp: 10, type: "フェアリー" , category: "physical", accuracy: 90, isContact: true, secondary: { chance: 10, effect: 'stat', stat: 'attack', stage: -1 } },{ name: "まもる", pp: 8, type: "ノーマル", category: "status", accuracy: 101, priority: 4 } ] },
         UrsalunaBloodmoon: { name: "暁ガチグマ", id: "ursaluna-bloodmoon", types: ["じめん", "ノーマル"], baseHp: 113, baseAttack: 70, baseDefense: 120, baseSpAttack: 135, baseSpDefense: 65, baseSpeed: 52, ability: "しんがん", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 252, spe: 0 }, ai: "aggressive", nature: "ひかえめ", moves: [ { name: "ブラッドムーン", power: 140, pp: 5, type: "ノーマル", category: "special", accuracy: 100, isBloodMoon: true }, { name: "ハイパーボイス", power: 90, pp: 10, type: "ノーマル", category: "special", accuracy: 100, isSound: true },{ name: "だいちのちから", power: 90, pp: 10, type: "じめん", category: "special", accuracy: 100, secondary: { chance: 10, effect: "stat", stat: "spDefense", stage: -1 } }, { name: "しんくうは", power: 40, pp: 40, type: "かくとう", category: "special", accuracy: 100,priority:1}] },
-        Basculegion: { name: "イダイトウ♂", id: "basculegion", types: ["みず", "ゴースト"],baseHp: 120, baseAttack: 112, baseDefense: 65, baseSpAttack: 80, baseSpDefense: 75, baseSpeed: 78,  ability: "てきおうりょく",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "ようき", moves: [{name: "ウェーブタックル", type: "みず", category: "physical", power: 120, pp: 10, accuracy: 100, isContact: true }, { name: "おはかまいり", power: 150, pp: 10, type: "ゴースト", category: "physical", accuracy: 100 }, { name: "アクアジェット", power: 40, pp: 30, type: "みず", category: "physical", accuracy: 100, priority: 1, isContact: true },  { name: "こうそくいどう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }]},
+        Basculegion: { name: "イダイトウ♂", id: "basculegion", types: ["みず", "ゴースト"],baseHp: 120, baseAttack: 112, baseDefense: 65, baseSpAttack: 80, baseSpDefense: 75, baseSpeed: 78,  ability: "てきおうりょく",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "ようき", moves: [{name: "ウェーブタックル", type: "みず", category: "physical", power: 120, pp: 10, accuracy: 100, isContact: true }, { name: "おはかまいり", power: 50, pp: 10, type: "ゴースト", category: "physical", accuracy: 100 }, { name: "アクアジェット", power: 40, pp: 30, type: "みず", category: "physical", accuracy: 100, priority: 1, isContact: true },  { name: "こうそくいどう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }]},
         Meowscarada: { name: "マスカーニャ", id: "meowscarada", types: ["くさ", "あく"], baseHp: 76, baseAttack: 110, baseDefense: 70, baseSpAttack: 81, baseSpDefense: 70, baseSpeed: 123, ability: "へんげんじざい",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "いじっぱり", moves: [{ name: "トリックフラワー", power: 70, pp: 10, type: "くさ", category: "physical", accuracy: 101, critPriority:3 }, { name: "じゃれつく", power: 90, pp: 10, type: "フェアリー" , category: "physical", accuracy: 90, isContact: true, secondary: { chance: 10, effect: 'stat', stat: 'attack', stage: -1 } },{ name: "ふいうち", power: 70, pp: 5, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true}, {name: "トリプルアクセル", type: "こおり", category: "physical", power: 40, pp: 10, accuracy: 90, isContact: true }] },
         Kingambit: { name: "ドドゲザン", id: "kingambit" , types: ["あく","はがね"],baseHp: 100, baseAttack: 135, baseDefense: 120, baseSpAttack: 60, baseSpDefense: 85, baseSpeed: 50, ability: "そうだいしょう", evs: { hp: 252, atk: 252, def: 4, spa: 0, spd: 0, spe: 0 },  ai: "aggressive",nature:"いじっぱり",moves:[{ name: "ドゲザン", power: 85, pp: 10, type: "あく", category: "physical", accuracy: 101, isContact:true },{name: "アイアンヘッド", type: "はがね", category: "physical", power: 80, pp: 15, accuracy: 100, isContact: true, secondary: {chance: 30, effect: 'flinch'}},{ name: "かわらわり", power: 75, pp: 15, type: "かくとう", category: "physical", accuracy: 100, isContact:true },{ name: "ふいうち", power: 70, pp: 5, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true}]},
         FlutterMane: { name: "ハバタクカミ", id: "fluttermane", types: ["ゴースト", "フェアリー"], baseHp: 55, baseAttack: 55, baseDefense: 55, baseSpAttack: 135, baseSpDefense: 135, baseSpeed: 135, ability: "こだいかっせい",evs: { hp: 0, atk: 0, def: 4, spa: 252, spd: 0, spe: 252 },ai:"aggressive",nature: "ひかえめ", moves: [{ name: "シャドーボール", power: 80, pp: 15, type: "ゴースト", category: "special", accuracy: 100, secondary: { chance: 20, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ムーンフォース", power: 95, pp: 15, type: "フェアリー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spAttack', stage: -1 } },  { name: "パワージェム", power: 80, pp: 20, type: "いわ", category: "special", accuracy: 100 }, { name: "めいそう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }] },
@@ -6942,6 +6993,19 @@ const DYNAMAX_MOVE_NAMES = {
     'はがね':'ダイスチル','フェアリー':'ダイフェアリー'
 };
 
+// おはかまいり：初期威力50 + 倒された味方の数 × 50
+function getLastRespectsPower(pokemon) {
+    let team = null;
+    if (Array.isArray(playerTeam) && playerTeam.includes(pokemon)) team = playerTeam;
+    else if (Array.isArray(opponentTeam) && opponentTeam.includes(pokemon)) team = opponentTeam;
+    else if (pokemon === playerPokemon) team = playerTeam;
+    else if (pokemon === opponentPokemon) team = opponentTeam;
+    const faintedAllies = Array.isArray(team)
+        ? team.filter(m => m && m !== pokemon && m.currentHp <= 0).length
+        : 0;
+    return 50 + faintedAllies * 50;
+}
+
 function getDynamaxMovePower(basePower, type) {
     // 剣盾準拠の通常ダイマックスわざ威力帯。
     // 元技の威力を基準にし、連続技は連続回数を合算せず1回分の威力で変換する。
@@ -7073,7 +7137,7 @@ function makeDynamaxMove(pokemon, move) {
     const multiHitNames = ['スケイルショット','げきりゅうれんげきけん','みずしゅりけん','めったざし','ドラゴンアロー','ダブルパンツァー','すいりゅうれんだ','つららばり','ロックブラスト','タネマシンガン','スイープビンタ','みだれづき','みだれひっかき','れんぞくパンチ','おうふくビンタ','タネマシンガン','ボーンラッシュ','ミサイルばり','とげキャノン','ダブルアタック','トリプルキック','トリプルアクセル'];
     // 連続技も元技のタイプに対応したダイマックスわざへ変換し、連続回数は適用しない。
     const originalMoveName = move.name;
-    return { ...stripOriginalMoveEffects(move), name: DYNAMAX_MOVE_NAMES[moveType] || 'ダイアタック', displayName: DYNAMAX_MOVE_NAMES[moveType] || 'ダイアタック', power: getDynamaxMovePower(move.power, moveType), accuracy: 101, type: moveType, isDynamaxMove: true, originalMoveName, dynamicAppliedType: undefined, isMultiHit: false, isMaxGuard: false };
+    return { ...stripOriginalMoveEffects(move), name: DYNAMAX_MOVE_NAMES[moveType] || 'ダイアタック', displayName: DYNAMAX_MOVE_NAMES[moveType] || 'ダイアタック', power: getDynamaxMovePower(move.name === 'おはかまいり' ? getLastRespectsPower(pokemon) : move.power, moveType), accuracy: 101, type: moveType, isDynamaxMove: true, originalMoveName, dynamicAppliedType: undefined, isMultiHit: false, isMaxGuard: false };
 }
 
 async function activateDynamax(pokemon, isPlayer) {
@@ -7096,6 +7160,21 @@ async function activateDynamax(pokemon, isPlayer) {
     updateHpBars();
     await showMessage(`${getShownName(pokemon)} は ダイマックスした！`);
     return true;
+}
+
+// ターン終了時にダイマックスの残りターンを減らす。
+// 交代だけで終わるターンでも必ず呼ぶ（呼び忘れると4ターンになる）。
+async function tickDynamaxTurns() {
+    if (playerPokemon?.dynamaxActive && playerPokemon.currentHp > 0) {
+        playerPokemon.dynamaxTurns--;
+        if (playerPokemon.dynamaxTurns <= 0) await endDynamax(playerPokemon, true);
+    }
+    if (opponentPokemon?.dynamaxActive && opponentPokemon.currentHp > 0) {
+        opponentPokemon.dynamaxTurns--;
+        if (opponentPokemon.dynamaxTurns <= 0) await endDynamax(opponentPokemon, false);
+    }
+    updateWeatherIndicator();
+    updateFieldIndicator();
 }
 
 async function endDynamax(pokemon, isPlayer) {
@@ -7592,7 +7671,7 @@ let displayType = Array.isArray(move.type)
         displayType = "フェアリー";
     }
 
-    let effectText = `威力: ${move.power || '--'} | 命中: ${move.accuracy > 100 ? '--' : move.accuracy} | PP: ${move.currentPp}/${move.pp}`;
+    let effectText = `威力: ${move.name === 'おはかまいり' ? getLastRespectsPower(playerPokemon) : (move.power || '--')} | 命中: ${move.accuracy > 100 ? '--' : move.accuracy} | PP: ${move.currentPp}/${move.pp}`;
         let effText = '';
 
         if (move.category === 'status') {
@@ -7603,7 +7682,7 @@ let displayType = Array.isArray(move.type)
 } else {
 
     effectText =
-    `威力: ${move.power || '--'} | 命中: ${
+    `威力: ${move.name === 'おはかまいり' ? getLastRespectsPower(playerPokemon) : (move.power || '--')} | 命中: ${
         move.accuracy > 100 ? '--' : move.accuracy
     } | PP: ${move.currentPp}/${move.pp}` +
     `<br>${generateAttackMoveDescription(move.name)}`;
@@ -8376,6 +8455,9 @@ updateStatDisplay(
         return;
     }
 
+    // 交代だけで終わったターンも、ダイマックスの残りターンを減らす。
+    await tickDynamaxTurns();
+
     currentTurn++;
     uTurnSwitched = false;
 
@@ -8955,14 +9037,7 @@ gameOver =
         gameOver = await handleEndOfTurnEffects();
         if (gameOver) { isBattleInProgress = false; return; }
         
-        if (playerPokemon.dynamaxActive && playerPokemon.currentHp > 0) {
-            playerPokemon.dynamaxTurns--;
-            if (playerPokemon.dynamaxTurns <= 0) await endDynamax(playerPokemon, true);
-        }
-        if (opponentPokemon.dynamaxActive && opponentPokemon.currentHp > 0) {
-            opponentPokemon.dynamaxTurns--;
-            if (opponentPokemon.dynamaxTurns <= 0) await endDynamax(opponentPokemon, false);
-        }
+        await tickDynamaxTurns();
 
         currentTurn++;
 
@@ -9229,6 +9304,7 @@ function getAIDamage(move, attacker, defender) {
 
     let power =
         Number(move.power);
+    if (move.name === "おはかまいり") power = getLastRespectsPower(attacker);
 
     // すいりゅうれんだ
     if (move.name === "すいりゅうれんだ") {
@@ -15982,6 +16058,7 @@ if (defender.ability === "わざわいのうつわ") {
 }
 
         let movePower = move.power;
+        if (move.name === "おはかまいり") movePower = getLastRespectsPower(attacker);
         if ( move.name === "からげんき" && ( attacker.status === "burn" ||attacker.status === "poison" ||attacker.status === "toxic" ||attacker.status === "paralyze" )) { movePower *= 2; }
         if ( move.name === "ふっとう" && ( attacker.status === "burn" )) { movePower *= 2; }
         if (move.name === "てんびんのさいだん") {
@@ -16555,6 +16632,10 @@ isBattleInProgress = false;
 
 }
 
+    function formatRemainingTurns(turns) {
+        return Number(turns) > 0 ? `（残り${turns}ターン）` : '';
+    }
+
     function updateWeatherIndicator() {
     const battle = document.getElementById('battle-screen');
     if (battle) {
@@ -16564,16 +16645,16 @@ isBattleInProgress = false;
         }
     }
     if (weather.type === 'sun') {
-        weatherIndicator.textContent = '状態: はれ';
+        weatherIndicator.textContent = `状態: はれ${formatRemainingTurns(weather.turns)}`;
         weatherIndicator.style.display = 'block';
     } else if (weather.type === 'sandstorm') {
-        weatherIndicator.textContent = '状態: すなあらし';
+        weatherIndicator.textContent = `状態: すなあらし${formatRemainingTurns(weather.turns)}`;
         weatherIndicator.style.display = 'block';
     } else if (weather.type === 'rain') {
-        weatherIndicator.textContent = '状態: あめ';
+        weatherIndicator.textContent = `状態: あめ${formatRemainingTurns(weather.turns)}`;
         weatherIndicator.style.display = 'block';
     } else if (weather.type === 'snow') {
-        weatherIndicator.textContent = '状態: ゆき';
+        weatherIndicator.textContent = `状態: ゆき${formatRemainingTurns(weather.turns)}`;
         weatherIndicator.style.display = 'block';
     } else {
         weatherIndicator.style.display = 'none';
@@ -16588,16 +16669,16 @@ function updateFieldIndicator() {
         }
     }
     if (field.type === 'psyco') {
-        fieldIndicator.textContent = '状態: サイコフィールド';
+        fieldIndicator.textContent = `状態: サイコフィールド${formatRemainingTurns(field.turns)}`;
         fieldIndicator.style.display = 'block';
     } else if (field.type === 'grass') {
-        fieldIndicator.textContent = '状態: グラスフィールド';
+        fieldIndicator.textContent = `状態: グラスフィールド${formatRemainingTurns(field.turns)}`;
         fieldIndicator.style.display = 'block';
     } else if (field.type === 'electric') {
-        fieldIndicator.textContent = '状態: エレキフィールド';
+        fieldIndicator.textContent = `状態: エレキフィールド${formatRemainingTurns(field.turns)}`;
         fieldIndicator.style.display = 'block';
     } else if (field.type === 'misty') {
-        fieldIndicator.textContent = '状態: ミストフィールド';
+        fieldIndicator.textContent = `状態: ミストフィールド${formatRemainingTurns(field.turns)}`;
         fieldIndicator.style.display = 'block';
     } else {
         fieldIndicator.style.display = 'none';
