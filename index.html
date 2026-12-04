@@ -1246,7 +1246,7 @@ ON</button>
 <div id="opponent-team-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);padding:16px;align-items:center;justify-content:center;">
   <div style="width:min(100%,420px);background:#fff8e8;border:4px solid #171717;box-shadow:6px 6px 0 rgba(0,0,0,.45);padding:18px 14px;color:#171717;font-family:'Press Start 2P',monospace;">
     <p style="font-size:clamp(12px,3.5vw,16px);line-height:1.9;font-weight:900;margin:0 0 14px;text-align:center;">あいてのポケモン</p>
-    <div id="opponent-team-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <div id="opponent-team-list" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
     <button id="opponent-team-close" type="button" class="btn-neutral" style="width:100%;margin-top:14px;min-height:44px;border:3px solid #171717;padding:8px 10px;font-weight:900;font-size:14px;cursor:pointer;">とじる</button>
   </div>
 </div>
@@ -2247,7 +2247,7 @@ pokemonButton.onclick = () => {
 
 const surrenderConfirmModal = document.getElementById('surrender-confirm-modal');
 
-// 対戦中に相手の手持ちポケモン一覧を表示する（名前・画像・場に出ているか・ひんしか）
+// 対戦中に相手の6匹を表示する。場に出た（出ている）ポケモンの枠は明るく、まだ出ていない枠は暗く表示。
 (function setupOpponentTeamViewer() {
     const openBtn = document.getElementById('opponent-team-button');
     const modal = document.getElementById('opponent-team-modal');
@@ -2257,29 +2257,40 @@ const surrenderConfirmModal = document.getElementById('surrender-confirm-modal')
 
     function render() {
         list.innerHTML = '';
-        (Array.isArray(opponentTeam) ? opponentTeam : []).forEach((member, index) => {
-            if (!member) return;
-            const isActive = index === opponentActiveIndex;
-            const isFainted = member.currentHp <= 0;
-            const row = document.createElement('div');
-            row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:6px 8px;border:3px solid #171717;background:' +
-                (isFainted ? '#d1d5db' : isActive ? '#fde68a' : '#ffffff') + ';';
+        const keys = (typeof onlineMode !== 'undefined' && onlineMode)
+            ? (onlineRemotePartyKeys || [])
+            : (opponentPartyKeys.length ? opponentPartyKeys : (Array.isArray(opponentTeam) ? opponentTeam.map(m => m && m.partyId) : []));
+        const activeId = opponentPokemon ? (opponentPokemon.partyId || opponentPokemon.id) : null;
+        const slots = [];
+        for (let i = 0; i < 6; i++) slots.push(keys[i]);
+
+        slots.forEach(keyOrId => {
+            const data = keyOrId ? (customOriginalPokemonBaseData[keyOrId] || pokemonBaseData[keyOrId]
+                || Object.values(pokemonBaseData).find(p => p.id === keyOrId)) : null;
+            const id = data?.id;
+            const appeared = !!id && opponentAppearedIds.has(id);
+            const isActive = !!id && id === activeId;
+            const member = (Array.isArray(opponentTeam) ? opponentTeam : []).find(m => m && (m.partyId || m.id) === id);
+            const isFainted = !!member && member.currentHp <= 0;
+
+            const cell = document.createElement('div');
+            const bg = isActive ? '#fde68a' : (appeared ? '#ffffff' : '#4b5563');
+            const fg = appeared ? '#171717' : '#d1d5db';
+            cell.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:3px solid ${isActive ? '#f59e0b' : '#171717'};background:${bg};color:${fg};` +
+                (isActive ? 'box-shadow:0 0 10px 2px rgba(251,191,36,.9);' : '');
             const img = document.createElement('img');
-            img.style.cssText = 'width:56px;height:56px;object-fit:contain;image-rendering:pixelated;' + (isFainted ? 'filter:grayscale(1);opacity:.6;' : '');
             img.alt = '';
-            try { img.src = getSpriteUrl({ ...member, _shinySoundPlayed: true }); } catch (e) {}
-            const text = document.createElement('div');
-            text.style.cssText = 'flex:1;font-size:12px;line-height:1.7;font-weight:900;';
+            img.style.cssText = 'width:56px;height:56px;object-fit:contain;image-rendering:pixelated;' +
+                (!appeared ? 'filter:brightness(.35);' : (isFainted ? 'filter:grayscale(1);opacity:.6;' : ''));
+            if (data) { try { img.src = getSpriteUrl({ id: data.id, _shinySoundPlayed: true }); } catch (e) {} }
             const name = document.createElement('div');
-            name.textContent = member.name;
+            name.style.cssText = 'font-size:11px;line-height:1.5;font-weight:900;text-align:center;';
+            name.textContent = data ? data.name : '？';
             const state = document.createElement('div');
-            state.style.cssText = 'font-size:10px;';
-            state.textContent = isFainted ? 'ひんし' : isActive ? 'たたかっている' : 'ひかえ';
-            text.appendChild(name);
-            text.appendChild(state);
-            row.appendChild(img);
-            row.appendChild(text);
-            list.appendChild(row);
+            state.style.cssText = 'font-size:9px;';
+            state.textContent = !data ? '' : isFainted ? 'ひんし' : isActive ? 'たたかっている' : appeared ? 'ひかえ' : 'まだ でていない';
+            cell.append(img, name, state);
+            list.appendChild(cell);
         });
     }
 
@@ -2340,6 +2351,8 @@ let selectedPlayerItemNames = [];
 let selectedPlayerTeraTypes = [];
 
 let selectedOpponentKeys = [];
+let opponentPartyKeys = [];                 // 相手の6匹（CPU戦。見せ合い前の全員）
+const opponentAppearedIds = new Set();      // 対戦中に場に出た相手ポケモンのID
 let selectedOpponentItemNames = [];
 let selectedOpponentTeraTypes = [];
 let currentTeraSelectionIndex = 0;
@@ -3236,6 +3249,7 @@ function onlineSubmitLocalTeam() {
 function onlineStartGuestBattle(hostTeam) {
     playerTeam = onlineMakeTeam(selectedPlayerKeys, selectedPlayerItemNames, selectedPlayerTeraTypes);
     opponentTeam = onlineMakeTeam(hostTeam.keys, hostTeam.items, hostTeam.teraTypes || [], false);
+        opponentAppearedIds.clear();
     playerActiveIndex=0; opponentActiveIndex=0;
     playerPokemon=playerTeam[0]; opponentPokemon=opponentTeam[0];
     difficulty='online';
@@ -4794,7 +4808,7 @@ async function showAncientBoostActivationMessage(pokemon) {
     isAncientBoostActive(pokemon);
     if (!pokemon?.pendingAncientBoostMessage) return;
     pokemon.pendingAncientBoostMessage = false;
-    await showMessage(`${getShownName(pokemon)} の こだいかっせい！\nなんらかの能力が上がった！`);
+    await showMessage(`${getShownName(pokemon)} の こだいかっせい！`);
 }
 
 // 最も高い実数値を判定。こだいかっせいは最高能力を1.3倍、すばやさなら1.5倍。
@@ -4938,6 +4952,7 @@ function useZMove(pokemon){
     // The rest of the script is restored here...
     function createPokemonInstance(pokemonData) {
         const instance = calculateStats(pokemonData);
+        instance.partyId = pokemonData.id;
         // テラスタル用：元のタイプとテラスタイプを個体ごとに保持する。
         instance.originalTypes = Array.isArray(instance.types) ? [...instance.types] : [instance.types].filter(Boolean);
         instance.teraType = instance.originalTypes[0] || 'ノーマル';
@@ -5308,6 +5323,7 @@ function getShownName(pokemon){
 
         const pk = selectedPlayerKeys, pi = selectedPlayerItemNames;
         const ck = selectedOpponentKeys, ci = selectedOpponentItemNames;
+        opponentPartyKeys = [...ck];
         selectedPlayerKeys = pIdx.map(i => pk[i]);
         selectedPlayerItemNames = pIdx.map(i => pi[i]);
         selectedOpponentKeys = cIdx.map(i => ck[i]);
@@ -5552,6 +5568,15 @@ function selectRandomPlayerPokemon() {
             const item = document.createElement('span');
             item.textContent = names[i] || '持ち物未選択';
             slot.append(name, item);
+            if (names[i]) {
+                slot.style.cursor = 'pointer';
+                slot.title = 'タップで持ち物を外す';
+                slot.onclick = () => {
+                    names.splice(i, 1);
+                    if (isPlayer) currentPlayerItemIndex = names.length; else currentOpponentItemIndex = names.length;
+                    updateItemSelectionPreview(side);
+                };
+            }
         } else {
             slot.classList.add('preview-empty');
             slot.textContent = `${i + 1}匹目：未選択`;
@@ -5564,6 +5589,11 @@ function selectRandomPlayerPokemon() {
         const selected = names.includes(itemName);
         const takenByOther = names.includes(itemName) && !selected;
         card.classList.toggle('is-selected', selected);
+        const countLabel = card.querySelector('p');
+        if (countLabel) {
+            const n = names.filter(x => x === itemName).length;
+            countLabel.textContent = itemName + (itemName === 'メガストーン' && n > 1 ? ` ×${n}` : '');
+        }
         card.disabled = takenByOther;
         card.setAttribute('aria-pressed', String(selected));
     });
@@ -5606,6 +5636,17 @@ function showItemSelection() {
 }
 
 function handlePlayerItemSelect(itemName) {
+    // メガストーンだけは何回でも選べる（追加で選ぶ。枠がいっぱいのときに押すと1個外れる）。
+    if (itemName === 'メガストーン') {
+        if (selectedPlayerItemNames.length < getPickCount()) {
+            selectedPlayerItemNames.push(itemName);
+        } else if (selectedPlayerItemNames.includes(itemName)) {
+            selectedPlayerItemNames.splice(selectedPlayerItemNames.lastIndexOf(itemName), 1);
+        }
+        currentPlayerItemIndex = selectedPlayerItemNames.length;
+        updateItemSelectionPreview('player');
+        return;
+    }
     const selectedIndex = selectedPlayerItemNames.indexOf(itemName);
     if (selectedIndex >= 0) {
         selectedPlayerItemNames.splice(selectedIndex, 1);
@@ -5781,6 +5822,17 @@ function selectRandomOpponentAndItem() {
 }
 
 function handleOpponentItemSelect(itemName) {
+    // メガストーンだけは何回でも選べる（追加で選ぶ。枠がいっぱいのときに押すと1個外れる）。
+    if (itemName === 'メガストーン') {
+        if (selectedOpponentItemNames.length < getPickCount()) {
+            selectedOpponentItemNames.push(itemName);
+        } else if (selectedOpponentItemNames.includes(itemName)) {
+            selectedOpponentItemNames.splice(selectedOpponentItemNames.lastIndexOf(itemName), 1);
+        }
+        currentOpponentItemIndex = selectedOpponentItemNames.length;
+        updateItemSelectionPreview('opponent');
+        return;
+    }
     const selectedIndex = selectedOpponentItemNames.indexOf(itemName);
     if (selectedIndex >= 0) {
         selectedOpponentItemNames.splice(selectedIndex, 1);
@@ -5972,6 +6024,7 @@ function startGame(difficultyLevel) {
 
         return pokemon;
     });
+    opponentAppearedIds.clear();
 
 
     // ========================================================
@@ -7780,6 +7833,7 @@ let effectiveness =
         case 'フレアドライブ': return '与えた ダメージの 1/3を 自分も うける。';
         case 'ブレイブバード': return '与えた ダメージの 1/3を 自分も うける。';
         case 'ウェーブタックル': return '与えた ダメージの 1/3を 自分も うける。';
+        case 'ウッドハンマー': return '与えた ダメージの 1/3を 自分も うける。';
         case 'ふいうち': return '先制で 攻撃する。優先度+1 ';
         case 'しんそく': return '先制で 攻撃する。優先度+2 ';
         case 'かげうち': return '先制で 攻撃する。優先度+1 ';
@@ -10011,7 +10065,8 @@ function getAIRecoilPenalty(
         "もろはのずつき",
         "すてみタックル",
         "ボルテッカー",
-        "ウェーブタックル"
+        "ウェーブタックル",
+        "ウッドハンマー"
     ];
 
     if (
@@ -11662,7 +11717,8 @@ if (defender.currentHp <= 0) {
         "もろはのずつき",
         "すてみタックル",
         "ボルテッカー",
-        "ウェーブタックル"
+        "ウェーブタックル",
+        "ウッドハンマー"
     ];
 
     if (
@@ -13078,7 +13134,7 @@ for(let hit = 0; hit < hitCount; hit++){
     // ここで反動技の反動を適用する。
     const recoilMovesOnFaint = [
         "フレアドライブ", "ワイルドボルト", "ブレイブバード",
-        "もろはのずつき", "すてみタックル", "ボルテッカー", "ウェーブタックル"
+        "もろはのずつき", "すてみタックル", "ボルテッカー", "ウェーブタックル", "ウッドハンマー"
     ];
     if (recoilMovesOnFaint.includes(move.name) && attacker.ability !== "マジックガード") {
         const recoilDamageOnFaint = Math.floor(currentDamage / 3);
@@ -13103,6 +13159,14 @@ for(let hit = 0; hit < hitCount; hit++){
     defender.lastDamageTaken = currentDamage;
     defender.lastDamageCategory = move.category;
 
+    // アイススピナー：当たるとフィールドを解除する。
+    if (move.name === "アイススピナー" && currentDamage > 0 && field.type !== 'none') {
+        field.type = 'none';
+        field.turns = 0;
+        updateFieldIndicator();
+        await showMessage('あしもとは もとに もどった！');
+    }
+
     updateHpBars();
 
     // ========================================================
@@ -13116,7 +13180,8 @@ const recoilMoves = [
     "もろはのずつき",
     "すてみタックル",
     "ボルテッカー",
-    "ウェーブタックル"
+    "ウェーブタックル",
+    "ウッドハンマー"
 ];
 
 if (
@@ -16289,6 +16354,7 @@ return {
         // HP更新時に残りターン表示も同期する（ターン経過・ダイマックス解除を反映）。
         if (playerPokemon) updateBattleNameLabel(playerPokemon, player.nameEl);
         if (opponentPokemon) updateBattleNameLabel(opponentPokemon, opponent.nameEl);
+        if (opponentPokemon) opponentAppearedIds.add(opponentPokemon.partyId || opponentPokemon.id);
         if(playerPokemon) {
             const playerHpPercent = (playerPokemon.currentHp / playerPokemon.maxHp) * 100;
             player.hpBar.style.width = `${playerHpPercent}%`;
