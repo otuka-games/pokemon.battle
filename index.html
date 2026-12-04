@@ -5212,6 +5212,39 @@ function getShownName(pokemon){
             types.className = 'tp-types';
             types.textContent = p ? (p.types || []).join('/') : '';
             card.append(img, name, lv, types);
+
+            // カーソルを合わせたらポケモンの詳細(ツールチップ)を表示（自分・相手どちらも）
+            if (p) {
+                const itemLabel = isPlayer
+                    ? (selectedPlayerItemNames[idx] || 'なし')
+                    : '？？？';   // 相手の持ち物は見せ合いでは分からない
+                const tpPlace = (e) => {
+                    let left = e.clientX + 20;
+                    let top = e.clientY + 20;
+                    if (left + selectionTooltip.offsetWidth > window.innerWidth) {
+                        left = e.clientX - selectionTooltip.offsetWidth - 20;
+                    }
+                    if (top + selectionTooltip.offsetHeight > window.innerHeight) {
+                        top = e.clientY - selectionTooltip.offsetHeight - 20;
+                    }
+                    selectionTooltip.style.left = `${Math.max(0, left)}px`;
+                    selectionTooltip.style.top = `${Math.max(0, top)}px`;
+                };
+                const tpShow = (e) => {
+                    selectionTooltip.innerHTML = getTooltipContent({ ...p, item: { name: itemLabel } });
+                    selectionTooltip.style.display = 'block';
+                    tpPlace(e);
+                };
+                card.addEventListener('mouseenter', tpShow);
+                card.addEventListener('mousemove', (e) => {
+                    if (selectionTooltip.style.display !== 'block') tpShow(e);
+                    else tpPlace(e);
+                });
+                card.addEventListener('mouseleave', () => {
+                    selectionTooltip.style.display = 'none';
+                });
+            }
+
             if (isPlayer) {
                 const item = document.createElement('span');
                 item.className = 'tp-item';
@@ -5298,6 +5331,7 @@ function getShownName(pokemon){
     }
 
     function confirmTeamPreview() {
+        if (typeof selectionTooltip !== 'undefined' && selectionTooltip) selectionTooltip.style.display = 'none';
         if (tpSelected.length !== 3) return;
         stopTeamPreviewTimer();
         const pIdx = [...tpSelected];
