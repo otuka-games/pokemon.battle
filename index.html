@@ -1160,11 +1160,6 @@ body.smartphone-mode #moves-container .special-row > button{font-size:clamp(.5re
                 ⚔ バトルをする
             </button>
 
-            <button id="customize-pokemon-button"
-                    class="opening-button btn-secondary">
-                🛠 技・努力値・性格をカスタマイズ
-            </button>
-
             <div class="opening-button-row opening-button-row-2">
                 <button id="history-button"
                         class="opening-button opening-history-button">
@@ -4239,7 +4234,7 @@ let isBattleInProgress = false;
       if(currentOption)currentOption.scrollIntoView({block:'nearest'});
       customPokemonSearch.focus({preventScroll:true});
     }
-    customPokemonButton.onclick=()=>{
+    (customPokemonButton||{}).onclick=()=>{
       customPokemonSelect.innerHTML=Object.entries(pokemonBaseData).map(([k,p])=>`<option value="${k}">${p.name}</option>`).join('');
       customPokemonSearch.value=''; customPokemonPicker.style.display='none'; customPokemonSuggestions.style.display='none';
       customPokemonPickerTrigger.setAttribute('aria-expanded','false');
@@ -11695,6 +11690,7 @@ for (let i = 0; i < hits; i++) {
 
     const { damage } = calculateDamage(move, attacker, defender);
 
+    const hpBeforeMulti = defender.currentHp;
     const result = await applyDamageWithSurvival(attacker, defender, damage, move, defenderUI);
 
 if (!result) break; // まもる用
@@ -11725,8 +11721,13 @@ if (defender.currentHp <= 0) {
         recoilMoves.includes(move.name) &&
         attacker.ability !== "マジックガード"
     ) {
+        // 相手が使った場合は、実際に減ったHP(実数値)の1/3
+        const recoilBaseMulti =
+            attacker === opponentPokemon
+                ? Math.max(0, hpBeforeMulti - defender.currentHp)
+                : damage;
         const recoilDamage =
-            Math.floor(damage / 3);
+            Math.floor(recoilBaseMulti / 3);
 
         if (recoilDamage > 0) {
 
@@ -11754,14 +11755,24 @@ if (defender.currentHp <= 0) {
             if (
                 attacker.currentHp <= 0
             ) {
-                if (
-                    await checkFainted(
-                        attacker,
-                        attacker === playerPokemon
-                    )
-                ) {
-                    return true;
+                // 相打ち：倒された側(defender)の瀕死処理を先に行わないと
+                // ゲームが止まるため、attackerより先に処理する。
+                if (defender.currentHp <= 0) {
+                    if (
+                        await checkFainted(
+                            defender,
+                            defender === playerPokemon,
+                            attacker
+                        )
+                    ) {
+                        return true;
+                    }
                 }
+
+                await checkFainted(
+                    attacker,
+                    attacker === playerPokemon
+                );
 
                 return true;
             }
@@ -13137,7 +13148,11 @@ for(let hit = 0; hit < hitCount; hit++){
         "もろはのずつき", "すてみタックル", "ボルテッカー", "ウェーブタックル", "ウッドハンマー"
     ];
     if (recoilMovesOnFaint.includes(move.name) && attacker.ability !== "マジックガード") {
-        const recoilDamageOnFaint = Math.floor(currentDamage / 3);
+        // 相手が使った場合は、実際に減ったHP(実数値)の1/3
+        const recoilBaseOnFaint = attacker === opponentPokemon
+            ? Math.max(0, hpBeforeHit - defender.currentHp)
+            : currentDamage;
+        const recoilDamageOnFaint = Math.floor(recoilBaseOnFaint / 3);
         if (recoilDamageOnFaint > 0) {
             await showMessage(`${attacker.name} は はんどうで ダメージを うけた！`);
             attacker.currentHp = Math.max(0, attacker.currentHp - recoilDamageOnFaint);
@@ -13146,6 +13161,13 @@ for(let hit = 0; hit < hitCount; hit++){
                 await new Promise(resolve => setTimeout(resolve, 1000));
             }
             if (attacker.currentHp <= 0) {
+                // 相打ち：倒された側(defender)の瀕死処理を先に行う。
+                // これを飛ばすとゲームが進行しなくなる。
+                if (defender.currentHp <= 0) {
+                    if (await checkFainted(defender, defender === playerPokemon, attacker)) {
+                        return true;
+                    }
+                }
                 await checkFainted(attacker, attacker === playerPokemon);
                 return true;
             }
@@ -13188,7 +13210,11 @@ if (
     recoilMoves.includes(move.name) &&
     attacker.ability !== "マジックガード"
 ) {
-    const recoilDamage = Math.floor(currentDamage / 3);
+    // 相手が使った場合は、実際に減ったHP(実数値)の1/3
+    const recoilBase = attacker === opponentPokemon
+        ? Math.max(0, hpBeforeHit - defender.currentHp)
+        : currentDamage;
+    const recoilDamage = Math.floor(recoilBase / 3);
 
     if (recoilDamage > 0) {
         await showMessage(
