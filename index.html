@@ -3539,19 +3539,19 @@ let isBattleInProgress = false;
         Primarina: { name: "アシレーヌ", id: "primarina", types: ["みず", "フェアリー"], baseHp: 80, baseAttack: 74, baseDefense: 74, baseSpAttack: 126, baseSpDefense: 116, baseSpeed: 60, ability: "げきりゅう",evs: { hp: 252, atk: 0, def: 4, spa: 252, spd: 0, spe: 0},ai:"aggressive", nature: "ひかえめ",moves: [{name: "うたかたのアリア", type: "みず", category: "special", power: 90, pp: 10, accuracy: 100, isSound:true },{ name: "ムーンフォース", power: 95, pp: 15, type: "フェアリー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spAttack', stage: -1 } },{ name: "アクアジェット", power: 40, pp: 30, type: "みず", category: "physical", accuracy: 100, priority: 1, isContact: true },{ name: "クイックターン", power: 70, pp: 15, type: "みず", category: "physical", accuracy: 100, isContact: true },] },
         mimikyu: { name: "ミミッキュ", id: "mimikyu" , types: ["ゴースト","フェアリー"],baseHp: 55, baseAttack: 90, baseDefense: 80, baseSpAttack: 50, baseSpDefense: 105, baseSpeed: 96, ability: "ばけのかわ",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "いじっぱり", moves:[{ name: "じゃれつく", power: 90, pp: 10, type: "フェアリー" , category: "physical", accuracy: 90, isContact: true, secondary: { chance: 10, effect: 'stat', stat: 'attack', stage: -1 } },{name: "シャドークロー", type: "ゴースト", category: "physical", power: 70, pp: 15, accuracy: 100, isContact: true, critPriority:1 },{ name: "かげうち", power: 40, pp: 40, type: "ゴースト", category: "physical", accuracy: 100, priority: 1, isContact: true},{ name: "つるぎのまい", type: "ノーマル", pp: 20, category: "status", accuracy: 100 }]},
         TapuLele: { name: "カプ・テテフ", id: "tapulele" , types: ["エスパー","フェアリー"],baseHp: 70, baseAttack: 85, baseDefense: 75, baseSpAttack: 130, baseSpDefense: 115, baseSpeed: 95, ability: "サイコメイカー",evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai:"aggressive",nature: "ひかえめ", moves:[{ name: "サイコキネシス", power: 90, pp: 10, type: "エスパー", category: "special", accuracy: 100,secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 }  },{ name: "ムーンフォース", power: 95, pp: 10, type: "フェアリー", category: "special", accuracy: 100,secondary: { chance: 10, effect: 'stat', stat: 'spAttack', stage: -1 }  },{ name: "めざめるパワー炎", power: 60, pp: 10, type: "ほのお", category: "special", accuracy: 100 },{ name: "めいそう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }]},
-        Pheromosa: { name: "フェローチェ", id: "pheromosa", types: ["むし", "かくとう"], baseHp: 71, baseAttack: 137, baseDefense: 37, baseSpAttack: 137, baseSpDefense: 37, baseSpeed: 151, ability: "ビーストブースト",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive", nature: "いじっぱり",moves: [{ name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} }, { name: "とびかかる", power: 80, pp: 15, type: "むし", category: "physical", accuracy: 100,secondary: { chance: 100, effect: 'stat', stat: 'attack', stage: -1 } },{ name: "ギガインパクト", power: 150, pp: 5, type: "ノーマル", category: "physical", accuracy: 90, self: { stats: [{effect: 'stat', stat: 'attack', stage: -3 }]} }, { name: "フェイント", power: 30, pp: 30, type: "ノーマル", category: "physical", accuracy: 100, priority: 2, isContact: true }]}, 
+        Pheromosa: { name: "フェローチェ", id: "pheromosa", types: ["むし", "かくとう"], baseHp: 71, baseAttack: 137, baseDefense: 37, baseSpAttack: 137, baseSpDefense: 37, baseSpeed: 151, ability: "ビーストブースト",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive", nature: "いじっぱり",moves: [{ name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} }, { name: "とびかかる", isContact: true, power: 80, pp: 15, type: "むし", category: "physical", accuracy: 100,secondary: { chance: 100, effect: 'stat', stat: 'attack', stage: -1 } },{ name: "ギガインパクト", isContact: true, power: 150, pp: 5, type: "ノーマル", category: "physical", accuracy: 90, self: { stats: [{effect: 'stat', stat: 'attack', stage: -3 }]} }, { name: "フェイント", power: 30, pp: 30, type: "ノーマル", category: "physical", accuracy: 100, priority: 2, isContact: true }]}, 
         Celesteela: { name: "テッカグヤ",id: "celesteela",types: ["はがね","ひこう"],baseHp: 97,baseAttack: 101,baseDefense: 103,baseSpAttack: 107,baseSpDefense: 101,baseSpeed: 61,ability: "ビーストブースト",nature: "ようき",evs: {hp: 252,atk: 0,def: 0 ,spa: 0, spd: 4,spe: 252 },ai:"defensive",moves: [{ name: "ヘビーボンバー", power: 100, pp: 10, type: "はがね", category: "physical", accuracy: 100, isContact: true },{ name: "やどりぎのたね",pp: 20, type: "くさ", category: "status", accuracy: 101 },{ name: "まもる", pp: 8, type: "ノーマル", category: "status", accuracy: 101, priority: 4 },{ name: "みがわり",pp: 20, type: "ノーマル", category: "status", accuracy: 101 }]},
-        kartana: { name: "カミツルギ", id: "kartana" , types: ["くさ","はがね"],baseHp: 59, baseAttack: 181, baseDefense: 131, baseSpAttack: 59, baseSpDefense: 31, baseSpeed: 109, ability: "ビーストブースト",evs: { hp: 0, atk: 252, def: 4, spa: 0, spd: 0, spe: 252 },ai:"aggressive", nature: "いじっぱり",moves:[{ name: "ギガインパクト", power: 150, pp: 5, type: "ノーマル", category: "physical", accuracy: 90, self: { stats: [{effect: 'stat', stat: 'attack', stage: -3 }]} },{ name: "スマートホーン", power: 70, pp: 20, type: "はがね", category: "physical", accuracy: 101 },{ name: "リーフブレード", power: 90, pp: 15, type: "くさ", category: "physical", accuracy: 100, critPriority:1 }, { name: "つるぎのまい", type: "ノーマル", pp: 20, category: "status", accuracy: 100 }]},
-        Rillaboom: { name: "ゴリランダー", id: "rillaboom", types: ["くさ"], baseHp: 100, baseAttack: 125, baseDefense: 90, baseSpAttack: 60, baseSpDefense: 70, baseSpeed: 85, ability: "グラスメイカー", evs: { hp: 252, atk: 252, def: 4, spa: 0, spd: 0, spe: 0 }, ai: "aggressive", nature: "いじっぱり", moves: [{ name: "グラススライダー", power: 55, pp: 10, type: "くさ", category: "physical", accuracy: 100 },  { name: "ウッドハンマー", power: 120, pp: 15, type: "くさ", category: "physical", accuracy: 100, isContact: true },{ name: "とんぼがえり", power: 70, pp: 15, type: "むし", category: "physical", accuracy: 100, isContact: true }, { name: "つるぎのまい", type: "ノーマル", pp: 20, category: "status", accuracy: 100 }] },
+        kartana: { name: "カミツルギ", id: "kartana" , types: ["くさ","はがね"],baseHp: 59, baseAttack: 181, baseDefense: 131, baseSpAttack: 59, baseSpDefense: 31, baseSpeed: 109, ability: "ビーストブースト",evs: { hp: 0, atk: 252, def: 4, spa: 0, spd: 0, spe: 252 },ai:"aggressive", nature: "いじっぱり",moves:[{ name: "ギガインパクト", isContact: true, power: 150, pp: 5, type: "ノーマル", category: "physical", accuracy: 90, self: { stats: [{effect: 'stat', stat: 'attack', stage: -3 }]} },{ name: "スマートホーン", isContact: true, power: 70, pp: 20, type: "はがね", category: "physical", accuracy: 101 },{ name: "リーフブレード", isContact: true, power: 90, pp: 15, type: "くさ", category: "physical", accuracy: 100, critPriority:1 }, { name: "つるぎのまい", type: "ノーマル", pp: 20, category: "status", accuracy: 100 }]},
+        Rillaboom: { name: "ゴリランダー", id: "rillaboom", types: ["くさ"], baseHp: 100, baseAttack: 125, baseDefense: 90, baseSpAttack: 60, baseSpDefense: 70, baseSpeed: 85, ability: "グラスメイカー", evs: { hp: 252, atk: 252, def: 4, spa: 0, spd: 0, spe: 0 }, ai: "aggressive", nature: "いじっぱり", moves: [{ name: "グラススライダー", isContact: true, power: 55, pp: 10, type: "くさ", category: "physical", accuracy: 100 },  { name: "ウッドハンマー", power: 120, pp: 15, type: "くさ", category: "physical", accuracy: 100, isContact: true },{ name: "とんぼがえり", power: 70, pp: 15, type: "むし", category: "physical", accuracy: 100, isContact: true }, { name: "つるぎのまい", type: "ノーマル", pp: 20, category: "status", accuracy: 100 }] },
         Cinderace: { name: "エースバーン", id: "cinderace", types: ["ほのお"], baseHp: 80, baseAttack: 116, baseDefense: 75, baseSpAttack: 65, baseSpDefense: 75, baseSpeed: 119, ability: "リベロ", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai: "aggressive", nature: "ようき", moves: [{ name: "かえんボール", power: 120, pp: 5, type: "ほのお", category: "physical", accuracy: 90, isContact: true }, { name: "とびひざげり", power: 130, pp: 10, type: "かくとう", category: "physical", accuracy: 90, isContact: true }, { name: "ふいうち", power: 70, pp: 5, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true }, { name: "とんぼがえり", power: 70, pp: 15, type: "むし", category: "physical", accuracy: 100, isContact: true }] },
         Corviknight: { name: "アーマーガア", id: "corviknight" , types: ["はがね","ひこう"],baseHp: 98, baseAttack: 87, baseDefense: 105, baseSpAttack: 53, baseSpDefense: 85, baseSpeed: 67, ability: "プレッシャー", evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 4, spe: 0 },  ai: "aggressive",nature:"わんぱく",moves:[{ name: "ボディプレス", power: 80, pp: 10, type: "かくとう", category: "physical", accuracy: 100, isContact:true },{ name: "とんぼがえり", power: 70, pp: 15, type: "むし", category: "physical", accuracy: 100, isContact: true },{ name: "てっぺき", type: "はがね", pp: 20, category: "status", accuracy: 101 },{ name: "はねやすめ", type: "ひこう", pp: 8, category: "status", accuracy: 101 }]},
         Dragapult: { name: "ドラパルト", id: "dragapult", types: ["ドラゴン", "ゴースト"], baseHp: 88, baseAttack: 120, baseDefense: 75, baseSpAttack: 100, baseSpDefense: 75, baseSpeed: 142, ability: "クリアボディ", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai:"aggressive", nature: "いじっぱり",moves: [{ name: "ドラゴンアロー", power: 50, pp: 10, type: "ドラゴン", category: "physical", accuracy: 100  }, { name: "ポルターガイスト", power: 110, pp: 10, type: "ゴースト", category: "physical", accuracy: 90 }, { name: "ふいうち", power: 70, pp: 5, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true}, { name: "りゅうのまい", type: "ドラゴン", pp: 20, category: "status", accuracy: 101 }] },
-        Urshifu: { name: "水ウーラオス", id: "urshifu-rapidstrike", types: ["かくとう", "みず"], baseHp: 100, baseAttack: 130, baseDefense: 100, baseSpAttack: 60, baseSpDefense: 63, baseSpeed: 97, ability: "ふかしのこぶし",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "いじっぱり", moves: [{ name: "すいりゅうれんだ", power: 25, pp: 5, type: "みず", category: "physical", accuracy: 100,critPriority:3 }, { name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} },{name: "アイススピナー", type: "こおり", category: "physical", power: 80, pp: 15, accuracy: 100, isContact: true }, { name: "アクアジェット", power: 40, pp: 30, type: "みず", category: "physical", accuracy: 100, priority: 1, isContact: true }] },
-        Urshifu1: { name: "悪ウーラオス", id: "urshifu", types: ["かくとう", "あく"], baseHp: 100, baseAttack: 130, baseDefense: 100, baseSpAttack: 60, baseSpDefense: 63, baseSpeed: 97, ability: "ふかしのこぶし",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "いじっぱり", moves: [{ name: "あんこくきょうだ", power: 80, pp: 5, type: "あく", category: "physical", accuracy: 100,critPriority:3 }, { name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} },{name: "れいとうパンチ", type: "こおり", category: "physical", power: 75, pp: 15, accuracy: 100, isContact: true,secondary: { chance: 20, effect: 'status', status: 'freeze' } }, { name: "ふいうち", power: 70, pp: 5, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true}] },
+        Urshifu: { name: "水ウーラオス", id: "urshifu-rapidstrike", types: ["かくとう", "みず"], baseHp: 100, baseAttack: 130, baseDefense: 100, baseSpAttack: 60, baseSpDefense: 63, baseSpeed: 97, ability: "ふかしのこぶし",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "いじっぱり", moves: [{ name: "すいりゅうれんだ", isContact: true, power: 25, pp: 5, type: "みず", category: "physical", accuracy: 100,critPriority:3 }, { name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} },{name: "アイススピナー", type: "こおり", category: "physical", power: 80, pp: 15, accuracy: 100, isContact: true }, { name: "アクアジェット", power: 40, pp: 30, type: "みず", category: "physical", accuracy: 100, priority: 1, isContact: true }] },
+        Urshifu1: { name: "悪ウーラオス", id: "urshifu", types: ["かくとう", "あく"], baseHp: 100, baseAttack: 130, baseDefense: 100, baseSpAttack: 60, baseSpDefense: 63, baseSpeed: 97, ability: "ふかしのこぶし",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "いじっぱり", moves: [{ name: "あんこくきょうだ", isContact: true, power: 80, pp: 5, type: "あく", category: "physical", accuracy: 100,critPriority:3 }, { name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} },{name: "れいとうパンチ", type: "こおり", category: "physical", power: 75, pp: 15, accuracy: 100, isContact: true,secondary: { chance: 20, effect: 'status', status: 'freeze' } }, { name: "ふいうち", power: 70, pp: 5, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true}] },
         Glastrier: { name: "ブリザポス", id: "glastrier", types: ["こおり"], baseHp: 100, baseAttack: 145, baseDefense: 130, baseSpAttack: 65, baseSpDefense: 110, baseSpeed: 30, ability: "しろのいななき",evs: { hp: 252, atk: 252, def: 0, spa: 0, spd: 4, spe: 0 },ai:"aggressive",nature: "しんちょう", moves: [{name: "つららおとし", type: "こおり", category: "physical", power: 85, pp: 10, accuracy: 90,secondary: {chance: 30, effect: 'flinch'} },{ name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} },{ name: "ヘビーボンバー", power: 100, pp: 10, type: "はがね", category: "physical", accuracy: 100, isContact: true }, { name: "10まんばりき", power: 95, pp: 10, type: "じめん", category: "physical", accuracy: 95, isContact: true,}] },
-        Ursaluna: { name: "ガチグマ", id: "ursaluna", types: ["じめん", "ノーマル"], baseHp: 130, baseAttack: 140, baseDefense: 105, baseSpAttack: 45, baseSpDefense: 80, baseSpeed: 50, ability: "こんじょう",evs: { hp: 140, atk: 252, def: 0, spa: 0, spd: 116, spe: 0 },ai:"aggressive", nature: "いじっぱり",moves: [ { name: "じしん", power: 100, pp: 10, type: "じめん", category: "physical", accuracy: 100 },{ name: "からげんき", power: 70, pp: 15, type: "ノーマル", category: "physical", accuracy: 100 },{ name: "じゃれつく", power: 90, pp: 10, type: "フェアリー" , category: "physical", accuracy: 90, isContact: true, secondary: { chance: 10, effect: 'stat', stat: 'attack', stage: -1 } },{ name: "まもる", pp: 8, type: "ノーマル", category: "status", accuracy: 101, priority: 4 } ] },
+        Ursaluna: { name: "ガチグマ", id: "ursaluna", types: ["じめん", "ノーマル"], baseHp: 130, baseAttack: 140, baseDefense: 105, baseSpAttack: 45, baseSpDefense: 80, baseSpeed: 50, ability: "こんじょう",evs: { hp: 140, atk: 252, def: 0, spa: 0, spd: 116, spe: 0 },ai:"aggressive", nature: "いじっぱり",moves: [ { name: "じしん", power: 100, pp: 10, type: "じめん", category: "physical", accuracy: 100 },{ name: "からげんき", isContact: true, power: 70, pp: 15, type: "ノーマル", category: "physical", accuracy: 100 },{ name: "じゃれつく", power: 90, pp: 10, type: "フェアリー" , category: "physical", accuracy: 90, isContact: true, secondary: { chance: 10, effect: 'stat', stat: 'attack', stage: -1 } },{ name: "まもる", pp: 8, type: "ノーマル", category: "status", accuracy: 101, priority: 4 } ] },
         UrsalunaBloodmoon: { name: "暁ガチグマ", id: "ursaluna-bloodmoon", types: ["じめん", "ノーマル"], baseHp: 113, baseAttack: 70, baseDefense: 120, baseSpAttack: 135, baseSpDefense: 65, baseSpeed: 52, ability: "しんがん", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 252, spe: 0 }, ai: "aggressive", nature: "ひかえめ", moves: [ { name: "ブラッドムーン", power: 140, pp: 5, type: "ノーマル", category: "special", accuracy: 100, isBloodMoon: true }, { name: "ハイパーボイス", power: 90, pp: 10, type: "ノーマル", category: "special", accuracy: 100, isSound: true },{ name: "だいちのちから", power: 90, pp: 10, type: "じめん", category: "special", accuracy: 100, secondary: { chance: 10, effect: "stat", stat: "spDefense", stage: -1 } }, { name: "しんくうは", power: 40, pp: 40, type: "かくとう", category: "special", accuracy: 100,priority:1}] },
-        Basculegion: { name: "イダイトウ♂", id: "basculegion", types: ["みず", "ゴースト"],baseHp: 120, baseAttack: 112, baseDefense: 65, baseSpAttack: 80, baseSpDefense: 75, baseSpeed: 78,  ability: "てきおうりょく",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "ようき", moves: [{name: "ウェーブタックル", type: "みず", category: "physical", power: 120, pp: 10, accuracy: 100, isContact: true }, { name: "おはかまいり", power: 50, pp: 10, type: "ゴースト", category: "physical", accuracy: 100 }, { name: "アクアジェット", power: 40, pp: 30, type: "みず", category: "physical", accuracy: 100, priority: 1, isContact: true },  { name: "こうそくいどう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }]},
+        Basculegion: { name: "イダイトウ♂", id: "basculegion", types: ["みず", "ゴースト"],baseHp: 120, baseAttack: 112, baseDefense: 65, baseSpAttack: 80, baseSpDefense: 75, baseSpeed: 78,  ability: "てきおうりょく",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "ようき", moves: [{name: "ウェーブタックル", type: "みず", category: "physical", power: 120, pp: 10, accuracy: 100, isContact: true }, { name: "おはかまいり", isContact: true, power: 50, pp: 10, type: "ゴースト", category: "physical", accuracy: 100 }, { name: "アクアジェット", power: 40, pp: 30, type: "みず", category: "physical", accuracy: 100, priority: 1, isContact: true },  { name: "こうそくいどう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }]},
         Meowscarada: { name: "マスカーニャ", id: "meowscarada", types: ["くさ", "あく"], baseHp: 76, baseAttack: 110, baseDefense: 70, baseSpAttack: 81, baseSpDefense: 70, baseSpeed: 123, ability: "へんげんじざい",evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },ai:"aggressive",nature: "いじっぱり", moves: [{ name: "トリックフラワー", power: 70, pp: 10, type: "くさ", category: "physical", accuracy: 101, critPriority:3 }, { name: "じゃれつく", power: 90, pp: 10, type: "フェアリー" , category: "physical", accuracy: 90, isContact: true, secondary: { chance: 10, effect: 'stat', stat: 'attack', stage: -1 } },{ name: "ふいうち", power: 70, pp: 5, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true}, {name: "トリプルアクセル", type: "こおり", category: "physical", power: 40, pp: 10, accuracy: 90, isContact: true }] },
         Kingambit: { name: "ドドゲザン", id: "kingambit" , types: ["あく","はがね"],baseHp: 100, baseAttack: 135, baseDefense: 120, baseSpAttack: 60, baseSpDefense: 85, baseSpeed: 50, ability: "そうだいしょう", evs: { hp: 252, atk: 252, def: 4, spa: 0, spd: 0, spe: 0 },  ai: "aggressive",nature:"いじっぱり",moves:[{ name: "ドゲザン", power: 85, pp: 10, type: "あく", category: "physical", accuracy: 101, isContact:true },{name: "アイアンヘッド", type: "はがね", category: "physical", power: 80, pp: 15, accuracy: 100, isContact: true, secondary: {chance: 30, effect: 'flinch'}},{ name: "かわらわり", power: 75, pp: 15, type: "かくとう", category: "physical", accuracy: 100, isContact:true },{ name: "ふいうち", power: 70, pp: 5, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true}]},
         FlutterMane: { name: "ハバタクカミ", id: "fluttermane", types: ["ゴースト", "フェアリー"], baseHp: 55, baseAttack: 55, baseDefense: 55, baseSpAttack: 135, baseSpDefense: 135, baseSpeed: 135, ability: "こだいかっせい",evs: { hp: 0, atk: 0, def: 4, spa: 252, spd: 0, spe: 252 },ai:"aggressive",nature: "ひかえめ", moves: [{ name: "シャドーボール", power: 80, pp: 15, type: "ゴースト", category: "special", accuracy: 100, secondary: { chance: 20, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ムーンフォース", power: 95, pp: 15, type: "フェアリー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spAttack', stage: -1 } },  { name: "パワージェム", power: 80, pp: 20, type: "いわ", category: "special", accuracy: 100 }, { name: "めいそう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }] },
@@ -3815,7 +3815,7 @@ let isBattleInProgress = false;
       ,'あまいかおり':{name:'あまいかおり',pp:20,type:'ノーマル',category:'status',accuracy:100,apiTarget:'selected-pokemon',apiStatChanges:[{stat:'evasion',change:-2}]}
       ,'すなかけ':{name:'すなかけ',pp:15,type:'じめん',category:'status',accuracy:100,apiTarget:'selected-pokemon',apiStatChanges:[{stat:'accuracy',change:-1}]}
       ,'くすぐる':{name:'くすぐる',pp:20,type:'ノーマル',category:'status',accuracy:100,apiTarget:'selected-pokemon',apiStatChanges:[{stat:'attack',change:-1},{stat:'defense',change:-1}]}
-      ,'いあいぎり':{name:'いあいぎり',power:50,pp:30,type:'ノーマル',category:'physical',accuracy:95}
+      ,'いあいぎり':{name:'いあいぎり', isContact: true,power:50,pp:30,type:'ノーマル',category:'physical',accuracy:95}
       ,'くさのちかい':{name:'くさのちかい',power:80,pp:10,type:'くさ',category:'special',accuracy:100}
       ,'げんしのちから':{name:'げんしのちから',power:60,pp:5,type:'いわ',category:'special',accuracy:100}
       ,'こおりのいぶき':{name:'こおりのいぶき',power:60,pp:10,type:'こおり',category:'special',accuracy:90,critPriority:1}
@@ -3825,12 +3825,12 @@ let isBattleInProgress = false;
       ,'でんじほう':{name:'でんじほう',power:120,pp:5,type:'でんき',category:'special',accuracy:50,secondary:{chance:100,effect:'status',status:'paralyze'}}
       ,'どろかけ':{name:'どろかけ',power:20,pp:10,type:'じめん',category:'special',accuracy:100,secondary:{chance:100,effect:'stat',stat:'accuracy',stage:-1}}
       ,'なみのり':{name:'なみのり',power:90,pp:15,type:'みず',category:'special',accuracy:100}
-      ,'はいよるいちげき':{name:'はいよるいちげき',power:70,pp:10,type:'むし',category:'physical',accuracy:90,secondary:{chance:100,effect:'stat',stat:'spAttack',stage:-1}}
+      ,'はいよるいちげき':{name:'はいよるいちげき', isContact: true,power:70,pp:10,type:'むし',category:'physical',accuracy:90,secondary:{chance:100,effect:'stat',stat:'spAttack',stage:-1}}
       ,'はっぱカッター':{name:'はっぱカッター',power:55,pp:25,type:'くさ',category:'physical',accuracy:95,critPriority:1}
-      ,'ふみつけ':{name:'ふみつけ',power:65,pp:20,type:'ノーマル',category:'physical',accuracy:100,secondary:{chance:30,effect:'flinch'}}
+      ,'ふみつけ':{name:'ふみつけ', isContact: true,power:65,pp:20,type:'ノーマル',category:'physical',accuracy:100,secondary:{chance:30,effect:'flinch'}}
       ,'みずのちかい':{name:'みずのちかい',power:80,pp:10,type:'みず',category:'special',accuracy:100}
-      ,'みねうち':{name:'みねうち',power:40,pp:40,type:'ノーマル',category:'physical',accuracy:100}
-      ,'むしくい':{name:'むしくい',power:60,pp:20,type:'むし',category:'physical',accuracy:100}
+      ,'みねうち':{name:'みねうち', isContact: true,power:40,pp:40,type:'ノーマル',category:'physical',accuracy:100}
+      ,'むしくい':{name:'むしくい', isContact: true,power:60,pp:20,type:'むし',category:'physical',accuracy:100}
       ,'れんごく':{name:'れんごく',power:100,pp:5,type:'ほのお',category:'special',accuracy:50,secondary:{chance:100,effect:'status',status:'burn'}}
       ,'アシストパワー':{name:'アシストパワー',power:20,pp:10,type:'エスパー',category:'special',accuracy:100}
       ,'サイコカッター':{name:'サイコカッター',power:70,pp:20,type:'エスパー',category:'physical',accuracy:100,critPriority:1}
@@ -3838,7 +3838,7 @@ let isBattleInProgress = false;
       ,'マジカルリーフ':{name:'マジカルリーフ',power:60,pp:20,type:'くさ',category:'special',accuracy:101}
       ,'マッドショット':{name:'マッドショット',power:55,pp:15,type:'じめん',category:'special',accuracy:95,secondary:{chance:100,effect:'stat',stat:'speed',stage:-1}}
       ,'リーフストーム':{name:'リーフストーム',power:130,pp:5,type:'くさ',category:'special',accuracy:90,secondary:{chance:100,effect:'stat',stat:'spAttack',stage:-2}}
-      ,'ローキック':{name:'ローキック',power:65,pp:20,type:'かくとう',category:'physical',accuracy:100,secondary:{chance:100,effect:'stat',stat:'speed',stage:-1}}
+      ,'ローキック':{name:'ローキック', isContact: true,power:65,pp:20,type:'かくとう',category:'physical',accuracy:100,secondary:{chance:100,effect:'stat',stat:'speed',stage:-1}}
       ,'１０まんボルト':{name:'１０まんボルト',power:90,pp:15,type:'でんき',category:'special',accuracy:100,secondary:{chance:10,effect:'status',status:'paralyze'}}
     };
     // 仮データ：使用率の実測値ではなく、一般的によく使われる定番技（ガブリアス以外）。GameWithなどの実データが手に入ったら CHAMPIONS_MOVE_USAGE に [技名,使用率] で追加すると置き換わります。
@@ -5231,7 +5231,18 @@ function getShownName(pokemon){
                     selectionTooltip.style.top = `${Math.max(0, top)}px`;
                 };
                 const tpShow = (e) => {
-                    selectionTooltip.innerHTML = getTooltipContent({ ...p, item: { name: itemLabel } });
+                    // 相手のツールチップでは、技と努力値は表示しない
+                    selectionTooltip.innerHTML = isPlayer
+                        ? getTooltipContent({ ...p, item: { name: itemLabel } })
+                        : `
+        <p class="font-bold text-xs">${p.name}</p>
+        <p class="text-xs">タイプ: ${(p.types || []).join(' / ')}</p>
+        <p class="text-xs">とくせい: ${p.ability}</p>
+        <p class="text-xs">せいかく: ${p.nature}</p>
+        <p class="text-xs">もちもの: ${itemLabel}</p>
+        <p class="mt-1 text-xs">H:${p.baseHp} A:${p.baseAttack} B:${p.baseDefense}</p>
+        <p class="text-xs">C:${p.baseSpAttack} D:${p.baseSpDefense} S:${p.baseSpeed}</p>
+    `;
                     selectionTooltip.style.display = 'block';
                     tpPlace(e);
                 };
@@ -13093,6 +13104,22 @@ for(let hit = 0; hit < hitCount; hit++){
     if (!move?.isDynamaxMove && currentDamage > 0) {
         await applyKnockOffEffect(attacker, defender, move, currentDamage, false);
     }
+
+    // 接触技：ゴツゴツメット・さめはだ・てつのとげ・せいでんき等
+    if (currentDamage > 0 && move.isContact) {
+        await applyContactEffects(attacker, defender, move);
+
+        if (attacker.currentHp <= 0) {
+            // 接触効果で攻撃側が倒れた。相打ちなら倒された側(defender)の処理を先に行う。
+            if (defender.currentHp <= 0) {
+                if (await checkFainted(defender, defender === playerPokemon, attacker)) {
+                    return true;
+                }
+            }
+            await checkFainted(attacker, attacker === playerPokemon);
+            return true;
+        }
+    }
     if (
     currentDamage > 0 &&
     defender.ability === "イリュージョン" &&
@@ -13518,6 +13545,57 @@ if (
 attacker.hasMoved = true;
     }
     
+    // 接触技を受けたときの効果（ゴツゴツメット・さめはだ・てつのとげ・せいでんき等）。
+    // applyDamage と、HPを直接減らす通常の1発技の経路の両方から呼ぶ。
+    async function applyContactEffects(attacker, defender, move) {
+    if (move.isContact) {
+        // ゴツゴツメット：マジックガードなら間接ダメージを受けない。
+        if (
+            defender.item?.name === 'ゴツゴツメット' &&
+            attacker.ability !== 'マジックガード'
+        ) {
+            const helmetDamage = Math.max(1, Math.floor(attacker.maxHp / 8));
+            attacker.currentHp = Math.max(0, attacker.currentHp - helmetDamage);
+            await showMessage(`${defender.name} の ゴツゴツメット！`);
+            updateHpBars();
+            if (attacker.currentHp > 0 && await checkAndUseItem(attacker)) {
+                updateHpBars();
+            }
+        }
+
+        // さめはだ・てつのとげも、接触した各ヒットで判定する。
+        if (
+            attacker.currentHp > 0 &&
+            attacker.ability !== 'マジックガード' &&
+            (defender.ability === 'さめはだ' || defender.ability === 'てつのとげ')
+        ) {
+            const recoil = Math.max(1, Math.floor(attacker.maxHp / 8));
+            attacker.currentHp = Math.max(0, attacker.currentHp - recoil);
+            await showMessage(`${defender.name} の ${defender.ability}！ ${attacker.name} は ダメージを うけた！`);
+            updateHpBars();
+            if (attacker.currentHp > 0 && await checkAndUseItem(attacker)) {
+                updateHpBars();
+            }
+        }
+
+        // せいでんき・ほのおのからだ・どくのからだ。
+        if (attacker.currentHp > 0 && attacker.status == null) {
+            const contactStatus = {
+                'せいでんき': 'paralyze',
+                'ほのおのからだ': 'burn',
+                'どくのからだ': 'toxic'
+            }[defender.ability];
+            if (contactStatus && canInflictSecondaryStatus(attacker, contactStatus) && Math.random() < 0.3) {
+                attacker.status = contactStatus;
+                const statusLabel = { paralyze: 'まひ', burn: 'やけど', toxic: 'もうどく' }[contactStatus];
+                await showMessage(`${defender.name} の ${defender.ability}！`);
+                await showMessage(`${attacker.name} は ${statusLabel}になった！`);
+                updateStatusMarkers();
+            }
+        }
+    }
+    }
+
     async function applyDamage(attacker, defender, damage, move, defenderUI) {
 
     // まもる：ダイマックスわざは完全には防がず、外側の処理で1/4ダメージにする。
@@ -13621,52 +13699,7 @@ if (!move?.isDynamaxMove) {
 
     // 接触技の追加効果は、連続技の各ヒットでも一度ずつ処理する。
     // みがわりに当たった場合は上の分岐で戻るため、ここには到達しない。
-    if (move.isContact) {
-        // ゴツゴツメット：マジックガードなら間接ダメージを受けない。
-        if (
-            defender.item?.name === 'ゴツゴツメット' &&
-            attacker.ability !== 'マジックガード'
-        ) {
-            const helmetDamage = Math.max(1, Math.floor(attacker.maxHp / 8));
-            attacker.currentHp = Math.max(0, attacker.currentHp - helmetDamage);
-            await showMessage(`${defender.name} の ゴツゴツメット！`);
-            updateHpBars();
-            if (attacker.currentHp > 0 && await checkAndUseItem(attacker)) {
-                updateHpBars();
-            }
-        }
-
-        // さめはだ・てつのとげも、接触した各ヒットで判定する。
-        if (
-            attacker.currentHp > 0 &&
-            attacker.ability !== 'マジックガード' &&
-            (defender.ability === 'さめはだ' || defender.ability === 'てつのとげ')
-        ) {
-            const recoil = Math.max(1, Math.floor(attacker.maxHp / 8));
-            attacker.currentHp = Math.max(0, attacker.currentHp - recoil);
-            await showMessage(`${defender.name} の ${defender.ability}！ ${attacker.name} は ダメージを うけた！`);
-            updateHpBars();
-            if (attacker.currentHp > 0 && await checkAndUseItem(attacker)) {
-                updateHpBars();
-            }
-        }
-
-        // せいでんき・ほのおのからだ・どくのからだ。
-        if (attacker.currentHp > 0 && attacker.status == null) {
-            const contactStatus = {
-                'せいでんき': 'paralyze',
-                'ほのおのからだ': 'burn',
-                'どくのからだ': 'toxic'
-            }[defender.ability];
-            if (contactStatus && canInflictSecondaryStatus(attacker, contactStatus) && Math.random() < 0.3) {
-                attacker.status = contactStatus;
-                const statusLabel = { paralyze: 'まひ', burn: 'やけど', toxic: 'もうどく' }[contactStatus];
-                await showMessage(`${defender.name} の ${defender.ability}！`);
-                await showMessage(`${attacker.name} は ${statusLabel}になった！`);
-                updateStatusMarkers();
-            }
-        }
-    }
+    await applyContactEffects(attacker, defender, move);
 
     // 接触効果で攻撃側が倒れた場合も、瀕死処理は一度だけ行う。
     if (attacker.currentHp <= 0) {
