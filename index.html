@@ -1161,6 +1161,13 @@ body.smartphone-mode #moves-container .special-row > button{font-size:clamp(.5re
                     <h2 style="font-size:1.25rem;font-weight:800;text-align:center;margin-bottom:8px;">パーティー登録</h2>
                     <p style="font-size:.85rem;text-align:center;margin-bottom:14px;">6匹とそれぞれの持ち物を登録します。この端末のブラウザに保存されます。</p>
                     <div id="party-register-slots" style="display:grid;gap:10px;"></div>
+                    <style>
+                      @media (max-width:520px) {
+                        #party-register-slots > div { grid-template-columns:30px 42px minmax(0,1fr) 36px minmax(0,1fr) !important; gap:5px !important; padding:6px !important; }
+                        #party-register-slots select { font-size:11px !important; padding:7px 3px !important; }
+                        #party-register-slots > div > div { max-width:100%; }
+                      }
+                    </style>
                     <p id="party-register-status" role="status" style="font-size:.85rem;margin:12px 0;"></p>
                     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
                         <button id="party-register-save-button" type="button" class="btn-primary border-2 border-gray-800 font-bold py-2 px-4 rounded">登録内容を保存</button>
@@ -2139,21 +2146,53 @@ document.getElementById("reset-no-button");
         const itemOptions = Object.keys(items).map(name => ({value:name,label:name}));
         for (let i = 0; i < 6; i++) {
             const row = document.createElement('div');
-            row.style.cssText = 'display:grid;grid-template-columns:42px minmax(0,1.2fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px;border:1px solid #cbd5e1;border-radius:8px;';
+            row.style.cssText = 'display:grid;grid-template-columns:38px 54px minmax(0,1fr) 46px minmax(0,1fr);gap:8px;align-items:center;padding:8px;border:1px solid #cbd5e1;border-radius:8px;';
             const label = document.createElement('strong');
             label.textContent = String(i + 1) + '匹目';
+            label.style.cssText = 'font-size:.8rem;text-align:center;';
+            const pokemonImageBox = document.createElement('div');
+            const itemImageBox = document.createElement('div');
+            pokemonImageBox.style.cssText = 'width:54px;height:54px;display:flex;align-items:center;justify-content:center;';
+            itemImageBox.style.cssText = 'width:46px;height:46px;display:flex;align-items:center;justify-content:center;';
             const pokemonSelect = document.createElement('select');
             const itemSelect = document.createElement('select');
             for (const [select, options, placeholder] of [[pokemonSelect,pokemonOptions,'ポケモンを選択'],[itemSelect,itemOptions,'持ち物を選択']]) {
-                select.style.cssText = 'min-width:0;width:100%;padding:9px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;';
+                select.style.cssText = 'min-width:0;width:100%;padding:9px 5px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;font-size:.82rem;';
                 const empty = document.createElement('option'); empty.value = ''; empty.textContent = placeholder; select.appendChild(empty);
                 options.forEach(option => { const el = document.createElement('option'); el.value = option.value; el.textContent = option.label; select.appendChild(el); });
             }
+            const updateSlotImages = () => {
+                pokemonImageBox.replaceChildren();
+                itemImageBox.replaceChildren();
+                const pokemon = pokemonBaseData[pokemonSelect.value];
+                if (pokemon) {
+                    const pokemonImage = createBattleAssetImage(getSpriteUrl({id:pokemon.id}), pokemon.name, 'w-full h-full object-contain');
+                    if (pokemonImage) {
+                        pokemonImageBox.appendChild(pokemonImage);
+                        setPokemonSprite(pokemonImage, {id:pokemon.id}, false);
+                    }
+                }
+                const itemName = itemSelect.value;
+                if (itemName) {
+                    const itemImage = createBattleAssetImage(getItemIconUrl(itemName), itemName, 'w-10 h-10 object-contain');
+                    if (itemImage) itemImageBox.appendChild(itemImage);
+                    else {
+                        const fallback = document.createElement('span');
+                        fallback.textContent = '🎒';
+                        fallback.title = itemName;
+                        fallback.style.fontSize = '1.35rem';
+                        itemImageBox.appendChild(fallback);
+                    }
+                }
+            };
             pokemonSelect.value = saved[i]?.pokemonKey || '';
             itemSelect.value = saved[i]?.itemName || '';
-            row.append(label,pokemonSelect,itemSelect);
+            pokemonSelect.addEventListener('change', updateSlotImages);
+            itemSelect.addEventListener('change', updateSlotImages);
+            row.append(label,pokemonImageBox,pokemonSelect,itemImageBox,itemSelect);
             partyRegisterSlots.appendChild(row);
             partyRegisterSelects.push({pokemonSelect,itemSelect});
+            updateSlotImages();
         }
         partyRegisterStatus.textContent = saved.length ? '保存済みのパーティーを読み込みました。' : '6匹と持ち物を選んで保存してください。';
     }
