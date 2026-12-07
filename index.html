@@ -6048,6 +6048,8 @@ function handlePlayerItemSelect(itemName) {
 }
     
     function showOpponentSelection() {
+        // 登録パーティーから直接進む場合も、自分の選出画面を確実に閉じる。
+        selectionScreen.style.display = 'none';
         itemSelectionScreen.style.display = 'none';
         opponentSelectionScreen.style.display = 'block';
 
