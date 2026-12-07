@@ -108,7 +108,7 @@
             white-space: nowrap;
         }
         body {
-    background-image: url("sensyutu.jpeg");
+    background-image: url("sensyutu.png");
     background-size: cover;        /* 画面いっぱいに表示 */
     background-position: center;   /* 中央に配置 */
     background-repeat: no-repeat;  /* 繰り返さない */
@@ -136,33 +136,33 @@
             }
 
             #battle-screen{
-        background-image: url("kusa.jpeg");
+        background-image: url("kusa.png");
         background-size: cover;
         background-position: center;
     }
         /* 天候・フィールド演出 */
         #battle-screen { background-color: #8fbd72; transition: background-color .35s ease, background-image .35s ease; }
-        #battle-screen.field-grass { background-image: linear-gradient(rgba(45,150,65,.30),rgba(45,150,65,.48)),url("kusa.jpeg"); }
-        #battle-screen.field-psyco { background-image: linear-gradient(rgba(255,105,180,.34),rgba(255,105,180,.48)),url("kusa.jpeg"); }
-        #battle-screen.field-electric { background-image: linear-gradient(rgba(255,220,35,.36),rgba(255,220,35,.50)),url("kusa.jpeg"); }
-        #battle-screen.field-misty { background-image: linear-gradient(rgba(160,95,210,.36),rgba(160,95,210,.50)),url("kusa.jpeg"); }
+        #battle-screen.field-grass { background-image: linear-gradient(rgba(45,150,65,.30),rgba(45,150,65,.48)),url("kusa.png"); }
+        #battle-screen.field-psyco { background-image: linear-gradient(rgba(255,105,180,.34),rgba(255,105,180,.48)),url("kusa.png"); }
+        #battle-screen.field-electric { background-image: linear-gradient(rgba(255,220,35,.36),rgba(255,220,35,.50)),url("kusa.png"); }
+        #battle-screen.field-misty { background-image: linear-gradient(rgba(160,95,210,.36),rgba(160,95,210,.50)),url("kusa.png"); }
         /* フィールドの色は画面全体ではなく、地面側に帯状の色として重ねる。
            ダークモード側の background-image:none にも負けないよう個別指定する。 */
         #battle-screen.field-grass,
         body.dark-mode #battle-screen.field-grass {
-            background-image: linear-gradient(to top, rgba(45,150,65,.62) 0%, rgba(45,150,65,.42) 27%, transparent 58%), url("kusa.jpeg") !important;
+            background-image: linear-gradient(to top, rgba(45,150,65,.62) 0%, rgba(45,150,65,.42) 27%, transparent 58%), url("kusa.png") !important;
         }
         #battle-screen.field-psyco,
         body.dark-mode #battle-screen.field-psyco {
-            background-image: linear-gradient(to top, rgba(220,75,165,.62) 0%, rgba(220,75,165,.40) 27%, transparent 58%), url("kusa.jpeg") !important;
+            background-image: linear-gradient(to top, rgba(220,75,165,.62) 0%, rgba(220,75,165,.40) 27%, transparent 58%), url("kusa.png") !important;
         }
         #battle-screen.field-electric,
         body.dark-mode #battle-screen.field-electric {
-            background-image: linear-gradient(to top, rgba(225,185,35,.66) 0%, rgba(225,185,35,.42) 27%, transparent 58%), url("kusa.jpeg") !important;
+            background-image: linear-gradient(to top, rgba(225,185,35,.66) 0%, rgba(225,185,35,.42) 27%, transparent 58%), url("kusa.png") !important;
         }
         #battle-screen.field-misty,
         body.dark-mode #battle-screen.field-misty {
-            background-image: linear-gradient(to top, rgba(145,105,220,.64) 0%, rgba(145,105,220,.42) 27%, transparent 58%), url("kusa.jpeg") !important;
+            background-image: linear-gradient(to top, rgba(145,105,220,.64) 0%, rgba(145,105,220,.42) 27%, transparent 58%), url("kusa.png") !important;
         }
         #battle-screen::before {
             content:""; position:absolute; inset:0; z-index:4; pointer-events:none; opacity:0;
@@ -3386,7 +3386,7 @@ let isBattleInProgress = false;
     let opponentSwitchedLastTurn = false;
 
     const POKE_API_BASE_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/";
-    const backgroundImages = [ 'morii.webp' ];
+    const backgroundImages = [ 'morii.png' ];
     const typeColors = {
         ノーマル: 'bg-gray-200 text-black', ほのお: 'bg-red-500 text-white', みず: 'bg-blue-500 text-white', でんき: 'bg-yellow-400 text-black', くさ: 'bg-green-500 text-white', こおり: 'bg-cyan-300 text-black', かくとう: 'bg-red-700 text-white', どく: 'bg-purple-600 text-white', じめん: 'bg-yellow-600 text-white', ひこう: 'bg-indigo-400 text-white', エスパー: 'bg-pink-500 text-white', むし: 'bg-lime-500 text-black', いわ: 'bg-yellow-700 text-white', ゴースト: 'bg-indigo-800 text-white', ドラゴン: 'bg-indigo-600 text-white', あく: 'bg-gray-800 text-white', はがね: 'bg-gray-500 text-white', フェアリー: 'bg-pink-300 text-black', 神: 'bg-gray-200 text-black',神s: 'bg-gray-200 text-black',
     };
@@ -3568,8 +3568,13 @@ let isBattleInProgress = false;
         RoaringMoon: { name: "トドロクツキ", id: "roaringmoon", types: ["ドラゴン", "あく"], baseHp: 105, baseAttack: 139, baseDefense: 71, baseSpAttack: 55, baseSpDefense: 101, baseSpeed: 119, ability: "こだいかっせい", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai:"aggressive", nature: "いじっぱり",moves: [{ name: "げきりん", power: 120, pp: 10, type: "ドラゴン", category: "physical", accuracy: 100, isContact: true }, { name: "かみくだく", power: 80, pp: 15, type: "あく", category: "physical", accuracy: 100, isContact: true, secondary: { chance: 20, effect: 'stat', stat: 'defense', stage: -1 } }, { name: "じしん", power: 100, pp: 10, type: "じめん", category: "physical", accuracy: 100 }, { name: "りゅうのまい", type: "ドラゴン", pp: 20, category: "status", accuracy: 101 }] },
         Archaludon: { name: "ブリジュラス", id: "archaludon", types: ["はがね", "ドラゴン"], baseHp: 90, baseAttack: 105, baseDefense: 130, baseSpAttack: 125, baseSpDefense: 65, baseSpeed: 85, ability: "がんじょう",evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 },ai:"aggressive",nature: "ひかえめ", moves: [{ name: "りゅうせいぐん", power: 130, pp: 5, type: "ドラゴン", category: "special", accuracy: 90, self: { stats: [{effect: 'stat', stat: 'spAttack', stage: -2}]} }, { name: "ラスターカノン", power: 80, pp: 10, type: "はがね", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "10まんボルト", power: 90, pp: 15, type: "でんき", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "はどうだん", power: 80, pp: 20, type: "かくとう", category: "special", accuracy: 101}] },
         RagingBolt: { name: "タケルライコ", id: "ragingbolt", types: ["でんき", "ドラゴン"], baseHp: 125, baseAttack: 73, baseDefense: 91, baseSpAttack: 137, baseSpDefense: 89, baseSpeed: 75, ability: "こだいかっせい",evs: { hp: 228, atk: 0, def: 36, spa: 236, spd: 4, spe: 0},ai:"aggressive",nature: "ひかえめ", moves: [{ name: "りゅうせいぐん", power: 130, pp: 5, type: "ドラゴン", category: "special", accuracy: 90, self: { stats: [{effect: 'stat', stat: 'spAttack', stage: -2}]} },{ name: "ボルトチェンジ", power: 70, pp: 15, type: "でんき", category: "special", accuracy: 100 }, { name: "じんらい", power: 70, pp: 5, type: "でんき", category: "special", accuracy: 100, priority: 1 }, { name: "めざめるパワー氷", power: 60, pp: 10, type: "こおり", category: "special", accuracy: 100 }] },
-    };
-
+        Staraptor: { name: "ムクホーク", id: "staraptor", types: ["ノーマル","ひこう"], baseHp: 85, baseAttack: 120, baseDefense: 70, baseSpAttack: 50, baseSpDefense: 60, baseSpeed: 100, ability: "いかく", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai: "aggressive", nature: "ようき", moves: [{ name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} }, { name: "ブレイブバード", power: 120, pp: 15, type: "ひこう", category: "physical", accuracy: 100, isContact: true }, { name: "ブレイズキック", power: 85, pp: 10, type: "ほのお", category: "physical", accuracy: 90, isContact: true, critPriority: 1, secondary: { chance: 10, effect: 'status', status: 'burn' } }, { name: "はねやすめ", type: "ひこう", pp: 8, category: "status", accuracy: 101 }] },
+        Kecleon: { name: "カクレオン", id: "kecleon", types: ["ノーマル"], baseHp: 60, baseAttack: 90, baseDefense: 70, baseSpAttack: 60, baseSpDefense: 120, baseSpeed: 40, ability: "へんげんじざい", evs: { hp: 252, atk: 252, def: 0, spa: 0, spd: 0, spe: 4 }, ai: "aggressive", nature: "いじっぱり", moves: [{ name: "であいがしら", power: 100, pp: 12, type: "むし", category: "physical", accuracy: 100, priority: 2, isContact: true }, { name: "ほのおのパンチ", type: "ほのお", category: "physical", power: 75, pp: 15, accuracy: 100, isContact: true, secondary: { chance: 10, effect: 'status', status: 'burn' } }, { name: "パワーウィップ", power: 120, pp: 10, type: "くさ", category: "physical", accuracy: 85, isContact: true }, { name: "ドレインパンチ", power: 75, pp: 10, type: "かくとう", category: "physical", accuracy: 100, isContact: true }] },
+        Gholdengo: { name: "サーフゴー", id: "gholdengo", types: ["はがね","ゴースト"], baseHp: 87, baseAttack: 60, baseDefense: 95, baseSpAttack: 133, baseSpDefense: 91, baseSpeed: 84, ability: "おうごんのからだ", evs: { hp: 0, atk: 0, def: 0, spa: 252, spd: 4, spe: 252 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "ゴールドラッシュ", power: 120, pp: 5, type: "はがね", category: "special", accuracy: 100, self: { stats: [{effect: 'stat', stat: 'spAttack', stage: -1}]} }, { name: "シャドーボール", power: 80, pp: 15, type: "ゴースト", category: "special", accuracy: 100, secondary: { chance: 20, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "10まんボルト", power: 90, pp: 15, type: "でんき", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "でんじは", type: "でんき", pp: 20, category: "status", accuracy: 90 }] },
+        Meganium: { name: "メガニウム", id: "meganium", types: ["くさ"], baseHp: 80, baseAttack: 82, baseDefense: 100, baseSpAttack: 83, baseSpDefense: 100, baseSpeed: 80, ability: "しんりょく", evs: { hp: 252, atk: 0, def: 0, spa: 252, spd: 4, spe: 0 }, ai: "defensive", nature: "ひかえめ", moves: [{ name: "ウェザーボール", power: 50, pp: 10, type: "ノーマル", category: "special", accuracy: 100 }, { name: "ソーラービーム", power: 120, pp: 10, type: "くさ", category: "special", accuracy: 100 }, { name: "マジカルシャイン", power: 80, pp: 10, type: "フェアリー", category: "special", accuracy: 100 }, { name: "こうごうせい", type: "くさ", pp: 8, category: "status", accuracy: 101 }] },
+        FloetteEternal: { name: "フラエッテ(永遠)", id: "floette-eternal", types: ["フェアリー"], baseHp: 74, baseAttack: 65, baseDefense: 67, baseSpAttack: 125, baseSpDefense: 128, baseSpeed: 92, ability: "フラワーベール", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ムーンフォース", power: 95, pp: 15, type: "フェアリー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spAttack', stage: -1 } }, { name: "ドレインキッス", power: 50, pp: 10, type: "フェアリー", category: "special", accuracy: 100 }, { name: "めいそう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }, { name: "こうごうせい", type: "くさ", pp: 8, category: "status", accuracy: 101 }] },
+        Ditto: { name: "メタモン", id: "ditto", types: ["ノーマル"], baseHp: 48, baseAttack: 48, baseDefense: 48, baseSpAttack: 48, baseSpDefense: 48, baseSpeed: 48, ability: "かわりもの", evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 4, spe: 0 }, ai: "defensive", nature: "なまいき", moves: [{ name: "へんしん", type: "ノーマル", pp: 10, category: "status", accuracy: 101 }] },
+    }; { const dexByValue = { "メタモン": 132, "メガニウム": 154, "カクレオン": 352, "ムクホーク": 398, "フラエッテ(永遠)": 670, "サーフゴー": 1000 }; Object.keys(dexByValue).sort((a, b) => dexByValue[a] - dexByValue[b]).forEach((name) => { const key = Object.keys(pokemonBaseData).find(k => pokemonBaseData[k].name === name); if (!key) return; const data = pokemonBaseData[key]; delete pokemonBaseData[key]; pokemonBaseData[key] = data; }); }
     // ===== 努力値カスタマイズ =====
     const customPokemonButton = document.getElementById('customize-pokemon-button');
     const customModal = document.getElementById('customize-modal');
@@ -4734,7 +4739,39 @@ const MEGA_DATA = {
             spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/necrozma-ultra.gif"
         }
     },
-};
+    "ムクホーク": {
+        stone: "メガストーン",
+        form: {
+            name: "メガムクホーク",
+            types: ["かくとう","ひこう"],
+            ability: "あまのじゃく",
+            baseHp: 85,
+            baseAttack: 140,
+            baseDefense: 100,
+            baseSpAttack: 60,
+            baseSpDefense: 90,
+            baseSpeed: 110,
+            spriteFront: "https://play.pokemonshowdown.com/sprites/ani/staraptor-mega.gif",
+            spriteBack: "https://play.pokemonshowdown.com/sprites/ani/staraptor-mega.gif"
+        }
+    },
+    "メガニウム": {
+        stone: "メガストーン",
+        form: {
+            name: "メガメガニウム",
+            types: ["くさ","フェアリー"],
+            ability: "メガソーラー",
+            baseHp: 80,
+            baseAttack: 92,
+            baseDefense: 115,
+            baseSpAttack: 143,
+            baseSpDefense: 115,
+            baseSpeed: 80,
+            spriteFront: "https://play.pokemonshowdown.com/sprites/ani/meganium-mega.gif",
+            spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/meganium-mega.gif"
+        }
+    },
+    "フラエッテ(永遠)": { stone: "メガストーン", form: { name: "メガフラエッテ", types: ["フェアリー"], ability: "フェアリーオーラ", baseHp: 74, baseAttack: 85, baseDefense: 87, baseSpAttack: 155, baseSpDefense: 148, baseSpeed: 102, spriteFront: "https://play.pokemonshowdown.com/sprites/ani/floette-mega.gif", spriteBack: "https://play.pokemonshowdown.com/sprites/gen5-back/floette-mega.png" } }, };
 
 const AEGISLASH_FORM = {
     shield: {
@@ -7689,6 +7726,9 @@ btn.onmouseout = () => {
             }
             if (/heatran-mega/i.test(String(specialUrl))) {
                 return 'https://www.serebii.net/legendsz-a/pokemon/485-m.png';
+            }
+            if (/staraptor-mega/i.test(String(specialUrl))) {
+                return 'https://www.serebii.net/legendsz-a/pokemon/398-m.png';
             }
             const match = String(specialUrl).match(/\/([^/?#]+)\.(?:gif|png|webp)(?:[?#].*)?$/i);
             if (match) {
@@ -13497,9 +13537,10 @@ if (finalDamage > 0 && move.self && move.self.stats) {
     let messages = [];
 
     move.self.stats.forEach(s => {
+        const selfStageDelta = attacker.ability === 'あまのじゃく' ? -s.stage : s.stage;
         attacker.statStages[s.stat] = Math.max(
             -6,
-            attacker.statStages[s.stat] + s.stage
+            Math.min(6, attacker.statStages[s.stat] + selfStageDelta)
         );
 
         const statName = {
@@ -13879,6 +13920,7 @@ if (!move?.isDynamaxMove) {
         if ((status === 'poison' || status === 'toxic') &&
             (types.includes('どく') || types.includes('はがね') || ability === 'めんえき')) return false;
         if (status === 'sleep' && (ability === 'ふみん' || ability === 'やるき')) return false;
+        if (ability === 'おうごんのからだ') return false;
         // エレキフィールド：地面にいるポケモンは眠らない。
         if (status === 'sleep' && field?.type === 'electric' && isPokemonGrounded(target)) return false;
         // ミストフィールド：地面にいるポケモンは状態異常にならない。
@@ -13931,10 +13973,11 @@ if (!move?.isDynamaxMove) {
                         effect.stage > 0 ||
                         effect.self
                     ) {
+                        const stageDelta = target.ability === 'あまのじゃく' ? -effect.stage : effect.stage;
                         const previousStage = target.statStages[effect.stat] || 0;
                         const nextStage = Math.max(
                             -6,
-                            Math.min(6, previousStage + effect.stage)
+                            Math.min(6, previousStage + stageDelta)
                         );
 
                         // 能力ランクが上限・下限に達している場合、変化したと誤表示しない。
@@ -13950,7 +13993,7 @@ if (!move?.isDynamaxMove) {
                         }[effect.stat];
 
                         const verb =
-                            effect.stage < 0
+                            stageDelta < 0
                                 ? 'さがった'
                                 : 'あがった';
 
@@ -14157,6 +14200,36 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
     return false;
 }
 
+    async function performTransform(attacker, defender) {
+        if (!attacker || !defender || attacker.transformed) return false;
+        attacker.transformed = true;
+        attacker.types = Array.isArray(defender.types) ? [...defender.types] : [defender.types];
+        attacker.ability = defender.ability;
+        attacker.baseAttack = defender.baseAttack;
+        attacker.baseDefense = defender.baseDefense;
+        attacker.baseSpAttack = defender.baseSpAttack;
+        attacker.baseSpDefense = defender.baseSpDefense;
+        attacker.baseSpeed = defender.baseSpeed;
+        const copiedStats = calculateStats(attacker);
+        attacker.attack = copiedStats.attack;
+        attacker.defense = copiedStats.defense;
+        attacker.spAttack = copiedStats.spAttack;
+        attacker.spDefense = copiedStats.spDefense;
+        attacker.speed = copiedStats.speed;
+        attacker.statStages = { ...defender.statStages };
+        attacker.moves = (defender.moves || []).map(move => ({ ...customCloneMove(move), currentPp: Math.min(5, move.pp || 5) }));
+        attacker.id = defender.id;
+        attacker.transformName = defender.name;
+        const isPlayerSide = attacker === playerPokemon;
+        const transformSprite = isPlayerSide ? player.sprite : opponent.sprite;
+        setPokemonSprite(transformSprite, attacker, isPlayerSide);
+        updatePokemonFloatVisual(attacker, transformSprite);
+        updateHpBars();
+        updateStatDisplay(attacker, document.getElementById(isPlayerSide ? 'player-stat-display' : 'opponent-stat-display'));
+        if (isPlayerSide) updateMoves();
+        return true;
+    }
+
     async function handleStatusMove(attacker, defender, move) {
         if (move.accuracy < 101 && Math.random() * 100 >= move.accuracy) {
             await showMessage(`しかし うまくきまらなかった！`); return;
@@ -14187,6 +14260,7 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
     }
 
     break;
+            case 'こうごうせい':{const synthesisRate=(attacker.ability==='メガソーラー'||weather?.type==='sun')?2/3:1/2;const synthesisHeal=Math.floor(attacker.maxHp*synthesisRate);attacker.currentHp=Math.min(attacker.maxHp,attacker.currentHp+synthesisHeal);updateHpBars();message=attacker.name+' は たいりょくを かいふくした！';break;}
             case '天の祈り':
             case 'はねやすめ':
             case 'じこさいせい':
@@ -14242,6 +14316,7 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
     attacker.protectUsed = attacker.isProtected;
 
     break;
+            case 'へんしん': { const didTransform = await performTransform(attacker, defender); message = didTransform ? attacker.name + ' は ' + defender.name + ' に へんしんした！' : 'しかし うまくきまらなかった！'; break; }
             case 'ぜんかいふく':attacker.currentHp = attacker.maxHp;updateHpBars();message = `${attacker.name} は たいりょくを ぜんかいふくした！`;break;
             case 'りゅうのまい': attacker.statStages.attack = Math.min(6, attacker.statStages.attack + 1); attacker.statStages.speed = Math.min(6, attacker.statStages.speed + 1); message = `${attacker.name} の こうげきと すばやさが あがった！`; break;
             case 'つるぎのまい': attacker.statStages.attack = Math.min(6, attacker.statStages.attack + 2); message = `${attacker.name} の こうげきが ぐーんと あがった！`; break;
@@ -16237,6 +16312,12 @@ function calculateDamage(move, attacker, defender) {
         );
     }
 
+    if (move.name === 'ウェザーボール') {
+        const ballWeather = attacker.ability === 'メガソーラー' ? 'sun' : (weather?.type || 'none');
+        const ballType = { sun: 'ほのお', rain: 'みず', sandstorm: 'いわ', snow: 'こおり' }[ballWeather];
+        if (ballType) attackTypes = [ballType];
+    }
+
     let attackType = attackTypes[0];
 
     let effectivenessMessage = '';
@@ -16399,6 +16480,10 @@ if (defender.ability === "わざわいのうつわ") {
 }
 
         let movePower = move.power;
+        if (move.name === 'ウェザーボール') {
+            const ballWeather = attacker.ability === 'メガソーラー' ? 'sun' : (weather?.type || 'none');
+            movePower = ballWeather === 'none' ? 50 : 100;
+        }
         if (move.name === "おはかまいり") movePower = getLastRespectsPower(attacker);
         if ( move.name === "からげんき" && ( attacker.status === "burn" ||attacker.status === "poison" ||attacker.status === "toxic" ||attacker.status === "paralyze" )) { movePower *= 2; }
         if ( move.name === "ふっとう" && ( attacker.status === "burn" )) { movePower *= 2; }
@@ -16430,7 +16515,7 @@ if (defender.ability === "わざわいのうつわ") {
         if (attacker.ability === 'ちからずく' && move.category && move.power <= 2000) movePower *= 1.3;
         if (attacker.ability === 'そうだいしょう' && move.category && move.power <= 2000) movePower *= 1.3;
         if (attacker.ability === 'きずなへんげ' && move.category && move.power <= 2000) movePower *= 1.5;
-        if (attacker.ability === 'フェアリースキン' && move.category && move.power <= 2000) movePower *= 1.2;
+        if (attacker.ability === 'フェアリースキン' && move.category && move.power <= 2000) movePower *= 1.2; if ((attacker.ability === 'フェアリーオーラ' || (defender && defender.ability === 'フェアリーオーラ')) && attackTypes.includes('フェアリー')) movePower *= 1.33;
         if (attacker.ability === 'かたいツメ' && move.isContact) movePower *= 1.3;
         if (attacker.ability === 'がんじょうあご' && move.isburb) movePower *= 1.5;
         if (attacker.ability === 'はりきり' && move.category && move.power <= 2000) movePower *= 1.5;
@@ -16575,6 +16660,10 @@ if (move.name === "きゅうけつ") {
 
 if (move.name === "ドレインパンチ") {
     healing = Math.floor(damage / 2);
+}
+
+if (move.name === "ドレインキッス") {
+    healing = Math.floor(damage * 3 / 4);
 }
 
 if (move.name === "ソウルドレイン") {
@@ -16928,6 +17017,21 @@ isBattleInProgress = false;
             playerPokemon,
             document.getElementById('player-stat-display')
         );
+    }
+
+    // かわりもの：場に出たとき相手のポケモンにへんしんする
+    if (playerEntered && playerPokemon.ability === 'かわりもの' && !playerPokemon.transformed && opponentPokemon && opponentPokemon.currentHp > 0) {
+        await showMessage('じぶんの ' + playerPokemon.name + ' の かわりもの！');
+        if (await performTransform(playerPokemon, opponentPokemon)) {
+            await showMessage(playerPokemon.name + ' は ' + opponentPokemon.name + ' に へんしんした！');
+        }
+    }
+
+    if (opponentEntered && opponentPokemon.ability === 'かわりもの' && !opponentPokemon.transformed && playerPokemon && playerPokemon.currentHp > 0) {
+        await showMessage('あいての ' + opponentPokemon.name + ' の かわりもの！');
+        if (await performTransform(opponentPokemon, playerPokemon)) {
+            await showMessage(opponentPokemon.name + ' は ' + playerPokemon.name + ' に へんしんした！');
+        }
     }
 
     // 場に出たときに発動する能力上昇系の特性
