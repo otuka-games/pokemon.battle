@@ -1155,6 +1155,20 @@ body.smartphone-mode #moves-container .special-row > button{font-size:clamp(.5re
 
             <div id="opening-stats" class="opening-stats"></div>
 
+            <button id="party-register-open-button" class="opening-button btn-secondary" type="button" style="margin:10px 0;">📋 パーティーを登録・編集</button>
+            <div id="party-register-modal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.72);padding:16px;overflow-y:auto;align-items:center;justify-content:center;">
+                <div style="width:min(760px,100%);max-height:92vh;overflow-y:auto;background:#fff;color:#172033;border:3px solid #222;border-radius:12px;padding:16px;box-shadow:0 8px 30px #0008;">
+                    <h2 style="font-size:1.25rem;font-weight:800;text-align:center;margin-bottom:8px;">パーティー登録</h2>
+                    <p style="font-size:.85rem;text-align:center;margin-bottom:14px;">6匹とそれぞれの持ち物を登録します。この端末のブラウザに保存されます。</p>
+                    <div id="party-register-slots" style="display:grid;gap:10px;"></div>
+                    <p id="party-register-status" role="status" style="font-size:.85rem;margin:12px 0;"></p>
+                    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+                        <button id="party-register-save-button" type="button" class="btn-primary border-2 border-gray-800 font-bold py-2 px-4 rounded">登録内容を保存</button>
+                        <button id="party-register-close-button" type="button" class="btn-secondary border-2 border-gray-800 font-bold py-2 px-4 rounded">閉じる</button>
+                    </div>
+                </div>
+            </div>
+
             <button id="start-battle-button"
                     class="opening-button opening-battle-button">
                 ⚔ バトルをする
@@ -1310,6 +1324,7 @@ ON</button>
 </div>
 
 <div class="text-center mt-4 flex flex-wrap justify-center gap-3">
+    <button id="use-registered-party-button" class="btn-secondary border-2 border-gray-800 font-bold py-2 px-4 rounded shadow-md" type="button" style="display:none;">登録パーティーを使う</button>
     <button
         id="random-player-button"
         class="btn-primary border-2 border-gray-800 font-bold py-2 px-4 rounded shadow-md">
@@ -2095,6 +2110,92 @@ document.getElementById("reset-no-button");
         updateRating();
         updateOpeningStats();
     }
+
+    // ===== 端末保存パーティー =====
+    const PARTY_STORAGE_KEY = 'pokemonBattleSavedPartyV1';
+    const partyRegisterModal = document.getElementById('party-register-modal');
+    const partyRegisterSlots = document.getElementById('party-register-slots');
+    const partyRegisterStatus = document.getElementById('party-register-status');
+    const partyRegisterOpenButton = document.getElementById('party-register-open-button');
+    const partyRegisterCloseButton = document.getElementById('party-register-close-button');
+    const partyRegisterSaveButton = document.getElementById('party-register-save-button');
+    const useRegisteredPartyButton = document.getElementById('use-registered-party-button');
+    let partyRegisterSelects = [];
+
+    function readSavedParty() {
+        try {
+            const value = JSON.parse(safeStorage.getItem(PARTY_STORAGE_KEY) || 'null');
+            if (!Array.isArray(value) || value.length !== 6) return null;
+            if (!value.every(slot => slot && typeof slot.pokemonKey === 'string' && typeof slot.itemName === 'string' && pokemonBaseData[slot.pokemonKey] && items[slot.itemName])) return null;
+            return value;
+        } catch (error) { return null; }
+    }
+
+    function renderPartyRegisterSlots() {
+        partyRegisterSlots.innerHTML = '';
+        partyRegisterSelects = [];
+        const saved = readSavedParty() || [];
+        const pokemonOptions = Object.entries(pokemonBaseData).map(([key, pokemon]) => ({value:key,label:pokemon.name}));
+        const itemOptions = Object.keys(items).map(name => ({value:name,label:name}));
+        for (let i = 0; i < 6; i++) {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:grid;grid-template-columns:42px minmax(0,1.2fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px;border:1px solid #cbd5e1;border-radius:8px;';
+            const label = document.createElement('strong');
+            label.textContent = String(i + 1) + '匹目';
+            const pokemonSelect = document.createElement('select');
+            const itemSelect = document.createElement('select');
+            for (const [select, options, placeholder] of [[pokemonSelect,pokemonOptions,'ポケモンを選択'],[itemSelect,itemOptions,'持ち物を選択']]) {
+                select.style.cssText = 'min-width:0;width:100%;padding:9px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;';
+                const empty = document.createElement('option'); empty.value = ''; empty.textContent = placeholder; select.appendChild(empty);
+                options.forEach(option => { const el = document.createElement('option'); el.value = option.value; el.textContent = option.label; select.appendChild(el); });
+            }
+            pokemonSelect.value = saved[i]?.pokemonKey || '';
+            itemSelect.value = saved[i]?.itemName || '';
+            row.append(label,pokemonSelect,itemSelect);
+            partyRegisterSlots.appendChild(row);
+            partyRegisterSelects.push({pokemonSelect,itemSelect});
+        }
+        partyRegisterStatus.textContent = saved.length ? '保存済みのパーティーを読み込みました。' : '6匹と持ち物を選んで保存してください。';
+    }
+
+    function updateUseRegisteredPartyButton() {
+        if (!useRegisteredPartyButton) return;
+        useRegisteredPartyButton.style.display = readSavedParty() ? '' : 'none';
+    }
+
+    partyRegisterOpenButton?.addEventListener('click', () => {
+        renderPartyRegisterSlots();
+        partyRegisterModal.style.display = 'flex';
+    });
+    partyRegisterCloseButton?.addEventListener('click', () => { partyRegisterModal.style.display = 'none'; });
+    partyRegisterModal?.addEventListener('click', event => { if (event.target === partyRegisterModal) partyRegisterModal.style.display = 'none'; });
+    partyRegisterSaveButton?.addEventListener('click', () => {
+        const party = partyRegisterSelects.map(({pokemonSelect,itemSelect}) => ({pokemonKey:pokemonSelect.value,itemName:itemSelect.value}));
+        if (party.some(slot => !slot.pokemonKey || !slot.itemName)) { partyRegisterStatus.textContent = '6匹すべてのポケモンと持ち物を選んでください。'; return; }
+        if (new Set(party.map(slot => slot.pokemonKey)).size !== 6) { partyRegisterStatus.textContent = '同じポケモンは重複して登録できません。'; return; }
+        const ordinaryItems = party.map(slot => slot.itemName).filter(name => name !== 'メガストーン');
+        if (new Set(ordinaryItems).size !== ordinaryItems.length) { partyRegisterStatus.textContent = '持ち物は重複できません（メガストーンを除く）。'; return; }
+        if (!safeStorage.setItem(PARTY_STORAGE_KEY, JSON.stringify(party))) { partyRegisterStatus.textContent = '保存できませんでした。ブラウザの保存領域を確認してください。'; return; }
+        partyRegisterStatus.textContent = '保存しました。この端末のブラウザに登録されています。';
+        updateUseRegisteredPartyButton();
+    });
+    useRegisteredPartyButton?.addEventListener('click', () => {
+        const party = readSavedParty();
+        if (!party) { updateUseRegisteredPartyButton(); return; }
+        selectedPlayerKeys = party.map(slot => slot.pokemonKey);
+        selectedPlayerItemNames = party.map(slot => slot.itemName);
+        currentPlayerItemIndex = getPickCount();
+        if (onlineMode) {
+            onlineLocalItemsReady = true;
+            onlineLocalPartySent = true;
+            onlineSend({type:'party', keys:[...selectedPlayerKeys]});
+            onlineShowWaiting('登録パーティーを送信しました。相手の選出を待っています…');
+            onlineTryShowPreview();
+        } else {
+            showOpponentSelection();
+        }
+    });
+    updateUseRegisteredPartyButton();
 
     startBattleButton.onclick = startBattleFromOpening;
     historyButton.onclick = showHistoryScreen;
@@ -5558,6 +5659,7 @@ function getShownName(pokemon){
         if(document.getElementById('mode-selection-screen')) document.getElementById('mode-selection-screen').style.display = 'none';
         selectionScreen.style.display = 'block';
         if (selectionTitle) selectionTitle.textContent = 'パーティの ポケモンを 6匹 えらんでくれ！（このあと 3匹に しぼります）';
+        updateUseRegisteredPartyButton();
 
         pokemonSelectionGrid.innerHTML = '';
         if(playerPokemonSearch)playerPokemonSearch.value='';
