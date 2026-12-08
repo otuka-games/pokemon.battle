@@ -5367,18 +5367,38 @@ function buildSelectionTooltipPanel(p, heading) {
     return html;
 }
 // ポケモン選択時のカーソルツールチップ。メガが2種類いるポケモンは型を2つ並べて表示する。
+function buildMegaTooltipPanel(form, heading) {
+    if (!form) return '';
+    return `
+        <p class="mt-2 font-bold text-xs" style="color:#6d28d9;">${heading || '▼メガシンカ後'}</p>
+        <p class="text-xs">ポケモン名：${form.name}</p>
+        <p class="text-xs">タイプ：${(form.types || []).join(' / ')}</p>
+        <p class="text-xs">とくせい：${form.ability}</p>
+        <p class="mt-1 font-bold text-xs">種族値：</p>
+        <p class="text-xs">H:${form.baseHp} A:${form.baseAttack} B:${form.baseDefense}</p>
+        <p class="text-xs">C:${form.baseSpAttack} D:${form.baseSpDefense} S:${form.baseSpeed}</p>
+    `;
+}
+// ポケモン選択時のカーソルツールチップ。メガシンカ可能な全ポケモンについて、メガ後の情報も表示する。
 function buildSelectionTooltipHtml(p) {
     const list = getMegaVariantList(p.name);
-    if (!list) return buildSelectionTooltipPanel(p);
-    return '<div style="display:flex;gap:10px;align-items:flex-start;">' + list.map((v, i) => {
-        const vp = applyMegaVariantSet(p, v.key);
-        const f = v.form;
-        const megaInfo = `<p class="mt-1 font-bold text-xs" style="color:#6d28d9;">▼${f.name}</p>
-    <p class="text-xs">タイプ: ${f.types.join(' / ')}　とくせい: ${f.ability}</p>
-    <p class="text-xs">H:${f.baseHp} A:${f.baseAttack} B:${f.baseDefense}</p>
-    <p class="text-xs">C:${f.baseSpAttack} D:${f.baseSpDefense} S:${f.baseSpeed}</p>`;
-        return `<div style="min-width:150px;${i > 0 ? 'border-left:2px dashed #94a3b8;padding-left:10px;' : ''}">${buildSelectionTooltipPanel(vp, `【${v.label}用・${v.styleLabel}】`)}${megaInfo}</div>`;
-    }).join('') + '</div>';
+    if (list) {
+        return '<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">' + list.map((v, i) => {
+            const vp = applyMegaVariantSet(p, v.key);
+            return `<div style="min-width:150px;flex:1;${i > 0 ? 'border-left:2px dashed #94a3b8;padding-left:10px;' : ''}">${buildSelectionTooltipPanel(vp, `【${v.label}用・${v.styleLabel}】`)}${buildMegaTooltipPanel(v.form, '▼' + v.form.name + '（メガシンカ後）')}</div>`;
+        }).join('') + '</div>';
+    }
+
+    const basePanel = buildSelectionTooltipPanel(p);
+    const mega = MEGA_DATA[p.name];
+    if (!mega) return basePanel;
+
+    let megaPanels = '';
+    if (mega.form) megaPanels += buildMegaTooltipPanel(mega.form);
+    if (mega.ashForm && mega.ashForm.form) {
+        megaPanels += buildMegaTooltipPanel(mega.ashForm.form, '▼' + mega.ashForm.form.name + '（特殊フォルム）');
+    }
+    return basePanel + megaPanels;
 }
 // メガストーンを選んだときの型選択ポップアップ
 function openMegaVariantChooser(pokemonKey, onChoose) {
