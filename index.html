@@ -5199,8 +5199,19 @@ function getMegaFormData(pokemon) {
     return mega.form || null;
 }
 
+// 1試合につき、各陣営1回だけメガシンカできる（同じ陣営の誰かが既にメガシンカ済みなら不可）
+function teamHasAlreadyMegaEvolved(pokemon) {
+    for (const team of [playerTeam, opponentTeam]) {
+        if (Array.isArray(team) && team.includes(pokemon)) {
+            return team.some(member => member && member !== pokemon && member.megaEvolved);
+        }
+    }
+    return false;
+}
+
 function canMegaEvolve(pokemon) {
     if (pokemon.megaEvolved) return false;
+    if (teamHasAlreadyMegaEvolved(pokemon)) return false;
     const mega = pokemon && MEGA_DATA[pokemon.name];
     const form = getMegaFormData(pokemon);
     if (!mega || !form) return false;
