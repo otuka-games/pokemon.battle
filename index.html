@@ -1104,7 +1104,19 @@
         body.dark-mode #customize-modal button:disabled {
             opacity:.55;
         }
-</style>
+
+        #tier-list-screen{width:100%;max-width:980px}.tier-list-panel{background:rgba(255,255,255,.96);color:#172033;border:4px solid #111;border-radius:10px;box-shadow:0 8px 0 #111;padding:20px}
+        .tier-list-note{font-size:.76rem;line-height:1.8;background:#eef4ff;border:1px solid #9bb6df;border-radius:8px;padding:10px 12px;margin:12px 0 16px}
+        .tier-search{width:100%;padding:11px 12px;border:2px solid #334155;border-radius:8px;color:#111;background:#fff;font-size:14px;margin-bottom:14px}
+        .tier-row{display:grid;grid-template-columns:68px minmax(0,1fr);border:2px solid #263244;border-radius:8px;overflow:hidden;margin:12px 0;background:#fff}
+        .tier-label{display:flex;align-items:center;justify-content:center;font-size:1.35rem;font-weight:900;color:#111}
+        .tier-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:9px;min-height:96px}
+        .tier-pokemon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:6px 4px;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;text-align:center}
+        .tier-pokemon img{width:72px;height:64px;object-fit:contain;image-rendering:pixelated}.tier-pokemon-name{font-size:.72rem;font-weight:800;line-height:1.35;overflow-wrap:anywhere}.tier-pokemon-meta{font-size:.57rem;color:#475569;line-height:1.45}
+        .tier-empty{color:#64748b;font-size:.75rem;padding:16px}.tier-s{background:#f6c8c8}.tier-a{background:#f8dfb0}.tier-b{background:#f7efb0}.tier-c{background:#cce8d2}.tier-d{background:#d7e2f3}
+        @media(max-width:600px){.tier-list-panel{padding:12px 9px}.tier-row{grid-template-columns:48px minmax(0,1fr)}.tier-label{font-size:1.1rem}.tier-cards{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:5px;padding:6px}.tier-pokemon img{width:58px;height:54px}.tier-pokemon-name{font-size:.65rem}.tier-pokemon-meta{font-size:.52rem}}
+
+    </style>
 <style id="team-preview-style">
 #team-preview-screen{background:rgba(15,23,42,.94)!important;border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.28);padding:clamp(14px,3vw,28px)!important;}
 #team-preview-screen h2{color:#f8fafc;text-shadow:none;font-size:clamp(1.05rem,2.5vw,1.45rem);font-weight:800;line-height:1.5;}
@@ -1184,6 +1196,8 @@ body.smartphone-mode #moves-container .special-row > button{font-size:clamp(.5re
                 ⚔ バトルをする
             </button>
             <button id="party-register-open-button" class="opening-button btn-secondary" type="button" style="margin:10px 0;">📋 パーティーを登録・編集</button>
+            <button id="tier-list-open-button" class="opening-button btn-secondary" type="button" style="margin:0 0 10px;">🏆 最強ポケモンTier表</button>
+
 
             <div class="opening-button-row opening-button-row-2">
                 <button id="history-button"
@@ -1243,6 +1257,16 @@ ON</button>
             </button>
         </div>
     </div>
+
+
+    <div id="tier-list-screen" class="hidden" style="display:none;"><div class="tier-list-panel">
+      <h2 class="opening-title" style="color:#111;">🏆 最強ポケモンTier表</h2>
+      <p style="text-align:center;font-size:.68rem;line-height:1.7;color:#475569;">ポケモン対戦シミュレーター内の登録ポケモンを評価</p>
+      <div class="tier-list-note">この表は、シミュレーターに登録された種族値・特性・技構成をもとにした暫定評価です。3対3での単体性能を中心に、攻撃性能・素早さ・耐久・技の範囲・特性を総合して配置しています。実際の強さは相手やパーティー構成によって変わります。</div>
+      <input id="tier-list-search" class="tier-search" type="search" placeholder="ポケモン名で検索">
+      <div id="tier-list-content"></div>
+      <button id="tier-list-back-button" class="opening-button opening-back-button" type="button">← オープニングへ戻る</button>
+    </div></div>
 
     <div id="online-lobby" aria-hidden="true">
     <div class="online-lobby-panel">
@@ -2047,6 +2071,7 @@ document.getElementById("reset-no-button");
     }
 
     function showOpeningScreen() {
+        if (tierListScreen) { tierListScreen.classList.add("hidden"); tierListScreen.style.display = "none"; }
         hideGameScreens();
 
         // 初回起動でも確実にオープニングを表示
@@ -2062,6 +2087,7 @@ document.getElementById("reset-no-button");
     }
 
     function showHistoryScreen() {
+        if (tierListScreen) { tierListScreen.classList.add("hidden"); tierListScreen.style.display = "none"; }
         hideGameScreens();
 
         openingScreen.classList.add('hidden');
@@ -2076,6 +2102,7 @@ document.getElementById("reset-no-button");
     }
 
     function startBattleFromOpening() {
+        if (tierListScreen) { tierListScreen.classList.add("hidden"); tierListScreen.style.display = "none"; }
         openingScreen.classList.add('hidden');
         openingScreen.style.display = 'none';
 
@@ -2416,6 +2443,42 @@ document.getElementById("reset-no-button");
         }
     });
     // 登録データの参照はポケモン・持ち物データの初期化後、選択画面を開くときに行う。
+
+
+    const tierListScreen=document.getElementById('tier-list-screen');
+    const tierListOpenButton=document.getElementById('tier-list-open-button');
+    const tierListBackButton=document.getElementById('tier-list-back-button');
+    const tierListSearch=document.getElementById('tier-list-search');
+    const tierListContent=document.getElementById('tier-list-content');
+    const pokemonTierGroups={"S":["FlutterMane","ChienPao","ChiYu","Gholdengo","Urshifu","Urshifu1","landorus","Dragapult","Kingambit","garchomp","RagingBolt","UrsalunaBloodmoon","Blaziken","Greninja","aegislash","Volcarona"],"A":["dragonite","Heatran","TapuLele","Pheromosa","kartana","Cinderace","Meowscarada","Archaludon","Rillaboom","Gliscor","Gyarados","Tyranitar","Salamence","zapdos","Landorus","Hydreigon","Ferrothorn","Cresselia","Terrakion","Entei","Celesteela","RoaringMoon","zoroarkhisui"],"B":["metagross","Lucario","togekiss","Rotom","rotom2","Primarina","Corviknight","Ursaluna","Dondozo","TingLu","Basculegion","Staraptor","gengar","scizor","Breloom","Starmie","Latios","Latias","Hippowdon","Torkoal","Pelipper","Ninetales","mimikyu"],"C":["Venusaur","charizard","slowbro","Kangaskhan","snorlax","Umbreon","Porygon2","Sharpedo","Mawile","Glalie","Zangoose","Bastiodon","Golisopod","Glastrier","Swampert","Abomasnow","SandslashAlola","Lilligant"],"D":["Kecleon","Meganium","FloetteEternal","Ditto"]};
+    const tierDescriptions={S:'環境トップ級。高い決定力や強力な特性を持ち、選出の軸になれる。',A:'非常に強力。多くの相手に有利を取りやすく、活躍が安定している。',B:'十分に強い。役割が明確で、相性のよい相手には大きな力を発揮する。',C:'使いどころを選ぶ。相手や味方との組み合わせ次第で活躍できる。',D:'現状の登録技・特性では、上位のポケモンと比べて強みを出しにくい。'};
+    function renderPokemonTierList(){
+      if(!tierListContent)return;
+      const query=(tierListSearch?.value||'').trim().toLowerCase();
+      const tiers=['S','A','B','C','D'];
+      const assigned=new Set(tiers.flatMap(t=>pokemonTierGroups[t]));
+      const groups={...pokemonTierGroups,D:[...pokemonTierGroups.D,...Object.keys(pokemonBaseData).filter(k=>!assigned.has(k))]};
+      tierListContent.innerHTML=tiers.map(tier=>{
+        const filtered=groups[tier].filter(key=>{const p=pokemonBaseData[key];return p&&(!query||(p.name+' '+key+' '+(p.types||[]).join(' ')+' '+(p.ability||'')).toLowerCase().includes(query));});
+        const cards=filtered.map(key=>{
+          const p=pokemonBaseData[key],bst=['baseHp','baseAttack','baseDefense','baseSpAttack','baseSpDefense','baseSpeed'].reduce((n,k)=>n+(Number(p[k])||0),0);
+          return '<div class="tier-pokemon"><img loading="lazy" src="'+getPixelSpriteUrl(p.id,false,false)+'" alt="'+p.name+'" onerror="this.style.visibility=\'hidden\'"><div class="tier-pokemon-name">'+p.name+'</div><div class="tier-pokemon-meta">'+(p.types||[]).join(' / ')+'</div><div class="tier-pokemon-meta">種族値 '+bst+' ・ '+(p.ability||'特性なし')+'</div></div>';
+        }).join('');
+        return '<section class="tier-row"><div class="tier-label tier-'+tier.toLowerCase()+'">'+tier+'</div><div><div style="font-size:.68rem;font-weight:700;padding:8px 9px 0;color:#334155;">'+tierDescriptions[tier]+'（'+filtered.length+'匹）</div><div class="tier-cards">'+(cards||'<div class="tier-empty">該当するポケモンはいません</div>')+'</div></div></section>';
+      }).join('');
+    }
+    function showTierListScreen(){
+      openingScreen.classList.add('hidden');openingScreen.style.display='none';
+      historyScreen.classList.add('hidden');historyScreen.style.display='none';
+      gameContainer.style.display='none';
+      tierListScreen.classList.remove('hidden');tierListScreen.style.display='block';
+      if(tierListSearch)tierListSearch.value='';
+      renderPokemonTierList();
+      window.scrollTo({top:0,behavior:'instant'});
+    }
+    tierListOpenButton?.addEventListener('click',showTierListScreen);
+    tierListBackButton?.addEventListener('click',showOpeningScreen);
+    tierListSearch?.addEventListener('input',renderPokemonTierList);
 
     startBattleButton.onclick = startBattleFromOpening;
     historyButton.onclick = showHistoryScreen;
