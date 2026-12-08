@@ -2169,16 +2169,38 @@ document.getElementById("reset-no-button");
         return safeStorage.setItem(PARTY_STORAGE_KEY, JSON.stringify({version:2,parties}));
     }
 
+    // 他の枠で選択済みのポケモン・持ち物は、選べないようにして「(選択済み)」と表示する
+    function refreshPartyDuplicates() {
+        const usedPokemon = partyRegisterSelects.map(s => s.pokemonSelect.value).filter(Boolean);
+        const usedItems = partyRegisterSelects.map(s => s.itemSelect.value).filter(v => v && v !== 'メガストーン');
+        partyRegisterSelects.forEach(({pokemonSelect, itemSelect}) => {
+            Array.from(pokemonSelect.options).forEach(opt => {
+                if (!opt.value) return;
+                const taken = opt.value !== pokemonSelect.value && usedPokemon.includes(opt.value);
+                opt.disabled = taken;
+                opt.textContent = opt.textContent.replace(/ ?\[選択済み\]$/, '') + (taken ? ' [選択済み]' : '');
+            });
+            Array.from(itemSelect.options).forEach(opt => {
+                if (!opt.value) return;
+                const taken = opt.value !== itemSelect.value && usedItems.includes(opt.value);
+                opt.disabled = taken;
+                opt.textContent = opt.textContent.replace(/ ?\[選択済み\]$/, '') + (taken ? ' [選択済み]' : '');
+            });
+        });
+    }
+
     function renderPartyRegisterSlots() {
         partyRegisterSlots.innerHTML = '';
         partyRegisterSelects = [];
         const parties = readSavedParties();
         const saved = parties[editingPartyIndex] || [];
-        const pokemonOptions = Object.entries(pokemonBaseData).map(([key, pokemon]) => ({value:key,label:pokemon.name}));
+        const pokemonOptions = Object.entries(pokemonBaseData).map(([key, pokemon]) => ({value:key,label:pokemon.name + '（' + [].concat(pokemon.types).join('/') + '）'}));
         const itemOptions = Object.keys(items).map(name => ({value:name,label:name}));
         for (let i = 0; i < 6; i++) {
             const row = document.createElement('div');
             row.style.cssText = 'display:grid;grid-template-columns:38px 54px minmax(0,1fr) 46px minmax(0,1fr);gap:8px;align-items:center;padding:8px;border:1px solid #cbd5e1;border-radius:8px;';
+            const infoBox = document.createElement('div');
+            infoBox.style.cssText = 'grid-column:1 / -1;font-size:.72rem;line-height:1.6;color:#334155;background:#f1f5f9;border-radius:6px;padding:5px 8px;';
             const label = document.createElement('strong');
             label.textContent = String(i + 1) + '匹目';
             label.style.cssText = 'font-size:.8rem;text-align:center;';
@@ -2193,7 +2215,111 @@ document.getElementById("reset-no-button");
                 const empty = document.createElement('option'); empty.value = ''; empty.textContent = placeholder; select.appendChild(empty);
                 options.forEach(option => { const el = document.createElement('option'); el.value = option.value; el.textContent = option.label; select.appendChild(el); });
             }
+            // ポケモン名の入力検索：入力すると候補ボタンが出て、タップ/Enterで選べる
+            const normSearch = str => String(str || '').normalize('NFKC').toLowerCase()
+                .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+            const allTypeNames = Object.keys(typeColors);
+            const searchInput = document.createElement('input');
+            searchInput.type = 'text';
+            searchInput.placeholder = '🔍 名前で検索（例：がぶ）';
+            searchInput.autocomplete = 'off';
+            searchInput.setAttribute('enterkeyhint', 'done');
+            // 16px未満だとスマホで入力時に画面が拡大されるため16pxにする
+            searchInput.style.cssText = 'width:100%;min-width:0;margin-bottom:4px;padding:7px 5px;border:1px solid #94a3b8;border-radius:6px;background:#fffbe6;color:#111;font-size:16px;';
+            const suggestBox = document.createElement('div');
+            suggestBox.style.cssText = 'display:none;margin-bottom:4px;border:1px solid #94a3b8;border-radius:6px;background:white;max-height:180px;overflow-y:auto;';
+            const pickPokemon = key => {
+                pokemonSelect.value = key;
+                searchInput.value = '';
+                suggestBox.style.display = 'none';
+                suggestBox.replaceChildren();
+                pokemonSelect.dispatchEvent(new Event('change'));
+            };
+            const currentMatches = () => {
+                const q = normSearch(searchInput.value.trim());
+                if (!q) return [];
+                const takenKeys = partyRegisterSelects.map(sel => sel.pokemonSelect.value).filter(Boolean);
+                const scored = [];
+                pokemonOptions.forEach(option => {
+                    const pk = pokemonBaseData[option.value];
+                    const name = normSearch(pk.name);
+                    const idText = normSearch((pk.id || '') + ' ' + option.value);
+                    const typeHit = allTypeNames.some(t => normSearch(t) === q) && [].concat(pk.types).some(t => normSearch(t) === q);
+                    let score = -1;
+                    if (name.startsWith(q)) score = 0;
+                    else if (name.includes(q)) score = 1;
+                    else if (idText.includes(q)) score = 2;
+                    else if (typeHit) score = 3;
+                    if (score >= 0) scored.push({ option, score, taken: option.value !== pokemonSelect.value && takenKeys.includes(option.value) });
+                });
+                scored.sort((x, y) => x.score - y.score);
+                return scored;
+            };
+            const renderSuggestions = () => {
+                suggestBox.replaceChildren();
+                const matches = currentMatches();
+                if (!searchInput.value.trim()) { suggestBox.style.display = 'none'; return; }
+                suggestBox.style.display = 'block';
+                if (matches.length === 0) {
+                    const none = document.createElement('div');
+                    none.textContent = '見つかりません';
+                    none.style.cssText = 'padding:6px;font-size:.75rem;color:#64748b;';
+                    suggestBox.appendChild(none);
+                    return;
+                }
+                matches.forEach(({ option, taken }) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.disabled = taken;
+                    btn.textContent = option.label + (taken ? ' [選択済み]' : '');
+                    btn.style.cssText = 'display:block;width:100%;text-align:left;padding:7px 6px;font-size:.78rem;border:0;border-bottom:1px solid #e2e8f0;background:' + (taken ? '#e5e7eb' : 'white') + ';color:' + (taken ? '#94a3b8' : '#111') + ';cursor:' + (taken ? 'not-allowed' : 'pointer') + ';';
+                    btn.addEventListener('click', () => pickPokemon(option.value));
+                    suggestBox.appendChild(btn);
+                });
+            };
+            searchInput.addEventListener('input', renderSuggestions);
+            searchInput.addEventListener('keydown', event => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                const first = currentMatches().find(m => !m.taken);
+                if (first) pickPokemon(first.option.value);
+            });
+            const pokemonCell = document.createElement('div');
+            pokemonCell.style.cssText = 'min-width:0;';
+            pokemonCell.append(searchInput, suggestBox, pokemonSelect);
+            const updateSlotInfo = () => {
+                infoBox.replaceChildren();
+                const pk = pokemonBaseData[pokemonSelect.value];
+                const it = items[itemSelect.value];
+                if (!pk && !it) { infoBox.textContent = 'ポケモンと持ち物を選ぶと、タイプ・特性・能力がここに表示されます。'; return; }
+                if (pk) {
+                    const line1 = document.createElement('div');
+                    const nm = document.createElement('strong'); nm.textContent = pk.name + ' ';
+                    line1.appendChild(nm);
+                    [].concat(pk.types).forEach(t => {
+                        const b = document.createElement('span');
+                        b.className = (typeColors[t] || 'bg-gray-200 text-black');
+                        b.style.cssText = 'display:inline-block;padding:0 6px;margin-right:3px;border-radius:4px;font-size:.7rem;';
+                        b.textContent = t; line1.appendChild(b);
+                    });
+                    if (typeof MEGA_DATA !== 'undefined' && MEGA_DATA[pk.name]) {
+                        const m = document.createElement('span'); m.textContent = '★メガシンカ可（メガストーン）';
+                        m.style.cssText = 'color:#b45309;font-weight:700;'; line1.appendChild(m);
+                    }
+                    const line2 = document.createElement('div');
+                    line2.textContent = '特性：' + pk.ability + '　HP' + pk.baseHp + ' 攻' + pk.baseAttack + ' 防' + pk.baseDefense + ' 特攻' + pk.baseSpAttack + ' 特防' + pk.baseSpDefense + ' 速' + pk.baseSpeed;
+                    const line3 = document.createElement('div');
+                    line3.textContent = '技：' + (pk.moves || []).map(mv => mv.name).join('・');
+                    infoBox.append(line1, line2, line3);
+                }
+                if (it) {
+                    const line4 = document.createElement('div');
+                    line4.textContent = '持ち物：' + it.name + '　' + it.description;
+                    infoBox.appendChild(line4);
+                }
+            };
             const updateSlotImages = () => {
+                updateSlotInfo();
                 pokemonImageBox.replaceChildren();
                 itemImageBox.replaceChildren();
                 const pokemon = pokemonBaseData[pokemonSelect.value];
@@ -2219,13 +2345,14 @@ document.getElementById("reset-no-button");
             };
             pokemonSelect.value = saved[i]?.pokemonKey || '';
             itemSelect.value = saved[i]?.itemName || '';
-            pokemonSelect.addEventListener('change', updateSlotImages);
-            itemSelect.addEventListener('change', updateSlotImages);
-            row.append(label,pokemonImageBox,pokemonSelect,itemImageBox,itemSelect);
+            pokemonSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
+            itemSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
+            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,itemSelect,infoBox);
             partyRegisterSlots.appendChild(row);
             partyRegisterSelects.push({pokemonSelect,itemSelect});
             updateSlotImages();
         }
+        refreshPartyDuplicates();
         partyRegisterStatus.textContent = saved.length ? '保存済みのパーティーを読み込みました。' : 'この枠は未登録です。6匹と持ち物を選んで保存してください。';
     }
 
