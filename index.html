@@ -2291,7 +2291,33 @@ document.getElementById("reset-no-button");
             const pokemonCell = document.createElement('div');
             pokemonCell.style.cssText = 'min-width:0;';
             pokemonCell.append(searchInput, suggestBox, pokemonSelect);
+            // メガシンカが2種類あるポケモン＋メガストーンのときだけ、型の選択欄を出す
+            const variantRow = document.createElement('div');
+            variantRow.style.cssText = 'grid-column:1 / -1;display:none;font-size:.78rem;align-items:center;gap:6px;';
+            const variantSelect = document.createElement('select');
+            variantSelect.style.cssText = 'min-width:0;flex:1;padding:7px 5px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;font-size:.8rem;';
+            const variantLabel = document.createElement('span');
+            variantLabel.textContent = 'メガシンカの型：';
+            variantLabel.style.fontWeight = '700';
+            variantRow.append(variantLabel, variantSelect);
+            const updateVariantRow = () => {
+                const pkv = pokemonBaseData[pokemonSelect.value];
+                const vlist = pkv && getMegaVariantList(pkv.name);
+                const show = !!vlist && itemSelect.value === 'メガストーン';
+                variantRow.style.display = show ? 'flex' : 'none';
+                if (!show) return;
+                const prev = variantSelect.value || saved[i]?.megaVariant || vlist[0].key;
+                variantSelect.replaceChildren();
+                vlist.forEach(v => {
+                    const o = document.createElement('option');
+                    o.value = v.key;
+                    o.textContent = `${v.label}（${v.styleLabel}）`;
+                    variantSelect.appendChild(o);
+                });
+                variantSelect.value = vlist.some(v => v.key === prev) ? prev : vlist[0].key;
+            };
             const updateSlotInfo = () => {
+                updateVariantRow();
                 infoBox.replaceChildren();
                 const pk = pokemonBaseData[pokemonSelect.value];
                 const it = items[itemSelect.value];
@@ -2307,7 +2333,7 @@ document.getElementById("reset-no-button");
                         b.textContent = t; line1.appendChild(b);
                     });
                     if (typeof MEGA_DATA !== 'undefined' && MEGA_DATA[pk.name]) {
-                        const m = document.createElement('span'); m.textContent = '★メガシンカ可（メガストーン）';
+                        const m = document.createElement('span'); m.textContent = getMegaVariantList(pk.name) ? '★メガシンカ可（メガストーン／X・Yの2種類から型を選べます）' : '★メガシンカ可（メガストーン）';
                         m.style.cssText = 'color:#b45309;font-weight:700;'; line1.appendChild(m);
                     }
                     const line2 = document.createElement('div');
@@ -2351,9 +2377,9 @@ document.getElementById("reset-no-button");
             itemSelect.value = saved[i]?.itemName || '';
             pokemonSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
             itemSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
-            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,itemSelect,infoBox);
+            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,itemSelect,variantRow,infoBox);
             partyRegisterSlots.appendChild(row);
-            partyRegisterSelects.push({pokemonSelect,itemSelect});
+            partyRegisterSelects.push({pokemonSelect,itemSelect,variantSelect});
             updateSlotImages();
         }
         refreshPartyDuplicates();
@@ -2391,7 +2417,12 @@ document.getElementById("reset-no-button");
     partyRegisterCloseButton?.addEventListener('click', () => { partyRegisterModal.style.display = 'none'; });
     partyRegisterModal?.addEventListener('click', event => { if (event.target === partyRegisterModal) partyRegisterModal.style.display = 'none'; });
     partyRegisterSaveButton?.addEventListener('click', () => {
-        const party = partyRegisterSelects.map(({pokemonSelect,itemSelect}) => ({pokemonKey:pokemonSelect.value,itemName:itemSelect.value}));
+        const party = partyRegisterSelects.map(({pokemonSelect,itemSelect,variantSelect}) => {
+            const slot = {pokemonKey:pokemonSelect.value,itemName:itemSelect.value};
+            const pkv = pokemonBaseData[slot.pokemonKey];
+            if (slot.itemName === 'メガストーン' && pkv && getMegaVariantList(pkv.name) && variantSelect.value) slot.megaVariant = variantSelect.value;
+            return slot;
+        });
         if (party.some(slot => !slot.pokemonKey || !slot.itemName)) { partyRegisterStatus.textContent = '6匹すべてのポケモンと持ち物を選んでください。'; return; }
         if (new Set(party.map(slot => slot.pokemonKey)).size !== 6) { partyRegisterStatus.textContent = '同じポケモンは重複して登録できません。'; return; }
         const ordinaryItems = party.map(slot => slot.itemName).filter(name => name !== 'メガストーン');
@@ -2408,6 +2439,8 @@ document.getElementById("reset-no-button");
         if (!isValidSavedParty(party)) { updateUseRegisteredPartyButton(); return; }
         selectedPlayerKeys = party.map(slot => slot.pokemonKey);
         selectedPlayerItemNames = party.map(slot => slot.itemName);
+        selectedPlayerMegaVariants = {};
+        party.forEach(slot => { if (slot.itemName === 'メガストーン' && slot.megaVariant) selectedPlayerMegaVariants[slot.pokemonKey] = slot.megaVariant; });
         currentPlayerItemIndex = getPickCount();
         if (onlineMode) {
             onlineLocalItemsReady = true;
@@ -2724,10 +2757,16 @@ function onlineSanitizePokemon(pokemon) {
     }));
 }
 
-function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations = true) {
+function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations = true, megaVariants = {}) {
     return keys.map((key, index) => {
-        const teamBaseData = usePlayerCustomizations ? (pokemonBaseData[key] || customOriginalPokemonBaseData[key]) : (customOriginalPokemonBaseData[key] || pokemonBaseData[key]);
+        let teamBaseData = usePlayerCustomizations ? (pokemonBaseData[key] || customOriginalPokemonBaseData[key]) : (customOriginalPokemonBaseData[key] || pokemonBaseData[key]);
+        let variantKey = null;
+        if (itemNames[index] === 'メガストーン' && getMegaVariantList(teamBaseData.name)) {
+            variantKey = getMegaVariantByKey(teamBaseData.name, (megaVariants || {})[key]).key;
+            teamBaseData = applyMegaVariantSet(teamBaseData, variantKey);
+        }
         const pokemon = createPokemonInstance(teamBaseData);
+        pokemon.megaVariant = variantKey;
         pokemon.item = { name: itemNames[index], used: false };
         pokemon.usedZMove = false;
         pokemon.pendingMega = false;
@@ -2749,7 +2788,7 @@ function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations
 }
 
 function onlineTeamPayload() {
-    return { keys: [...selectedPlayerKeys], items: [...selectedPlayerItemNames], teraTypes: [...selectedPlayerTeraTypes], teraRuleEnabled: !!teraRuleEnabled, dynamaxRuleEnabled: !!dynamaxRuleEnabled };
+    return { keys: [...selectedPlayerKeys], items: [...selectedPlayerItemNames], megaVariants: { ...selectedPlayerMegaVariants }, teraTypes: [...selectedPlayerTeraTypes], teraRuleEnabled: !!teraRuleEnabled, dynamaxRuleEnabled: !!dynamaxRuleEnabled };
 }
 
 function onlineWaitForAction() {
@@ -2786,6 +2825,7 @@ function onlineNamesFor(pokemon) {
         Object.keys(MEGA_DATA).forEach(base => {
             const data = MEGA_DATA[base];
             if (data?.form?.name === pokemon.name || data?.ashForm?.form?.name === pokemon.name) names.add(base);
+            if ((getMegaVariantList(base) || []).some(v => v.form.name === pokemon.name)) names.add(base);
         });
     }
     return [...names];
@@ -3360,6 +3400,7 @@ function onlineTryStartHostBattle() {
     onlineBattleStartSent = true;
     selectedOpponentKeys = [...onlineRemoteTeamData.keys];
     selectedOpponentItemNames = [...onlineRemoteTeamData.items];
+    selectedOpponentMegaVariants = { ...(onlineRemoteTeamData.megaVariants || {}) };
     selectedOpponentTeraTypes = Array.isArray(onlineRemoteTeamData.teraTypes) ? [...onlineRemoteTeamData.teraTypes] : [];
     onlineShowWaiting('あなたと相手の両方の選出が完了しました。対戦を開始します…');
     onlineSend({type:'battle-start', team: onlineTeamPayload()});
@@ -3455,6 +3496,7 @@ function handleOnlineData(data) {
     if (data.type === 'battle-start' && onlineRole === 'guest') {
         selectedOpponentKeys = [...data.team.keys];
         selectedOpponentItemNames = [...data.team.items];
+        selectedOpponentMegaVariants = { ...(data.team.megaVariants || {}) };
         selectedOpponentTeraTypes = Array.isArray(data.team.teraTypes) ? [...data.team.teraTypes] : [];
         // 対人戦のテラスタルルールはルーム作成者（ホスト）の設定を共通ルールとする。
         teraRuleEnabled = data.team.teraRuleEnabled !== false;
@@ -3569,8 +3611,8 @@ function onlineSubmitLocalTeam() {
 }
 
 function onlineStartGuestBattle(hostTeam) {
-    playerTeam = onlineMakeTeam(selectedPlayerKeys, selectedPlayerItemNames, selectedPlayerTeraTypes);
-    opponentTeam = onlineMakeTeam(hostTeam.keys, hostTeam.items, hostTeam.teraTypes || [], false);
+    playerTeam = onlineMakeTeam(selectedPlayerKeys, selectedPlayerItemNames, selectedPlayerTeraTypes, true, selectedPlayerMegaVariants);
+    opponentTeam = onlineMakeTeam(hostTeam.keys, hostTeam.items, hostTeam.teraTypes || [], false, hostTeam.megaVariants || {});
         opponentAppearedIds.clear();
     playerActiveIndex=0; opponentActiveIndex=0;
     playerPokemon=playerTeam[0]; opponentPokemon=opponentTeam[0];
@@ -5240,6 +5282,156 @@ const MEGA_DATA = {
     },
     "フラエッテ(永遠)": { stone: "メガストーン", form: { name: "メガフラエッテ", types: ["フェアリー"], ability: "フェアリーオーラ", baseHp: 74, baseAttack: 85, baseDefense: 87, baseSpAttack: 155, baseSpDefense: 148, baseSpeed: 102, spriteFront: "https://play.pokemonshowdown.com/sprites/ani/floette-mega.gif", spriteBack: "https://play.pokemonshowdown.com/sprites/gen5-back/floette-mega.png" } }, };
 
+// ===== メガシンカが2種類あるポケモンの「型」 =====
+// メガストーンを選ぶとき、どちらのメガシンカ用の型（性格・努力値・技）で戦うかを選べる。
+// 他にも2種類メガのいるポケモンを追加するときは、ここに同じ形式で足す。
+const MEGA_VARIANTS = {
+    "リザードン": [
+        {
+            key: "X", label: "メガリザードンX", styleLabel: "物理型",
+            form: {
+                name: "メガリザードンX", types: ["ほのお","ドラゴン"], ability: "かたいツメ",
+                baseHp: 78, baseAttack: 130, baseDefense: 111, baseSpAttack: 130, baseSpDefense: 85, baseSpeed: 100,
+                spriteFront: "https://play.pokemonshowdown.com/sprites/ani/charizard-megax.gif",
+                spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/charizard-megax.gif"
+            },
+            set: {
+                nature: "いじっぱり", ai: "aggressive", attackIv: 31,
+                evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },
+                moves: [
+                    { name: "フレアドライブ", power: 120, pp: 15, type: "ほのお", category: "physical", accuracy: 100, isContact: true, secondary: { chance: 10, effect: 'status', status: 'burn' } },
+                    { name: "げきりん", power: 120, pp: 10, type: "ドラゴン", category: "physical", accuracy: 100, isContact: true },
+                    { name: "じしん", power: 100, pp: 10, type: "じめん", category: "physical", accuracy: 100 },
+                    { name: "りゅうのまい", pp: 20, type: "ドラゴン", category: "status", accuracy: 101 }
+                ]
+            }
+        },
+        {
+            key: "Y", label: "メガリザードンY", styleLabel: "特殊型",
+            form: {
+                name: "メガリザードンY", types: ["ほのお","ひこう"], ability: "ひでり",
+                baseHp: 78, baseAttack: 104, baseDefense: 78, baseSpAttack: 159, baseSpDefense: 115, baseSpeed: 100,
+                spriteFront: "https://play.pokemonshowdown.com/sprites/ani/charizard-megay.gif",
+                spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/charizard-megay.gif"
+            },
+            set: {
+                nature: "ひかえめ", ai: "aggressive", attackIv: 0,
+                evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 },
+                moves: [
+                    { name: "かえんほうしゃ", power: 90, pp: 15, type: "ほのお", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'burn' } },
+                    { name: "エアスラッシュ", power: 75, pp: 15, type: "ひこう", category: "special", accuracy: 95, secondary: { chance: 30, effect: 'flinch' } },
+                    { name: "ソーラービーム", power: 120, pp: 10, type: "くさ", category: "special", accuracy: 100 },
+                    { name: "きあいだま", power: 120, pp: 5, type: "かくとう", category: "special", accuracy: 70, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }
+                ]
+            }
+        }
+    ]
+};
+// 選んだ型（ポケモンのキー → 'X' / 'Y'）。メガストーンを持たせたときだけ使われる。
+var selectedPlayerMegaVariants = {};
+var selectedOpponentMegaVariants = {};
+
+function getMegaVariantList(name) {
+    return (typeof MEGA_VARIANTS !== 'undefined' && MEGA_VARIANTS[name]) || null;
+}
+function getMegaVariantByKey(name, variantKey) {
+    const list = getMegaVariantList(name);
+    if (!list) return null;
+    return list.find(v => v.key === variantKey) || list[0];
+}
+// 型（性格・努力値・技など）を上書きしたポケモンデータを返す。
+function applyMegaVariantSet(base, variantKey) {
+    const v = base && getMegaVariantByKey(base.name, variantKey);
+    if (!v) return base;
+    return { ...base, ...v.set, evs: { ...v.set.evs }, moves: JSON.parse(JSON.stringify(v.set.moves)) };
+}
+function megaVariantText(name, variantKey) {
+    const v = getMegaVariantByKey(name, variantKey);
+    return v ? `${v.label}・${v.styleLabel}` : '';
+}
+// ツールチップ用：1匹分（または1つの型分）の中身
+function buildSelectionTooltipPanel(p, heading) {
+    let html = (heading ? `<p class="font-bold text-xs" style="color:#b45309;">${heading}</p>` : '') + `
+    <p class="font-bold text-xs">${p.name}</p>
+    <p class="text-xs">タイプ: ${p.types.join(' / ')}</p>
+    <p class="text-xs">とくせい: ${p.ability}</p>
+    <p class="text-xs">せいかく: ${p.nature}</p>
+    <p class="mt-1 font-bold text-xs">種族値:</p>
+    <p class="mt-1 text-xs">H:${p.baseHp} A:${p.baseAttack} B:${p.baseDefense}</p>
+    <p class="text-xs">C:${p.baseSpAttack} D:${p.baseSpDefense} S:${p.baseSpeed}</p>
+    <p class="mt-1 font-bold text-xs">努力値:</p>
+    <p class="text-xs">H:${p.evs?.hp ?? 0} A:${p.evs?.atk ?? 0} B:${p.evs?.def ?? 0}</p>
+    <p class="text-xs">C:${p.evs?.spa ?? 0} D:${p.evs?.spd ?? 0} S:${p.evs?.spe ?? 0}</p>
+    <p class="mt-1 font-bold text-xs">おぼえるわざ:</p>`;
+    (p.moves || []).forEach(move => { html += `<p class="text-xs">- ${move.name}</p>`; });
+    return html;
+}
+// ポケモン選択時のカーソルツールチップ。メガが2種類いるポケモンは型を2つ並べて表示する。
+function buildSelectionTooltipHtml(p) {
+    const list = getMegaVariantList(p.name);
+    if (!list) return buildSelectionTooltipPanel(p);
+    return '<div style="display:flex;gap:10px;align-items:flex-start;">' + list.map((v, i) => {
+        const vp = applyMegaVariantSet(p, v.key);
+        const f = v.form;
+        const megaInfo = `<p class="mt-1 font-bold text-xs" style="color:#6d28d9;">▼${f.name}</p>
+    <p class="text-xs">タイプ: ${f.types.join(' / ')}　とくせい: ${f.ability}</p>
+    <p class="text-xs">H:${f.baseHp} A:${f.baseAttack} B:${f.baseDefense}</p>
+    <p class="text-xs">C:${f.baseSpAttack} D:${f.baseSpDefense} S:${f.baseSpeed}</p>`;
+        return `<div style="min-width:150px;${i > 0 ? 'border-left:2px dashed #94a3b8;padding-left:10px;' : ''}">${buildSelectionTooltipPanel(vp, `【${v.label}用・${v.styleLabel}】`)}${megaInfo}</div>`;
+    }).join('') + '</div>';
+}
+// メガストーンを選んだときの型選択ポップアップ
+function openMegaVariantChooser(pokemonKey, onChoose) {
+    const base = pokemonBaseData[pokemonKey];
+    const list = base && getMegaVariantList(base.name);
+    if (!list) { onChoose(null); return; }
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#fff;color:#111;border:4px solid #111;border-radius:8px;padding:14px;max-width:560px;width:100%;max-height:95vh;overflow-y:auto;';
+    const title = document.createElement('p');
+    title.style.cssText = 'font-weight:700;font-size:.95rem;margin-bottom:4px;';
+    title.textContent = `${base.name}の メガシンカの型を えらんでくれ！`;
+    const sub = document.createElement('p');
+    sub.style.cssText = 'font-size:.75rem;color:#475569;margin-bottom:10px;';
+    sub.textContent = '選んだ型の性格・努力値・技で戦います。';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;';
+    const close = () => overlay.remove();
+    list.forEach(v => {
+        const vp = applyMegaVariantSet(base, v.key);
+        const f = v.form;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.cssText = 'flex:1 1 220px;text-align:left;background:#f8fafc;color:#111;border:3px solid #334155;border-radius:8px;padding:10px;cursor:pointer;font-size:.74rem;line-height:1.6;';
+        const img = document.createElement('img');
+        img.src = f.spriteFront; img.alt = f.name;
+        img.style.cssText = 'display:block;margin:0 auto 6px;height:80px;object-fit:contain;image-rendering:pixelated;';
+        img.onerror = () => { img.style.display = 'none'; };
+        const head = document.createElement('div');
+        head.style.cssText = 'font-weight:700;font-size:.85rem;text-align:center;';
+        head.textContent = `${f.name}（${v.styleLabel}）`;
+        const body = document.createElement('div');
+        body.innerHTML =
+            `タイプ: ${f.types.join(' / ')}<br>とくせい: ${f.ability}<br>せいかく: ${vp.nature}<br>` +
+            `種族値: H${f.baseHp} A${f.baseAttack} B${f.baseDefense} C${f.baseSpAttack} D${f.baseSpDefense} S${f.baseSpeed}<br>` +
+            `努力値: H${vp.evs.hp} A${vp.evs.atk} B${vp.evs.def} C${vp.evs.spa} D${vp.evs.spd} S${vp.evs.spe}<br>` +
+            `わざ: ${vp.moves.map(m => m.name).join('・')}`;
+        btn.append(img, head, body);
+        btn.onclick = () => { close(); onChoose(v.key); };
+        row.appendChild(btn);
+    });
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'やめる';
+    cancel.style.cssText = 'margin-top:10px;padding:6px 14px;border:2px solid #334155;border-radius:6px;background:#e2e8f0;color:#111;cursor:pointer;';
+    cancel.onclick = close;
+    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+    box.append(title, sub, row, cancel);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+}
+
 const AEGISLASH_FORM = {
     shield: {
         attack: 50,
@@ -5379,6 +5571,8 @@ function getMegaFormData(pokemon) {
     const mega = pokemon && MEGA_DATA[pokemon.name];
     if (!mega) return null;
     if (mega.ashForm && pokemon.item?.name === mega.ashForm.stone) return mega.ashForm.form;
+    // メガシンカが2種類あるポケモンは、選んだ型のメガシンカになる
+    if (getMegaVariantList(pokemon.name)) return getMegaVariantByKey(pokemon.name, pokemon.megaVariant).form;
     return mega.form || null;
 }
 
@@ -5631,7 +5825,7 @@ updateRatingToggleButton();
         const pokemon = { ...basePokemon };
         
         const ivs = { hp: 31, attack: 31, defense: 31, spAttack: 31, spDefense: 31, speed: 31 };
-        if (basePokemon.baseSpAttack > basePokemon.baseAttack) { ivs.attack = 0; }
+        if (basePokemon.attackIv !== undefined) { ivs.attack = basePokemon.attackIv; } else if (basePokemon.baseSpAttack > basePokemon.baseAttack) { ivs.attack = 0; }
 
         const defaultEVs = {
             hp: 4,
@@ -5791,7 +5985,7 @@ function getShownName(pokemon){
                 const tpShow = (e) => {
                     // 相手のツールチップでは、技と努力値は表示しない
                     selectionTooltip.innerHTML = isPlayer
-                        ? getTooltipContent({ ...p, item: { name: itemLabel } })
+                        ? getTooltipContent({ ...((itemLabel === 'メガストーン' && getMegaVariantList(p.name)) ? applyMegaVariantSet(p, selectedPlayerMegaVariants[key]) : p), item: { name: itemLabel } })
                         : `
         <p class="font-bold text-xs">${p.name}</p>
         <p class="text-xs">タイプ: ${(p.types || []).join(' / ')}</p>
@@ -5979,41 +6173,7 @@ function getShownName(pokemon){
             if (cardSprite) setPokemonSprite(cardSprite, {id:p.id}, false);
             
             card.addEventListener('mouseover', (e) => {
-               let tooltipContent = `
-    <p class="font-bold text-xs">${p.name}</p>
-    <p class="text-xs">タイプ: ${p.types.join(' / ')}</p>
-    <p class="text-xs">とくせい: ${p.ability}</p>
-    <p class="text-xs">せいかく: ${p.nature}</p>
-    <p class="mt-1 font-bold text-xs">種族値:</p>
-    <p class="mt-1 text-xs">
-        H:${p.baseHp}
-        A:${p.baseAttack}
-        B:${p.baseDefense}
-    </p>
-    <p class="text-xs">
-        C:${p.baseSpAttack}
-        D:${p.baseSpDefense}
-        S:${p.baseSpeed}
-    </p>
-
-    <p class="mt-1 font-bold text-xs">努力値:</p>
-    <p class="text-xs">
-        H:${p.evs?.hp ?? 0}
-        A:${p.evs?.atk ?? 0}
-        B:${p.evs?.def ?? 0}
-    </p>
-    <p class="text-xs">
-        C:${p.evs?.spa ?? 0}
-        D:${p.evs?.spd ?? 0}
-        S:${p.evs?.spe ?? 0}
-    </p>
-
-    <p class="mt-1 font-bold text-xs">おぼえるわざ:</p>
-`;
-                p.moves.forEach(move => {
-                    tooltipContent += `<p class="text-xs">- ${move.name}</p>`;
-                });
-                selectionTooltip.innerHTML = tooltipContent;
+               selectionTooltip.innerHTML = buildSelectionTooltipHtml(p);
                 selectionTooltip.style.display = 'block';
 
                 selectionTooltip.style.left = `${e.pageX + 20}px`;
@@ -6166,6 +6326,10 @@ function selectRandomPlayerPokemon() {
             name.textContent = pokemon.name;
             const item = document.createElement('span');
             item.textContent = names[i] || '持ち物未選択';
+            if (names[i] === 'メガストーン' && getMegaVariantList(pokemon.name)) {
+                const vm = isPlayer ? selectedPlayerMegaVariants : selectedOpponentMegaVariants;
+                item.textContent = 'メガストーン（' + megaVariantText(pokemon.name, vm[keys[i]]) + '）';
+            }
             slot.append(name, item);
             if (names[i]) {
                 slot.style.cursor = 'pointer';
@@ -6238,6 +6402,20 @@ function handlePlayerItemSelect(itemName) {
     // メガストーンだけは何回でも選べる（追加で選ぶ。枠がいっぱいのときに押すと1個外れる）。
     if (itemName === 'メガストーン') {
         if (selectedPlayerItemNames.length < getPickCount()) {
+            // メガシンカが2種類あるポケモンは、ここで型（X/Yなど）を選ぶ
+            const targetKey = selectedPlayerKeys[selectedPlayerItemNames.length];
+            const targetBase = pokemonBaseData[targetKey];
+            if (targetBase && getMegaVariantList(targetBase.name)) {
+                openMegaVariantChooser(targetKey, variantKey => {
+                    if (!variantKey) return;
+                    if (selectedPlayerItemNames.length >= getPickCount()) return;
+                    selectedPlayerMegaVariants[targetKey] = variantKey;
+                    selectedPlayerItemNames.push(itemName);
+                    currentPlayerItemIndex = selectedPlayerItemNames.length;
+                    updateItemSelectionPreview('player');
+                });
+                return;
+            }
             selectedPlayerItemNames.push(itemName);
         } else if (selectedPlayerItemNames.includes(itemName)) {
             selectedPlayerItemNames.splice(selectedPlayerItemNames.lastIndexOf(itemName), 1);
@@ -6276,41 +6454,7 @@ function handlePlayerItemSelect(itemName) {
             card.innerHTML = `<img src="${imgSrc}" alt="${p.name}" class="mx-auto ${imgSizeClass}"><p class="mt-2 text-xs sm:text-sm">${p.name}</p>`;
             
             card.addEventListener('mouseover', (e) => {
-                let tooltipContent = `
-    <p class="font-bold text-xs">${p.name}</p>
-    <p class="text-xs">タイプ: ${p.types.join(' / ')}</p>
-    <p class="text-xs">とくせい: ${p.ability}</p>
-    <p class="text-xs">せいかく: ${p.nature}</p>
-    <p class="mt-1 font-bold text-xs">種族値:</p>
-    <p class="mt-1 text-xs">
-        H:${p.baseHp}
-        A:${p.baseAttack}
-        B:${p.baseDefense}
-    </p>
-    <p class="text-xs">
-        C:${p.baseSpAttack}
-        D:${p.baseSpDefense}
-        S:${p.baseSpeed}
-    </p>
-
-    <p class="mt-1 font-bold text-xs">努力値:</p>
-    <p class="text-xs">
-        H:${p.evs?.hp ?? 0}
-        A:${p.evs?.atk ?? 0}
-        B:${p.evs?.def ?? 0}
-    </p>
-    <p class="text-xs">
-        C:${p.evs?.spa ?? 0}
-        D:${p.evs?.spd ?? 0}
-        S:${p.evs?.spe ?? 0}
-    </p>
-
-    <p class="mt-1 font-bold text-xs">おぼえるわざ:</p>
-`;
-                p.moves.forEach(move => {
-                    tooltipContent += `<p class="text-xs">- ${move.name}</p>`;
-                });
-                selectionTooltip.innerHTML = tooltipContent;
+                selectionTooltip.innerHTML = buildSelectionTooltipHtml(p);
                 selectionTooltip.style.display = 'block';
 
                 selectionTooltip.style.left = `${e.pageX + 20}px`;
@@ -6426,6 +6570,20 @@ function handleOpponentItemSelect(itemName) {
     // メガストーンだけは何回でも選べる（追加で選ぶ。枠がいっぱいのときに押すと1個外れる）。
     if (itemName === 'メガストーン') {
         if (selectedOpponentItemNames.length < getPickCount()) {
+            // メガシンカが2種類あるポケモンは、ここで型（X/Yなど）を選ぶ
+            const targetKey = selectedOpponentKeys[selectedOpponentItemNames.length];
+            const targetBase = pokemonBaseData[targetKey];
+            if (targetBase && getMegaVariantList(targetBase.name)) {
+                openMegaVariantChooser(targetKey, variantKey => {
+                    if (!variantKey) return;
+                    if (selectedOpponentItemNames.length >= getPickCount()) return;
+                    selectedOpponentMegaVariants[targetKey] = variantKey;
+                    selectedOpponentItemNames.push(itemName);
+                    currentOpponentItemIndex = selectedOpponentItemNames.length;
+                    updateItemSelectionPreview('opponent');
+                });
+                return;
+            }
             selectedOpponentItemNames.push(itemName);
         } else if (selectedOpponentItemNames.includes(itemName)) {
             selectedOpponentItemNames.splice(selectedOpponentItemNames.lastIndexOf(itemName), 1);
@@ -6577,9 +6735,14 @@ function startGame(difficultyLevel) {
 
     playerTeam = selectedPlayerKeys.map((key, index) => {
 
-        const pokemon = createPokemonInstance(
-            pokemonBaseData[key]
-        );
+        let playerBaseData = pokemonBaseData[key];
+        let playerVariantKey = null;
+        if (selectedPlayerItemNames[index] === 'メガストーン' && getMegaVariantList(playerBaseData.name)) {
+            playerVariantKey = getMegaVariantByKey(playerBaseData.name, selectedPlayerMegaVariants[key]).key;
+            playerBaseData = applyMegaVariantSet(playerBaseData, playerVariantKey);
+        }
+        const pokemon = createPokemonInstance(playerBaseData);
+        pokemon.megaVariant = playerVariantKey;
 
         pokemon.item = {
             name: selectedPlayerItemNames[index],
@@ -6599,16 +6762,24 @@ function startGame(difficultyLevel) {
 
     opponentTeam = selectedOpponentKeys.map((key, index) => {
 
-        const pokemon = createPokemonInstance(
-            customOriginalPokemonBaseData[key] || pokemonBaseData[key]
-        );
-
         const itemName =
             selectedOpponentItemNames[index] === 'random'
                 ? determineOpponentItem(
                     pokemonBaseData[key]
                 )
                 : selectedOpponentItemNames[index];
+
+        let opponentBaseData = customOriginalPokemonBaseData[key] || pokemonBaseData[key];
+        let opponentVariantKey = null;
+        if (itemName === 'メガストーン' && getMegaVariantList(opponentBaseData.name)) {
+            const vlist = getMegaVariantList(opponentBaseData.name);
+            // 型を選んでいない（おまかせ）の場合はランダム
+            opponentVariantKey = (selectedOpponentMegaVariants[key] && getMegaVariantByKey(opponentBaseData.name, selectedOpponentMegaVariants[key]).key)
+                || vlist[Math.floor(Math.random() * vlist.length)].key;
+            opponentBaseData = applyMegaVariantSet(opponentBaseData, opponentVariantKey);
+        }
+        const pokemon = createPokemonInstance(opponentBaseData);
+        pokemon.megaVariant = opponentVariantKey;
 
         pokemon.item = {
             name: itemName,
