@@ -2287,73 +2287,6 @@ document.getElementById("reset-no-button");
             const pokemonCell = document.createElement('div');
             pokemonCell.style.cssText = 'min-width:0;';
             pokemonCell.append(searchInput, suggestBox, pokemonSelect);
-
-            // 持ち物の入力検索（名前の前方一致→部分一致→効果説明の順に候補表示）
-            const itemSearchInput = document.createElement('input');
-            itemSearchInput.type = 'text';
-            itemSearchInput.placeholder = '🔍 持ち物を検索（例：いのち）';
-            itemSearchInput.autocomplete = 'off';
-            itemSearchInput.setAttribute('enterkeyhint', 'done');
-            itemSearchInput.style.cssText = 'width:100%;min-width:0;margin-bottom:4px;padding:7px 5px;border:1px solid #94a3b8;border-radius:6px;background:#fffbe6;color:#111;font-size:16px;';
-            const itemSuggestBox = document.createElement('div');
-            itemSuggestBox.style.cssText = 'display:none;margin-bottom:4px;border:1px solid #94a3b8;border-radius:6px;background:white;max-height:180px;overflow-y:auto;';
-            const pickItem = name => {
-                itemSelect.value = name;
-                itemSearchInput.value = '';
-                itemSuggestBox.style.display = 'none';
-                itemSuggestBox.replaceChildren();
-                itemSelect.dispatchEvent(new Event('change'));
-            };
-            const currentItemMatches = () => {
-                const q = normSearch(itemSearchInput.value.trim());
-                if (!q) return [];
-                const takenNames = partyRegisterSelects.map(sel => sel.itemSelect.value).filter(v => v && v !== 'メガストーン');
-                const scored = [];
-                Object.keys(items).forEach(name => {
-                    const n = normSearch(name);
-                    const d = normSearch(items[name].description);
-                    let score = -1;
-                    if (n.startsWith(q)) score = 0;
-                    else if (n.includes(q)) score = 1;
-                    else if (d.includes(q)) score = 2;
-                    if (score >= 0) scored.push({ name, score, taken: name !== 'メガストーン' && name !== itemSelect.value && takenNames.includes(name) });
-                });
-                scored.sort((x, y) => x.score - y.score);
-                return scored;
-            };
-            const renderItemSuggestions = () => {
-                itemSuggestBox.replaceChildren();
-                if (!itemSearchInput.value.trim()) { itemSuggestBox.style.display = 'none'; return; }
-                itemSuggestBox.style.display = 'block';
-                const matches = currentItemMatches();
-                if (matches.length === 0) {
-                    const none = document.createElement('div');
-                    none.textContent = '見つかりません';
-                    none.style.cssText = 'padding:6px;font-size:.75rem;color:#64748b;';
-                    itemSuggestBox.appendChild(none);
-                    return;
-                }
-                matches.forEach(({ name, taken }) => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.disabled = taken;
-                    btn.textContent = name + (taken ? ' [選択済み]' : '');
-                    btn.title = items[name].description;
-                    btn.style.cssText = 'display:block;width:100%;text-align:left;padding:7px 6px;font-size:.78rem;border:0;border-bottom:1px solid #e2e8f0;background:' + (taken ? '#e5e7eb' : 'white') + ';color:' + (taken ? '#94a3b8' : '#111') + ';cursor:' + (taken ? 'not-allowed' : 'pointer') + ';';
-                    btn.addEventListener('click', () => pickItem(name));
-                    itemSuggestBox.appendChild(btn);
-                });
-            };
-            itemSearchInput.addEventListener('input', renderItemSuggestions);
-            itemSearchInput.addEventListener('keydown', event => {
-                if (event.key !== 'Enter') return;
-                event.preventDefault();
-                const first = currentItemMatches().find(m => !m.taken);
-                if (first) pickItem(first.name);
-            });
-            const itemCell = document.createElement('div');
-            itemCell.style.cssText = 'min-width:0;';
-            itemCell.append(itemSearchInput, itemSuggestBox, itemSelect);
             const updateSlotInfo = () => {
                 infoBox.replaceChildren();
                 const pk = pokemonBaseData[pokemonSelect.value];
@@ -2414,7 +2347,7 @@ document.getElementById("reset-no-button");
             itemSelect.value = saved[i]?.itemName || '';
             pokemonSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
             itemSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
-            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,itemCell,infoBox);
+            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,itemSelect,infoBox);
             partyRegisterSlots.appendChild(row);
             partyRegisterSelects.push({pokemonSelect,itemSelect});
             updateSlotImages();
@@ -3812,7 +3745,11 @@ let isBattleInProgress = false;
         'じゃくてんほけん': 'weakness-policy',
         'ノーマルジュエル': 'normal-gem',
         'レッドカード': 'red-card',
-        'だっしゅつパック': 'eject-pack'
+        'だっしゅつパック': 'eject-pack',
+        'あついいわ': 'heat-rock',
+        'しめったいわ': 'damp-rock',
+        'さらさらいわ': 'smooth-rock',
+        'つめたいいわ': 'icy-rock'
     };
     function getTypeIconUrl(type) {
         const id = TYPE_API_IDS[type];
@@ -3889,6 +3826,10 @@ let isBattleInProgress = false;
         'ノーマルジュエル': { name: 'ノーマルジュエル', description: 'ノーマル技の威力が1.3倍。1回使うと消える。'},
         'レッドカード': { name: 'レッドカード', description: '攻撃を受けると、相手を強制的に交代させる。(1回きり)'},
         'だっしゅつパック': { name: 'だっしゅつパック', description: '能力を下げられると、控えのポケモンと入れかわる。(1回きり)'},
+        'あついいわ': { name: 'あついいわ', description: '持ち主が起こす「はれ」が8ターン続く。'},
+        'しめったいわ': { name: 'しめったいわ', description: '持ち主が起こす「あめ」が8ターン続く。'},
+        'さらさらいわ': { name: 'さらさらいわ', description: '持ち主が起こす「すなあらし」が8ターン続く。'},
+        'つめたいいわ': { name: 'つめたいいわ', description: '持ち主が起こす「ゆき」が8ターン続く。'},
         'なにも持たせない': { name: 'なにも持たせない', description: 'とくに効果なし。'},
     };
     
@@ -3978,6 +3919,13 @@ let isBattleInProgress = false;
         Meganium: { name: "メガニウム", id: "meganium", types: ["くさ"], baseHp: 80, baseAttack: 82, baseDefense: 100, baseSpAttack: 83, baseSpDefense: 100, baseSpeed: 80, ability: "しんりょく", evs: { hp: 252, atk: 0, def: 0, spa: 252, spd: 4, spe: 0 }, ai: "defensive", nature: "ひかえめ", moves: [{ name: "ウェザーボール", power: 50, pp: 10, type: "ノーマル", category: "special", accuracy: 100 }, { name: "ソーラービーム", power: 120, pp: 10, type: "くさ", category: "special", accuracy: 100 }, { name: "マジカルシャイン", power: 80, pp: 10, type: "フェアリー", category: "special", accuracy: 100 }, { name: "こうごうせい", type: "くさ", pp: 8, category: "status", accuracy: 101 }] },
         FloetteEternal: { name: "フラエッテ(永遠)", id: "floette-eternal", types: ["フェアリー"], baseHp: 74, baseAttack: 65, baseDefense: 67, baseSpAttack: 125, baseSpDefense: 128, baseSpeed: 92, ability: "フラワーベール", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ムーンフォース", power: 95, pp: 15, type: "フェアリー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spAttack', stage: -1 } }, { name: "ドレインキッス", power: 50, pp: 10, type: "フェアリー", category: "special", accuracy: 100 }, { name: "めいそう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }, { name: "こうごうせい", type: "くさ", pp: 8, category: "status", accuracy: 101 }] },
         Ditto: { name: "メタモン", id: "ditto", types: ["ノーマル"], baseHp: 48, baseAttack: 48, baseDefense: 48, baseSpAttack: 48, baseSpDefense: 48, baseSpeed: 48, ability: "かわりもの", evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 4, spe: 0 }, ai: "defensive", nature: "なまいき", moves: [{ name: "へんしん", type: "ノーマル", pp: 10, category: "status", accuracy: 101 }] },
+
+        SandslashAlola: { name: "アローラサンドパン", id: "sandslash-alola", types: ["こおり","はがね"], baseHp: 75, baseAttack: 100, baseDefense: 120, baseSpAttack: 25, baseSpDefense: 65, baseSpeed: 65, ability: "ゆきかき", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai: "aggressive", nature: "ようき", moves: [{ name: "つららおとし", type: "こおり", category: "physical", power: 85, pp: 10, accuracy: 90, secondary: { chance: 30, effect: 'flinch' } }, { name: "アイアンヘッド", type: "はがね", category: "physical", power: 80, pp: 15, accuracy: 100, isContact: true, secondary: { chance: 30, effect: 'flinch' } }, { name: "じしん", power: 100, pp: 10, type: "じめん", category: "physical", accuracy: 100 }, { name: "つるぎのまい", type: "ノーマル", pp: 20, category: "status", accuracy: 100 }] },
+        Swampert: { name: "ラグラージ", id: "swampert", types: ["みず","じめん"], baseHp: 100, baseAttack: 110, baseDefense: 90, baseSpAttack: 85, baseSpDefense: 90, baseSpeed: 60, ability: "げきりゅう", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai: "aggressive", nature: "いじっぱり", moves: [{ name: "たきのぼり", type: "みず", category: "physical", power: 80, pp: 15, accuracy: 100, isContact: true, secondary: { chance: 20, effect: 'flinch' } }, { name: "じしん", power: 100, pp: 10, type: "じめん", category: "physical", accuracy: 100 }, { name: "れいとうパンチ", type: "こおり", category: "physical", power: 75, pp: 15, accuracy: 100, isContact: true, secondary: { chance: 20, effect: 'status', status: 'freeze' } }, { name: "ステルスロック", type: "いわ", category: "status", pp: 10, accuracy: 101 }] },
+        Pelipper: { name: "ペリッパー", id: "pelipper", types: ["みず","ひこう"], baseHp: 60, baseAttack: 50, baseDefense: 100, baseSpAttack: 95, baseSpDefense: 70, baseSpeed: 65, ability: "あめふらし", evs: { hp: 252, atk: 0, def: 4, spa: 252, spd: 0, spe: 0 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "ぼうふう", power: 110, pp: 12, type: "ひこう", category: "special", accuracy: 70, secondary: { chance: 30, effect: 'confuse' } }, { name: "ハイドロポンプ", power: 120, pp: 5, type: "みず", category: "special", accuracy: 80 }, { name: "れいとうビーム", power: 80, pp: 15, type: "こおり", category: "special", accuracy: 100, secondary: { chance: 20, effect: 'status', status: 'freeze' } }, { name: "はねやすめ", type: "ひこう", pp: 8, category: "status", accuracy: 101 }] },
+        Torkoal: { name: "コータス", id: "torkoal", types: ["ほのお"], baseHp: 70, baseAttack: 85, baseDefense: 140, baseSpAttack: 85, baseSpDefense: 70, baseSpeed: 20, ability: "ひでり", evs: { hp: 252, atk: 0, def: 4, spa: 252, spd: 0, spe: 0 }, ai: "defensive", nature: "ひかえめ", moves: [{ name: "オーバーヒート", power: 120, pp: 5, type: "ほのお", category: "special", accuracy: 80, self: { stats: [{stat: 'spAttack', stage: -2}]} }, { name: "だいちのちから", power: 90, pp: 10, type: "じめん", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ステルスロック", type: "いわ", category: "status", pp: 10, accuracy: 101 }, { name: "あくび", type: "ノーマル", category: "status", pp: 10, accuracy: 101 }] },
+        Abomasnow: { name: "ユキノオー", id: "abomasnow", types: ["くさ","こおり"], baseHp: 90, baseAttack: 92, baseDefense: 75, baseSpAttack: 92, baseSpDefense: 85, baseSpeed: 60, ability: "ゆきふらし", evs: { hp: 252, atk: 0, def: 0, spa: 252, spd: 4, spe: 0 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "ふぶき", power: 110, pp: 8, type: "こおり", category: "special", accuracy: 70, secondary: { chance: 10, effect: 'status', status: 'freeze' } }, { name: "エナジーボール", power: 90, pp: 10, type: "くさ", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "オーロラベール", pp: 20, type: "こおり", category: "status", accuracy: 101 }, { name: "やどりぎのたね", type: "くさ", pp: 20, category: "status", accuracy: 100 }] },
+        Lilligant: { name: "ドレディア", id: "lilligant", types: ["くさ"], baseHp: 70, baseAttack: 60, baseDefense: 75, baseSpAttack: 110, baseSpDefense: 75, baseSpeed: 90, ability: "ようりょくそ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ギガドレイン", power: 75, pp: 10, type: "くさ", category: "special", accuracy: 100 }, { name: "めざめるパワー炎", power: 60, pp: 10, type: "ほのお", category: "special", accuracy: 100 }, { name: "ねむりごな", pp: 15, type: "くさ", category: "status", accuracy: 75, apiTarget: 'selected-pokemon', apiAilment: 'sleep', apiEffectChance: 100 }, { name: "ちょうのまい", type: "むし", pp: 20, category: "status", accuracy: 101 }] },
     }; {
       // 全国図鑑番号順に並べ替える（同じ種族のフォームは元の順序を維持）
       const pokemonDexOrder = {
@@ -4058,7 +4006,13 @@ let isBattleInProgress = false;
         "Gholdengo": 1000,
         "Meganium": 154,
         "FloetteEternal": 670,
-        "Ditto": 132
+        "Ditto": 132,
+        "SandslashAlola": 28,
+        "Swampert": 260,
+        "Pelipper": 279,
+        "Torkoal": 324,
+        "Abomasnow": 460,
+        "Lilligant": 549
 };
       const sortedPokemonEntries = Object.entries(pokemonBaseData).sort(([keyA], [keyB]) =>
         pokemonDexOrder[keyA] - pokemonDexOrder[keyB]
@@ -5262,6 +5216,22 @@ const MEGA_DATA = {
             spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/meganium-mega.gif"
         }
     },
+    "ラグラージ": {
+        stone: "メガストーン",
+        form: {
+            name: "メガラグラージ",
+            types: ["みず","じめん"],
+            ability: "すいすい",
+            baseHp: 100,
+            baseAttack: 150,
+            baseDefense: 110,
+            baseSpAttack: 95,
+            baseSpDefense: 110,
+            baseSpeed: 70,
+            spriteFront: "https://play.pokemonshowdown.com/sprites/ani/swampert-mega.gif",
+            spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/swampert-mega.gif"
+        }
+    },
     "フラエッテ(永遠)": { stone: "メガストーン", form: { name: "メガフラエッテ", types: ["フェアリー"], ability: "フェアリーオーラ", baseHp: 74, baseAttack: 85, baseDefense: 87, baseSpAttack: 155, baseSpDefense: 148, baseSpeed: 102, spriteFront: "https://play.pokemonshowdown.com/sprites/ani/floette-mega.gif", spriteBack: "https://play.pokemonshowdown.com/sprites/gen5-back/floette-mega.png" } }, };
 
 const AEGISLASH_FORM = {
@@ -5339,6 +5309,19 @@ function initZData(pokemon) {
     power: firstMove.power,
     category: firstMove.category
   };
+}
+
+// 天候ターン延長アイテム（あついいわ・しめったいわ・さらさらいわ・つめたいいわ）
+function getWeatherRockTurns(pokemon, weatherType) {
+    const rock = { sun: 'あついいわ', rain: 'しめったいわ', sandstorm: 'さらさらいわ', snow: 'つめたいいわ' }[weatherType];
+    return (rock && pokemon?.item?.name === rock) ? 8 : 5;
+}
+
+// 天候で素早さが2倍になる特性（すいすい・ようりょくそ・すなかき・ゆきかき）
+function getWeatherSpeedMultiplier(pokemon) {
+    if (!pokemon || !weather) return 1;
+    const table = { 'すいすい': 'rain', 'ようりょくそ': 'sun', 'すなかき': 'sandstorm', 'ゆきかき': 'snow' };
+    return table[pokemon.ability] === weather.type ? 2 : 1;
 }
 
 // こだいかっせい：晴れ、またはブーストエナジー所持で発動。
@@ -7425,6 +7408,9 @@ function determineOpponentItem(pokemon) {
             'せんせいのツメ',
             'Zクリスタル',
         ],
+        "ペリッパー": ["しめったいわ","しめったいわ","オボンの実","たべのこし","きあいのタスキ","こだわりメガネ","ものしりメガネ"],
+        "コータス": ["あついいわ","あついいわ","オボンの実","たべのこし","きあいのタスキ","ものしりメガネ"],
+        "ユキノオー": ["つめたいいわ","つめたいいわ","ひかりのねんど","たべのこし","きあいのタスキ","こだわりメガネ"],
     };
 
     // 個別設定があるなら最優先
@@ -7779,18 +7765,18 @@ async function applyDynamaxMoveEffect(attacker, defender, move) {
     };
     switch (type) {
         case 'ノーマル': await lowerTarget('speed'); break;
-        case 'ほのお': weather = { type: 'sun', turns: 5 }; await showMessage('ひざしが つよくなった！'); break;
-        case 'みず': weather = { type: 'rain', turns: 5 }; await showMessage('あめが ふりはじめた！'); break;
+        case 'ほのお': weather = { type: 'sun', turns: getWeatherRockTurns(attacker, 'sun') }; await showMessage('ひざしが つよくなった！'); break;
+        case 'みず': weather = { type: 'rain', turns: getWeatherRockTurns(attacker, 'rain') }; await showMessage('あめが ふりはじめた！'); break;
         case 'でんき': field = { type: 'electric', turns: 5 }; await showMessage('あしもとに 電気が かけめぐる！'); break;
         case 'くさ': field = { type: 'grass', turns: 5 }; await showMessage('あしもとに くさが おいしげった！'); break;
-        case 'こおり': weather = { type: 'snow', turns: 5 }; await showMessage('ゆきが ふりはじめた！'); break;
+        case 'こおり': weather = { type: 'snow', turns: getWeatherRockTurns(attacker, 'snow') }; await showMessage('ゆきが ふりはじめた！'); break;
         case 'かくとう': await raiseTeam('attack'); break;
         case 'どく': await raiseTeam('spAttack'); break;
         case 'じめん': await raiseTeam('spDefense'); break;
         case 'ひこう': await raiseTeam('speed'); break;
         case 'エスパー': field = { type: 'psyco', turns: 5 }; await showMessage('あしもとが ふしぎなかんじに なった！'); break;
         case 'むし': await lowerTarget('spAttack'); break;
-        case 'いわ': weather = { type: 'sandstorm', turns: 5 }; await showMessage('すなあらしが ふきはじめた！'); break;
+        case 'いわ': weather = { type: 'sandstorm', turns: getWeatherRockTurns(attacker, 'sandstorm') }; await showMessage('すなあらしが ふきはじめた！'); break;
         case 'ゴースト': await lowerTarget('defense'); break;
         case 'ドラゴン': await lowerTarget('attack'); break;
         case 'あく': await lowerTarget('spDefense'); break;
@@ -9950,6 +9936,7 @@ function getAIEffectiveStat(pokemon, statName) {
     }
     if (statName === 'speed') {
         if (pokemon.status === 'paralyze') effective *= 0.5;
+        effective *= getWeatherSpeedMultiplier(pokemon);
         if (pokemon.item?.name === 'こだわりスカーフ') effective *= 1.5;
         if (isAncientBoostActive(pokemon) && getAncientBoostStat(pokemon) === 'speed') effective *= 1.5;
     }
@@ -13636,6 +13623,14 @@ if (move.category === 'status') {
         acc = 40;
     }
 
+    // 天候による命中補正：あめ→かみなり・ぼうふうが必中 / はれ→命中50 / ゆき→ふぶきが必中
+    const wt = weather?.type;
+    if (move.name === 'かみなり' || move.name === 'ぼうふう') {
+        if (wt === 'rain') acc = 101;
+        else if (wt === 'sun') acc = 50;
+    }
+    if (move.name === 'ふぶき' && wt === 'snow') acc = 101;
+
     return acc;
 }
 
@@ -16890,6 +16885,7 @@ function chooseBestOpponentSwitch() {
         let speed = pokemon.speed * getStatModifier(pokemon.statStages.speed);
         if (isAncientBoostActive(pokemon) && getAncientBoostStat(pokemon) === "speed") speed *= 1.5;
         if (pokemon.status === 'paralyze') speed *= 0.5;
+        speed *= getWeatherSpeedMultiplier(pokemon);
         if (pokemon.item && pokemon.item.name === 'こだわりスカーフ') {
             speed *= 1.5;
         }
@@ -17209,6 +17205,11 @@ if (
 if (weather.type === 'rain') {
     if (attackTypes.includes('みず')) movePower *= 1.5;
     if (attackTypes.includes('ほのお')) movePower *= 0.5;
+};
+// はれ：ほのお技1.5倍、みず技0.5倍
+if (weather.type === 'sun') {
+    if (attackTypes.includes('ほのお')) movePower *= 1.5;
+    if (attackTypes.includes('みず')) movePower *= 0.5;
 };
 const attackerGrounded = isPokemonGrounded(attacker);
 const defenderGrounded = isPokemonGrounded(defender);
@@ -17619,20 +17620,26 @@ isBattleInProgress = false;
 
     if (playerEntered && playerPokemon.ability === "すなおこし" || opponentEntered && opponentPokemon.ability === "すなおこし") {
         weather.type = 'sandstorm';
-        weather.turns = 5;
+        weather.turns = getWeatherRockTurns((opponentEntered && opponentPokemon.ability === "すなおこし") ? opponentPokemon : playerPokemon, 'sandstorm');
         await showMessage('すなあらしが ふきはじめた！');
     }
 
     if (playerEntered && playerPokemon.ability === "ゆきふらし" || opponentEntered && opponentPokemon.ability === "ゆきふらし") {
         weather.type = 'snow';
-        weather.turns = 5;
+        weather.turns = getWeatherRockTurns((opponentEntered && opponentPokemon.ability === "ゆきふらし") ? opponentPokemon : playerPokemon, 'snow');
         await showMessage('ゆきが ふりはじめた！');
     }
 
     if (playerEntered && playerPokemon.ability === "あめふらし" || opponentEntered && opponentPokemon.ability === "あめふらし") {
         weather.type = 'rain';
-        weather.turns = 5;
+        weather.turns = getWeatherRockTurns((opponentEntered && opponentPokemon.ability === "あめふらし") ? opponentPokemon : playerPokemon, 'rain');
         await showMessage('あめが ふりはじめた！');
+    }
+
+    if (playerEntered && playerPokemon.ability === "ひでり" || opponentEntered && opponentPokemon.ability === "ひでり") {
+        weather.type = 'sun';
+        weather.turns = getWeatherRockTurns((opponentEntered && opponentPokemon.ability === "ひでり") ? opponentPokemon : playerPokemon, 'sun');
+        await showMessage('ひざしが つよくなった！');
     }
 
     if (playerEntered && playerPokemon.ability === "サイコメイカー" || opponentEntered && opponentPokemon.ability === "サイコメイカー") {
