@@ -2287,6 +2287,73 @@ document.getElementById("reset-no-button");
             const pokemonCell = document.createElement('div');
             pokemonCell.style.cssText = 'min-width:0;';
             pokemonCell.append(searchInput, suggestBox, pokemonSelect);
+
+            // 持ち物の入力検索（名前の前方一致→部分一致→効果説明の順に候補表示）
+            const itemSearchInput = document.createElement('input');
+            itemSearchInput.type = 'text';
+            itemSearchInput.placeholder = '🔍 持ち物を検索（例：いのち）';
+            itemSearchInput.autocomplete = 'off';
+            itemSearchInput.setAttribute('enterkeyhint', 'done');
+            itemSearchInput.style.cssText = 'width:100%;min-width:0;margin-bottom:4px;padding:7px 5px;border:1px solid #94a3b8;border-radius:6px;background:#fffbe6;color:#111;font-size:16px;';
+            const itemSuggestBox = document.createElement('div');
+            itemSuggestBox.style.cssText = 'display:none;margin-bottom:4px;border:1px solid #94a3b8;border-radius:6px;background:white;max-height:180px;overflow-y:auto;';
+            const pickItem = name => {
+                itemSelect.value = name;
+                itemSearchInput.value = '';
+                itemSuggestBox.style.display = 'none';
+                itemSuggestBox.replaceChildren();
+                itemSelect.dispatchEvent(new Event('change'));
+            };
+            const currentItemMatches = () => {
+                const q = normSearch(itemSearchInput.value.trim());
+                if (!q) return [];
+                const takenNames = partyRegisterSelects.map(sel => sel.itemSelect.value).filter(v => v && v !== 'メガストーン');
+                const scored = [];
+                Object.keys(items).forEach(name => {
+                    const n = normSearch(name);
+                    const d = normSearch(items[name].description);
+                    let score = -1;
+                    if (n.startsWith(q)) score = 0;
+                    else if (n.includes(q)) score = 1;
+                    else if (d.includes(q)) score = 2;
+                    if (score >= 0) scored.push({ name, score, taken: name !== 'メガストーン' && name !== itemSelect.value && takenNames.includes(name) });
+                });
+                scored.sort((x, y) => x.score - y.score);
+                return scored;
+            };
+            const renderItemSuggestions = () => {
+                itemSuggestBox.replaceChildren();
+                if (!itemSearchInput.value.trim()) { itemSuggestBox.style.display = 'none'; return; }
+                itemSuggestBox.style.display = 'block';
+                const matches = currentItemMatches();
+                if (matches.length === 0) {
+                    const none = document.createElement('div');
+                    none.textContent = '見つかりません';
+                    none.style.cssText = 'padding:6px;font-size:.75rem;color:#64748b;';
+                    itemSuggestBox.appendChild(none);
+                    return;
+                }
+                matches.forEach(({ name, taken }) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.disabled = taken;
+                    btn.textContent = name + (taken ? ' [選択済み]' : '');
+                    btn.title = items[name].description;
+                    btn.style.cssText = 'display:block;width:100%;text-align:left;padding:7px 6px;font-size:.78rem;border:0;border-bottom:1px solid #e2e8f0;background:' + (taken ? '#e5e7eb' : 'white') + ';color:' + (taken ? '#94a3b8' : '#111') + ';cursor:' + (taken ? 'not-allowed' : 'pointer') + ';';
+                    btn.addEventListener('click', () => pickItem(name));
+                    itemSuggestBox.appendChild(btn);
+                });
+            };
+            itemSearchInput.addEventListener('input', renderItemSuggestions);
+            itemSearchInput.addEventListener('keydown', event => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                const first = currentItemMatches().find(m => !m.taken);
+                if (first) pickItem(first.name);
+            });
+            const itemCell = document.createElement('div');
+            itemCell.style.cssText = 'min-width:0;';
+            itemCell.append(itemSearchInput, itemSuggestBox, itemSelect);
             const updateSlotInfo = () => {
                 infoBox.replaceChildren();
                 const pk = pokemonBaseData[pokemonSelect.value];
@@ -2347,7 +2414,7 @@ document.getElementById("reset-no-button");
             itemSelect.value = saved[i]?.itemName || '';
             pokemonSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
             itemSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
-            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,itemSelect,infoBox);
+            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,itemCell,infoBox);
             partyRegisterSlots.appendChild(row);
             partyRegisterSelects.push({pokemonSelect,itemSelect});
             updateSlotImages();
