@@ -3610,7 +3610,15 @@ let isBattleInProgress = false;
         'かえんだま': 'flame-orb',
         'どくどくだま': 'toxic-orb',
         'メガストーン': 'common-stone',
-        'ブーストエナジー': 'booster-energy'
+        'ブーストエナジー': 'booster-energy',
+        'たつじんのおび': 'expert-belt',
+        'ひかりのねんど': 'light-clay',
+        'いのちのたま': 'life-orb',
+        'ふうせん': 'air-balloon',
+        'じゃくてんほけん': 'weakness-policy',
+        'ノーマルジュエル': 'normal-gem',
+        'レッドカード': 'red-card',
+        'だっしゅつパック': 'eject-pack'
     };
     function getTypeIconUrl(type) {
         const id = TYPE_API_IDS[type];
@@ -3679,6 +3687,14 @@ let isBattleInProgress = false;
         'Zクリスタル': { name: 'Zクリスタル', description: 'Z技が使える。'},
         'ブーストエナジー': { name: 'ブーストエナジー', description: 'こだいかっせい・クォークチャージを発動。'},
         'メガストーン': { name: 'メガストーン', description: 'メガシンカできる。'},
+        'たつじんのおび': { name: 'たつじんのおび', description: '効果ばつぐんの技の威力が1.2倍。'},
+        'ひかりのねんど': { name: 'ひかりのねんど', description: 'リフレクター・ひかりのかべ・オーロラベールが8ターン続く。'},
+        'いのちのたま': { name: 'いのちのたま', description: '技の威力が1.3倍。攻撃するとHPが1/10減る。'},
+        'ふうせん': { name: 'ふうせん', description: 'じめん技を受けない。攻撃を受けると割れる。'},
+        'じゃくてんほけん': { name: 'じゃくてんほけん', description: '弱点を突かれると、こうげき・とくこうが2段階上がる。(1回きり)'},
+        'ノーマルジュエル': { name: 'ノーマルジュエル', description: 'ノーマル技の威力が1.3倍。1回使うと消える。'},
+        'レッドカード': { name: 'レッドカード', description: '攻撃を受けると、相手を強制的に交代させる。(1回きり)'},
+        'だっしゅつパック': { name: 'だっしゅつパック', description: '能力を下げられると、控えのポケモンと入れかわる。(1回きり)'},
         'なにも持たせない': { name: 'なにも持たせない', description: 'とくに効果なし。'},
     };
     
@@ -7241,6 +7257,10 @@ function determineOpponentItem(pokemon) {
             'ゴツゴツメット',
             'せんせいのツメ',
             'たべのこし',
+            'レッドカード',
+            'だっしゅつパック',
+            'ひかりのねんど',
+            ...(pokemon.types?.includes('ノーマル') ? ['ノーマルジュエル'] : []),
         ];
 
         return items[
@@ -7258,7 +7278,10 @@ function determineOpponentItem(pokemon) {
             'せんせいのツメ',
             'たいきゅうチョッキ',
             'きあいのハチマキ',
-
+            'いのちのたま',
+            'たつじんのおび',
+            'じゃくてんほけん',
+            ...(pokemon.types?.includes('ノーマル') ? ['ノーマルジュエル'] : []),
         ];
 
         return items[
@@ -7276,6 +7299,10 @@ function determineOpponentItem(pokemon) {
             'せんせいのツメ',
             'たいきゅうチョッキ',
             'きあいのハチマキ',
+            'いのちのたま',
+            'たつじんのおび',
+            'じゃくてんほけん',
+            ...(pokemon.types?.includes('ノーマル') ? ['ノーマルジュエル'] : []),
         ];
 
         return items[
@@ -8122,7 +8149,7 @@ btn.onmouseout = () => {
         const stage = sprite.closest('.pokemon-sprite-stage');
         if (!stage) return;
         const id = String(pokemon.id || '').toLowerCase();
-        const floats = pokemon.ability === 'ふゆう' || visuallyFloatingPokemon.has(id);
+        const floats = pokemon.ability === 'ふゆう' || (pokemon.item?.name === 'ふうせん' && !pokemon.item.used) || visuallyFloatingPokemon.has(id);
         stage.classList.toggle('is-floating', floats);
     }
 
@@ -9646,7 +9673,7 @@ function getAITypeEffectiveness(move, attackerOrDefender, maybeDefender) {
         // ふゆう
         if (
             moveType === "じめん" &&
-            defender.ability === "ふゆう"
+            (defender.ability === "ふゆう" || (defender.item?.name === "ふうせん" && !defender.item.used))
         ) {
             continue;
         }
@@ -9988,6 +10015,8 @@ function getAIDamage(move, attacker, defender) {
     if (attacker.item?.name === "こだわりメガネ" && move.category === "special") damage *= 1.5;
     if (attacker.item?.name === "ちからのハチマキ" && move.category === "physical") damage *= 1.2;
     if (attacker.item?.name === "ものしりメガネ" && move.category === "special") damage *= 1.2;
+    if (attacker.item?.name === "いのちのたま" && move.category !== "status") damage *= 1.3;
+    if (attacker.item?.name === "ノーマルジュエル" && !attacker.item.used && move.category !== "status" && moveTypes.includes("ノーマル")) damage *= 1.3;
 
     // STAB
     const attackerTypes =
@@ -11924,7 +11953,147 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         }
     }
 
+    // ---- 持ち物(攻撃後の効果)：いのちのたま・ノーマルジュエル・ふうせん・じゃくてんほけん・レッドカード・だっしゅつパック ----
+    let itemHookDepth = 0;
     async function handleAttack(attacker, defender, move, isFirstAttacker) {
+        if (itemHookDepth > 0) return await handleAttackCore(attacker, defender, move, isFirstAttacker);
+        itemHookDepth++;
+        const hpBefore = defender ? defender.currentHp : 0;
+        const stagesBefore = defender && defender.statStages ? { ...defender.statStages } : null;
+        let result;
+        try {
+            result = await handleAttackCore(attacker, defender, move, isFirstAttacker);
+        } finally {
+            itemHookDepth--;
+        }
+        if (result) return result;
+        return await applyAfterAttackItems(attacker, defender, move, hpBefore, stagesBefore);
+    }
+
+    function getItemMoveTypes(move) {
+        if (move.dynamicAppliedType) return [move.dynamicAppliedType];
+        return Array.isArray(move.type) ? [...move.type] : [move.type];
+    }
+
+    function isMoveSuperEffectiveOn(move, defender) {
+        const defTypes = defender.teraActive
+            ? [defender.teraType]
+            : (Array.isArray(defender.types) ? defender.types : [defender.types].filter(Boolean));
+        const mult = getItemMoveTypes(move).reduce((m, atkType) =>
+            m * defTypes.reduce((d, defType) => d * (typeChart[atkType]?.[defType] ?? 1), 1), 1);
+        return mult > 1;
+    }
+
+    function refreshStatDisplays() {
+        updateStatDisplay(playerPokemon, document.getElementById('player-stat-display'));
+        updateStatDisplay(opponentPokemon, document.getElementById('opponent-stat-display'));
+    }
+
+    async function applyAfterAttackItems(attacker, defender, move, hpBefore, stagesBefore) {
+        if (!attacker || !defender || !move || attacker === defender) return false;
+        const isActive = p => p === playerPokemon || p === opponentPokemon;
+        const isDamaging = move.category !== 'status';
+        const dealt = Math.max(0, hpBefore - defender.currentHp);
+
+        // ノーマルジュエル：威力アップに使って消費
+        if (isDamaging && dealt > 0 && attacker.item?.name === 'ノーマルジュエル' && !attacker.item.used &&
+            attacker.ability !== 'スカイスキン' && getItemMoveTypes(move).includes('ノーマル')) {
+            attacker.item.used = true;
+            await showMessage(`${attacker.name} の ノーマルジュエルが ノーマルタイプの 威力を 高めた！`);
+        }
+
+        // いのちのたま：反動
+        if (isDamaging && dealt > 0 && attacker.item?.name === 'いのちのたま' && attacker.currentHp > 0 &&
+            attacker.ability !== 'マジックガード' && !(attacker.ability === 'ちからずく' && move.secondary) && isActive(attacker)) {
+            const recoil = Math.max(1, Math.floor(attacker.maxHp / 10));
+            attacker.currentHp = Math.max(0, attacker.currentHp - recoil);
+            await showMessage(`${attacker.name} は いのちが けずられた！`);
+            updateHpBars();
+            if (attacker.currentHp > 0 && await checkAndUseItem(attacker)) updateHpBars();
+            if (attacker.currentHp <= 0) {
+                if (await checkFainted(attacker, attacker === playerPokemon)) return true;
+                return false;
+            }
+        }
+
+        if (!isDamaging || dealt <= 0) {
+            // 変化技で能力を下げられた場合のだっしゅつパックだけ判定する
+            return await checkEjectPack(attacker, defender, stagesBefore);
+        }
+
+        // ふうせん：攻撃を受けて割れる
+        if (defender.item?.name === 'ふうせん' && !defender.item.used && defender.currentHp > 0) {
+            defender.item.used = true;
+            await showMessage(`${defender.name} の ふうせんが われた！`);
+            const spr = defender === playerPokemon ? player.sprite : opponent.sprite;
+            if (spr) updatePokemonFloatVisual(defender, spr);
+        }
+
+        // じゃくてんほけん：弱点を突かれて耐えたら こうげき・とくこう +2
+        if (defender.item?.name === 'じゃくてんほけん' && !defender.item.used && defender.currentHp > 0 &&
+            defender.ability !== 'ふしぎなまもり' && isMoveSuperEffectiveOn(move, defender)) {
+            defender.item.used = true;
+            await showMessage(`${defender.name} の じゃくてんほけん！`);
+            defender.statStages.attack = Math.min(6, (defender.statStages.attack || 0) + 2);
+            defender.statStages.spAttack = Math.min(6, (defender.statStages.spAttack || 0) + 2);
+            refreshStatDisplays();
+            await showMessage(`${defender.name} の こうげきと とくこうが ぐーんと あがった！`);
+        }
+
+        // レッドカード：攻撃してきた相手を強制交代
+        if (defender.item?.name === 'レッドカード' && !defender.item.used && defender.currentHp > 0 &&
+            attacker.currentHp > 0 && isActive(attacker)) {
+            const atkIsPlayer = attacker === playerPokemon;
+            const team = atkIsPlayer ? playerTeam : opponentTeam;
+            const activeIdx = atkIsPlayer ? playerActiveIndex : opponentActiveIndex;
+            const candidates = team.map((p, idx) => ({ p, idx })).filter(({ p, idx }) => idx !== activeIdx && p.currentHp > 0);
+            if (candidates.length > 0) {
+                defender.item.used = true;
+                await showMessage(`${defender.name} は レッドカードを ${attacker.name} に つきつけた！`);
+                if (attacker.dynamaxActive) {
+                    await showMessage('しかし ダイマックスしていて ひきずりだせなかった！');
+                } else {
+                    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+                    await showMessage(`${attacker.name} は ひきずりだされた！`);
+                    if (atkIsPlayer) await executeUTurnSwitch(pick.idx);
+                    else await executeOpponentAISwitch(pick.idx);
+                }
+            }
+        }
+
+        // だっしゅつパック：能力を下げられたら交代
+        return await checkEjectPack(attacker, defender, stagesBefore);
+    }
+
+    async function checkEjectPack(attacker, defender, stagesBefore) {
+        if (!defender || !stagesBefore) return false;
+        if (defender.item?.name !== 'だっしゅつパック' || defender.item.used || defender.currentHp <= 0) return false;
+        if (defender !== playerPokemon && defender !== opponentPokemon) return false;
+        let lowered = false;
+        for (const k in stagesBefore) {
+            if ((defender.statStages[k] || 0) < (stagesBefore[k] || 0)) { lowered = true; break; }
+        }
+        if (!lowered) return false;
+        if (defender === playerPokemon) {
+            if (!playerTeam.some((p, idx) => idx !== playerActiveIndex && p.currentHp > 0)) return false;
+            defender.item.used = true;
+            await showMessage(`${defender.name} は だっしゅつパックで ひっこんだ！`);
+            uTurnSwitched = true;
+            await showUTurnSwitchSelection();
+        } else {
+            if (!opponentTeam.some((p, idx) => idx !== opponentActiveIndex && p.currentHp > 0)) return false;
+            defender.item.used = true;
+            await showMessage(`あいての ${defender.name} は だっしゅつパックで ひっこんだ！`);
+            const nextIndex = await onlinePickOpponentPivotIndex();
+            if (nextIndex !== -1) {
+                uTurnSwitched = true;
+                await executeOpponentAISwitch(nextIndex);
+            }
+        }
+        return false;
+    }
+
+    async function handleAttackCore(attacker, defender, move, isFirstAttacker) {
         if (move?.isZMove && !move._zVisualPlayed) {
             move._zVisualPlayed = true;
             await playBattleTransformationEffect('zmove', attacker);
@@ -16563,6 +16732,7 @@ async function applyGeigekiScopeOnEnter(pokemon) {
     function isPokemonGrounded(pokemon) {
         if (!pokemon) return false;
         if (pokemon.grounded === false || pokemon.isGrounded === false) return false;
+        if (pokemon.item?.name === 'ふうせん' && !pokemon.item.used) return false;
         const types = Array.isArray(pokemon.types) ? pokemon.types : [pokemon.types].filter(Boolean);
         return !types.includes('ひこう') && pokemon.ability !== 'ふゆう';
     }
@@ -16655,6 +16825,7 @@ const defStageFix = (stage) =>
 }
 
         if (defender.ability === 'ふゆう' && attackTypes.includes('じめん')) return { damage: 0, effectivenessMessage: `${defender.name} の ふゆう` };
+        if (defender.item?.name === 'ふうせん' && !defender.item.used && attackTypes.includes('じめん')) return { damage: 0, effectivenessMessage: `${defender.name} は ふうせんで ういている！` };
         if (defender.ability === 'れいたい' && attackTypes.includes('かくとう')) return { damage: 0, effectivenessMessage: `${defender.name} の れいたい` };
         if (defender.ability === 'ちくでん' && attackTypes.includes('でんき')) return { damage: 0, healing: Math.floor(defender.maxHp / 4) };
         if (defender.ability === 'コンデンサー' && attackTypes.includes('でんき')) return { damage: 0, effectivenessMessage: `${defender.name} の コンデンサー` };
@@ -16795,6 +16966,7 @@ if (defender.ability === "わざわいのうつわ") {
         if (attacker.item && attacker.item.name === 'こだわりメガネ' && move.category === 'special') movePower *= 1.5;
         if (attacker.item && attacker.item.name === 'ちからのハチマキ' && move.category === 'physical') movePower *= 1.2;
         if (attacker.item && attacker.item.name === 'ものしりメガネ' && move.category === 'special') movePower *= 1.2;
+        if (attacker.item && attacker.item.name === 'ノーマルジュエル' && !attacker.item.used && move.category !== 'status' && attackTypes.includes('ノーマル')) movePower *= 1.3;
         if (attacker.item && attacker.item.name === 'なにも持たせない' && move.power <= 2000) movePower *= 1;
         if (attacker.ability === 'ちからずく' && move.category && move.power <= 2000) movePower *= 1.3;
         if (attacker.ability === 'そうだいしょう' && move.category && move.power <= 2000) movePower *= 1.3;
@@ -16923,6 +17095,8 @@ if (
             damage = Math.floor(damage * 1.25);
         }
         damage = Math.floor(damage * (Math.random() * (1.0 - 0.85) + 0.85));
+        if (attacker.item?.name === 'たつじんのおび' && actualTypeMultiplier > 1) damage = Math.floor(damage * 1.2);
+        if (attacker.item?.name === 'いのちのたま' && move.category !== 'status') damage = Math.floor(damage * 1.3);
 
         if (defender.auroraVeil > 0) {
     damage = Math.floor(damage * 0.5);
@@ -17190,7 +17364,25 @@ isBattleInProgress = false;
 
     showOpeningScreen();
 }
+    // いかく等で能力を下げられたときのだっしゅつパック判定（登場処理が終わってから交代する）
     async function handleAbilityEffectsOnEntry(side = "both") {
+        const pBefore = playerPokemon, oBefore = opponentPokemon;
+        const pStages = pBefore?.statStages ? { ...pBefore.statStages } : null;
+        const oStages = oBefore?.statStages ? { ...oBefore.statStages } : null;
+        const result = await handleAbilityEffectsOnEntryCore(side);
+        const playerEntered = side === "player" || side === "both";
+        const opponentEntered = side === "opponent" || side === "both";
+        // 相手側が登場した場合は自分側、自分側が登場した場合は相手側が、いかく等の対象になる
+        if ((playerEntered) && oBefore === opponentPokemon) {
+            await checkEjectPack(playerPokemon, opponentPokemon, oStages);
+        }
+        if ((opponentEntered) && pBefore === playerPokemon) {
+            await checkEjectPack(opponentPokemon, playerPokemon, pStages);
+        }
+        return result;
+    }
+
+    async function handleAbilityEffectsOnEntryCore(side = "both") {
     // 「場に出たとき」の特性は、実際に今回出てきた側だけ発動する。
     // これにより、相手が交代したときに自分の「いかく」などがもう一度発動するのを防ぐ。
     const playerEntered = side === "player" || side === "both";
