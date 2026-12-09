@@ -4003,13 +4003,6 @@ let isBattleInProgress = false;
         RagingBolt: { name: "タケルライコ", id: "ragingbolt", types: ["でんき", "ドラゴン"], baseHp: 125, baseAttack: 73, baseDefense: 91, baseSpAttack: 137, baseSpDefense: 89, baseSpeed: 75, ability: "こだいかっせい",evs: { hp: 228, atk: 0, def: 36, spa: 236, spd: 4, spe: 0},ai:"aggressive",nature: "ひかえめ", moves: [{ name: "りゅうせいぐん", power: 130, pp: 5, type: "ドラゴン", category: "special", accuracy: 90, self: { stats: [{effect: 'stat', stat: 'spAttack', stage: -2}]} },{ name: "ボルトチェンジ", power: 70, pp: 15, type: "でんき", category: "special", accuracy: 100 }, { name: "じんらい", power: 70, pp: 5, type: "でんき", category: "special", accuracy: 100, priority: 1 }, { name: "めざめるパワー氷", power: 60, pp: 10, type: "こおり", category: "special", accuracy: 100 }] },
         Staraptor: { name: "ムクホーク", id: "staraptor", types: ["ノーマル","ひこう"], baseHp: 85, baseAttack: 120, baseDefense: 70, baseSpAttack: 50, baseSpDefense: 60, baseSpeed: 100, ability: "いかく", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai: "aggressive", nature: "ようき", moves: [{ name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} }, { name: "ブレイブバード", power: 120, pp: 15, type: "ひこう", category: "physical", accuracy: 100, isContact: true }, { name: "ブレイズキック", power: 85, pp: 10, type: "ほのお", category: "physical", accuracy: 90, isContact: true, critPriority: 1, secondary: { chance: 10, effect: 'status', status: 'burn' } }, { name: "はねやすめ", type: "ひこう", pp: 8, category: "status", accuracy: 101 }] },
         Kecleon: { name: "カクレオン", id: "kecleon", types: ["ノーマル"], baseHp: 60, baseAttack: 90, baseDefense: 70, baseSpAttack: 60, baseSpDefense: 120, baseSpeed: 40, ability: "へんげんじざい", evs: { hp: 252, atk: 252, def: 0, spa: 0, spd: 0, spe: 4 }, ai: "aggressive", nature: "いじっぱり", moves: [{ name: "であいがしら", power: 100, pp: 12, type: "むし", category: "physical", accuracy: 100, priority: 2, isContact: true }, { name: "ほのおのパンチ", type: "ほのお", category: "physical", power: 75, pp: 15, accuracy: 100, isContact: true, secondary: { chance: 10, effect: 'status', status: 'burn' } }, { name: "パワーウィップ", power: 120, pp: 10, type: "くさ", category: "physical", accuracy: 85, isContact: true }, { name: "ドレインパンチ", power: 75, pp: 10, type: "かくとう", category: "physical", accuracy: 100, isContact: true }] },
-
-        Raichu: { name: "ライチュウ", id: "raichu", types: ["でんき"], baseHp: 60, baseAttack: 90, baseDefense: 55, baseSpAttack: 90, baseSpDefense: 80, baseSpeed: 110, ability: "せいでんき", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "10まんボルト", power: 90, pp: 15, type: "でんき", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "ボルトチェンジ", power: 70, pp: 20, type: "でんき", category: "special", accuracy: 100 }, { name: "きあいだま", power: 120, pp: 5, type: "かくとう", category: "special", accuracy: 70 }, { name: "わるだくみ", type: "あく", pp: 20, category: "status", accuracy: 101 }] },
-        IndeedeeMale: { name: "イエッサン♂", id: "indeedee-male", types: ["エスパー","ノーマル"], baseHp: 60, baseAttack: 65, baseDefense: 55, baseSpAttack: 105, baseSpDefense: 95, baseSpeed: 95, ability: "サイコメイカー", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "サイコキネシス", power: 90, pp: 10, type: "エスパー", category: "special", accuracy: 100 }, { name: "ハイパーボイス", power: 90, pp: 10, type: "ノーマル", category: "special", accuracy: 100, isSound: true }, { name: "マジカルシャイン", power: 80, pp: 10, type: "フェアリー", category: "special", accuracy: 100 }, { name: "トリックルーム", type: "エスパー", pp: 5, category: "status", accuracy: 101 }] },
-        Regieleki: { name: "レジエレキ", id: "regieleki", types: ["でんき"], baseHp: 80, baseAttack: 100, baseDefense: 50, baseSpAttack: 100, baseSpDefense: 50, baseSpeed: 200, ability: "トランジスタ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "10まんボルト", power: 90, pp: 15, type: "でんき", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "ボルトチェンジ", power: 70, pp: 20, type: "でんき", category: "special", accuracy: 100 }, { name: "でんじは", type: "でんき", pp: 20, category: "status", accuracy: 90 }, { name: "こうそくいどう", type: "エスパー", pp: 30, category: "status", accuracy: 101 }] },
-        IronBundle: { name: "テツノツツミ", id: "iron-bundle", types: ["こおり","みず"], baseHp: 56, baseAttack: 80, baseDefense: 114, baseSpAttack: 124, baseSpDefense: 60, baseSpeed: 136, ability: "クォークチャージ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "フリーズドライ", power: 70, pp: 20, type: "こおり", category: "special", accuracy: 100 }, { name: "ハイドロポンプ", power: 110, pp: 5, type: "みず", category: "special", accuracy: 80 }, { name: "れいとうビーム", power: 90, pp: 10, type: "こおり", category: "special", accuracy: 100 }, { name: "クイックターン", power: 70, pp: 15, type: "みず", category: "physical", accuracy: 100, isContact: true }] },
-        IronMoth: { name: "テツノドクガ", id: "iron-moth", types: ["ほのお","どく"], baseHp: 80, baseAttack: 70, baseDefense: 60, baseSpAttack: 140, baseSpDefense: 110, baseSpeed: 110, ability: "クォークチャージ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ほのおのまい", power: 80, pp: 10, type: "ほのお", category: "special", accuracy: 100, secondary: { chance: 50, effect: 'stat', stat: 'spAttack', stage: 1, self: true } }, { name: "ヘドロウェーブ", power: 95, pp: 10, type: "どく", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'poison' } }, { name: "エナジーボール", power: 90, pp: 10, type: "くさ", category: "special", accuracy: 100 }, { name: "ちょうのまい", type: "むし", pp: 20, category: "status", accuracy: 101 }] },
-        IronCrown: { name: "テツノカシラ", id: "iron-crown", types: ["はがね","エスパー"], baseHp: 90, baseAttack: 72, baseDefense: 100, baseSpAttack: 122, baseSpDefense: 108, baseSpeed: 98, ability: "クォークチャージ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "タキオンカッター", power: 50, pp: 10, type: "はがね", category: "special", accuracy: 101, critPriority: 1 }, { name: "サイコキネシス", power: 90, pp: 10, type: "エスパー", category: "special", accuracy: 100 }, { name: "はどうだん", power: 80, pp: 20, type: "かくとう", category: "special", accuracy: 101 }, { name: "めいそう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }] },
         Gholdengo: { name: "サーフゴー", id: "gholdengo", types: ["はがね","ゴースト"], baseHp: 87, baseAttack: 60, baseDefense: 95, baseSpAttack: 133, baseSpDefense: 91, baseSpeed: 84, ability: "おうごんのからだ", evs: { hp: 0, atk: 0, def: 0, spa: 252, spd: 4, spe: 252 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "ゴールドラッシュ", power: 120, pp: 5, type: "はがね", category: "special", accuracy: 100, self: { stats: [{effect: 'stat', stat: 'spAttack', stage: -1}]} }, { name: "シャドーボール", power: 80, pp: 15, type: "ゴースト", category: "special", accuracy: 100, secondary: { chance: 20, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "10まんボルト", power: 90, pp: 15, type: "でんき", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "でんじは", type: "でんき", pp: 20, category: "status", accuracy: 90 }] },
         Meganium: { name: "メガニウム", id: "meganium", types: ["くさ"], baseHp: 80, baseAttack: 82, baseDefense: 100, baseSpAttack: 83, baseSpDefense: 100, baseSpeed: 80, ability: "しんりょく", evs: { hp: 252, atk: 0, def: 0, spa: 252, spd: 4, spe: 0 }, ai: "defensive", nature: "ひかえめ", moves: [{ name: "ウェザーボール", power: 50, pp: 10, type: "ノーマル", category: "special", accuracy: 100 }, { name: "ソーラービーム", power: 120, pp: 10, type: "くさ", category: "special", accuracy: 100 }, { name: "マジカルシャイン", power: 80, pp: 10, type: "フェアリー", category: "special", accuracy: 100 }, { name: "こうごうせい", type: "くさ", pp: 8, category: "status", accuracy: 101 }] },
         FloetteEternal: { name: "フラエッテ(永遠)", id: "floette-eternal", types: ["フェアリー"], baseHp: 74, baseAttack: 65, baseDefense: 67, baseSpAttack: 125, baseSpDefense: 128, baseSpeed: 92, ability: "フラワーベール", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ムーンフォース", power: 95, pp: 15, type: "フェアリー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spAttack', stage: -1 } }, { name: "ドレインキッス", power: 50, pp: 10, type: "フェアリー", category: "special", accuracy: 100 }, { name: "めいそう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }, { name: "こうごうせい", type: "くさ", pp: 8, category: "status", accuracy: 101 }] },
@@ -4021,6 +4014,12 @@ let isBattleInProgress = false;
         Torkoal: { name: "コータス", id: "torkoal", types: ["ほのお"], baseHp: 70, baseAttack: 85, baseDefense: 140, baseSpAttack: 85, baseSpDefense: 70, baseSpeed: 20, ability: "ひでり", evs: { hp: 252, atk: 0, def: 4, spa: 252, spd: 0, spe: 0 }, ai: "defensive", nature: "ひかえめ", moves: [{ name: "オーバーヒート", power: 120, pp: 5, type: "ほのお", category: "special", accuracy: 80, self: { stats: [{stat: 'spAttack', stage: -2}]} }, { name: "じわれ", power: 0, pp: 8, type: "じめん", category: "physical", accuracy: 30 }, { name: "ステルスロック", type: "いわ", category: "status", pp: 10, accuracy: 101 }, { name: "あくび", type: "ノーマル", category: "status", pp: 10, accuracy: 101 }] },
         Abomasnow: { name: "ユキノオー", id: "abomasnow", types: ["くさ","こおり"], baseHp: 90, baseAttack: 92, baseDefense: 75, baseSpAttack: 92, baseSpDefense: 85, baseSpeed: 60, ability: "ゆきふらし", evs: { hp: 252, atk: 0, def: 0, spa: 252, spd: 4, spe: 0 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "ふぶき", power: 110, pp: 8, type: "こおり", category: "special", accuracy: 70, secondary: { chance: 10, effect: 'status', status: 'freeze' } }, { name: "エナジーボール", power: 90, pp: 10, type: "くさ", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "オーロラベール", pp: 20, type: "こおり", category: "status", accuracy: 101 }, { name: "やどりぎのたね", type: "くさ", pp: 20, category: "status", accuracy: 100 }] },
         Lilligant: { name: "ドレディア", id: "lilligant", types: ["くさ"], baseHp: 70, baseAttack: 60, baseDefense: 75, baseSpAttack: 110, baseSpDefense: 75, baseSpeed: 90, ability: "ようりょくそ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ギガドレイン", power: 75, pp: 10, type: "くさ", category: "special", accuracy: 100 }, { name: "めざめるパワー炎", power: 60, pp: 10, type: "ほのお", category: "special", accuracy: 100 }, { name: "ねむりごな", pp: 15, type: "くさ", category: "status", accuracy: 75, apiTarget: 'selected-pokemon', apiAilment: 'sleep', apiEffectChance: 100 }, { name: "ちょうのまい", type: "むし", pp: 20, category: "status", accuracy: 101 }] },
+        Raichu: { name: "ライチュウ", id: "raichu", types: ["でんき"], baseHp: 60, baseAttack: 90, baseDefense: 55, baseSpAttack: 90, baseSpDefense: 80, baseSpeed: 110, ability: "せいでんき", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai: "aggressive", nature: "ようき", moves: [{ name: "ボルテッカー", power: 120, pp: 15, type: "でんき", category: "physical", accuracy: 100, isContact: true, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "ワイルドボルト", power: 90, pp: 15, type: "でんき", category: "physical", accuracy: 100, isContact: true }, { name: "ねこだまし", power: 40, pp: 10, type: "ノーマル", category: "physical", accuracy: 100, priority: 3, isContact: true, secondary: { chance: 100, effect: 'flinch' } }, { name: "ほのおのパンチ", type: "ほのお", category: "physical", power: 75, pp: 15, accuracy: 100, isContact: true, secondary: { chance: 20, effect: 'status', status: 'burn' } }] },
+        IronBundle: { name: "テツノツツミ", id: "ironbundle", types: ["こおり", "みず"], baseHp: 56, baseAttack: 80, baseDefense: 114, baseSpAttack: 124, baseSpDefense: 60, baseSpeed: 136, ability: "クォークチャージ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ハイドロポンプ", power: 120, pp: 5, type: "みず", category: "special", accuracy: 80 }, { name: "フリーズドライ", power: 70, pp: 20, type: "こおり", category: "special", accuracy: 100, secondary: { chance: 20, effect: 'status', status: 'freeze' }}, { name: "ボルトチェンジ", power: 70, pp: 15, type: "でんき", category: "special", accuracy: 100 }, { name: "ふぶき", power: 110, pp: 8, type: "こおり", category: "special", accuracy: 70, secondary: { chance: 10, effect: 'status', status: 'freeze' } }] },
+        IronMoth: { name: "テツノドクガ", id: "ironmoth", types: ["ほのお", "どく"], baseHp: 80, baseAttack: 70, baseDefense: 60, baseSpAttack: 140, baseSpDefense: 110, baseSpeed: 110, ability: "クォークチャージ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ヘドロウェーブ", power: 95, pp: 10, type: "どく", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'poison' } }, { name: "オーバーヒート", power: 120, pp: 5, type: "ほのお", category: "special", accuracy: 80, self: { stats: [{stat: 'spAttack', stage: -2}]} }, { name: "エナジーボール", power: 90, pp: 10, type: "くさ", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "めざめるパワー氷", power: 60, pp: 10, type: "こおり", category: "special", accuracy: 100 }] },
+        IronCrown: { name: "テツノカシラ", id: "ironcrown", types: ["はがね", "エスパー"], baseHp: 90, baseAttack: 72, baseDefense: 100, baseSpAttack: 122, baseSpDefense: 108, baseSpeed: 98, ability: "クォークチャージ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "ラスターカノン", power: 80, pp: 10, type: "はがね", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "サイコキネシス", power: 90, pp: 10, type: "エスパー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ボルトチェンジ", power: 70, pp: 15, type: "でんき", category: "special", accuracy: 100 }, { name: "めいそう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }] },
+        Indeedee: { name: "イエッサン♂", id: "indeedee", types: ["エスパー", "ノーマル"], baseHp: 60, baseAttack: 65, baseDefense: 55, baseSpAttack: 105, baseSpDefense: 95, baseSpeed: 95, ability: "サイコメイカー", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "サイコキネシス", power: 90, pp: 10, type: "エスパー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ハイパーボイス", power: 90, pp: 10, type: "ノーマル", category: "special", accuracy: 100 }, { name: "シャドーボール", power: 80, pp: 15, type: "ゴースト", category: "special", accuracy: 100, secondary: { chance: 20, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "めいそう", type: "エスパー", pp: 20, category: "status", accuracy: 101 }] },
+        Regieleki: { name: "レジエレキ", id: "regieleki", types: ["でんき"], baseHp: 80, baseAttack: 100, baseDefense: 50, baseSpAttack: 100, baseSpDefense: 50, baseSpeed: 200, ability: "トランジスタ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ボルトチェンジ", power: 70, pp: 15, type: "でんき", category: "special", accuracy: 100 }, { name: "10まんボルト", power: 90, pp: 15, type: "でんき", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "めざめるパワー氷", power: 60, pp: 10, type: "こおり", category: "special", accuracy: 100 }, { name: "でんじは", type: "でんき", pp: 20, category: "status", accuracy: 90 }] },
     }; {
       // 全国図鑑番号順に並べ替える（同じ種族のフォームは元の順序を維持）
       const pokemonDexOrder = {
@@ -4098,12 +4097,6 @@ let isBattleInProgress = false;
         "RagingBolt": 1021,
         "Staraptor": 398,
         "Kecleon": 352,
-        "Raichu": 26,
-        "IndeedeeMale": 876,
-        "Regieleki": 894,
-        "IronBundle": 991,
-        "IronMoth": 994,
-        "IronCrown": 1023,
         "Gholdengo": 1000,
         "Meganium": 154,
         "FloetteEternal": 670,
@@ -4113,7 +4106,13 @@ let isBattleInProgress = false;
         "Pelipper": 279,
         "Torkoal": 324,
         "Abomasnow": 460,
-        "Lilligant": 549
+        "Lilligant": 549,
+        "Raichu": 26,
+        "IronBundle": 991,
+        "IronMoth": 994,
+        "IronCrown": 1023,
+        "Indeedee": 876,
+        "Regieleki": 894
 };
       const sortedPokemonEntries = Object.entries(pokemonBaseData).sort(([keyA], [keyB]) =>
         pokemonDexOrder[keyA] - pokemonDexOrder[keyB]
@@ -5333,7 +5332,16 @@ const MEGA_DATA = {
             spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/swampert-mega.gif"
         }
     },
-    "フラエッテ(永遠)": { stone: "メガストーン", form: { name: "メガフラエッテ", types: ["フェアリー"], ability: "フェアリーオーラ", baseHp: 74, baseAttack: 85, baseDefense: 87, baseSpAttack: 155, baseSpDefense: 148, baseSpeed: 102, spriteFront: "https://play.pokemonshowdown.com/sprites/ani/floette-mega.gif", spriteBack: "https://play.pokemonshowdown.com/sprites/gen5-back/floette-mega.png" } },     "ライチュウ": { stone: "メガストーン", form: { name: "メガライチュウX", types: ["でんき"], ability: "エレキメイカー", baseHp: 60, baseAttack: 135, baseDefense: 95, baseSpAttack: 90, baseSpDefense: 95, baseSpeed: 110, spriteFront: "https://play.pokemonshowdown.com/sprites/ani/raichu-mega-x.gif", spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/raichu-mega-x.gif" } },
+    "フラエッテ(永遠)": { stone: "メガストーン", form: { name: "メガフラエッテ", types: ["フェアリー"], ability: "フェアリーオーラ", baseHp: 74, baseAttack: 85, baseDefense: 87, baseSpAttack: 155, baseSpDefense: 148, baseSpeed: 102, spriteFront: "https://play.pokemonshowdown.com/sprites/ani/floette-mega.gif", spriteBack: "https://play.pokemonshowdown.com/sprites/gen5-back/floette-mega.png" } },
+    "ライチュウ": {
+        stone: "メガストーン",
+        form: {
+            name: "メガライチュウX", types: ["でんき"], ability: "エレキメイカー",
+            baseHp: 60, baseAttack: 135, baseDefense: 95, baseSpAttack: 90, baseSpDefense: 95, baseSpeed: 110,
+            spriteFront: "https://www.serebii.net/legendsz-a/pokemon/026-mx.png",
+            spriteBack: "https://www.serebii.net/legendsz-a/pokemon/026-mx.png"
+        }
+    },
 };
 
 // ===== メガシンカが2種類あるポケモンの「型」 =====
@@ -5449,16 +5457,33 @@ const MEGA_VARIANTS = {
                 ]
             }
         }
-    ],
-    "ライチュウ": [
-        { key: "X", label: "メガライチュウX", styleLabel: "物理型",
-          form: { name: "メガライチュウX", types: ["でんき"], ability: "エレキメイカー", baseHp: 60, baseAttack: 135, baseDefense: 95, baseSpAttack: 90, baseSpDefense: 95, baseSpeed: 110, spriteFront: "https://play.pokemonshowdown.com/sprites/ani/raichu-mega-x.gif", spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/raichu-mega-x.gif" },
-          set: { nature: "いじっぱり", ai: "aggressive", attackIv: 31, evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, moves: [{ name: "ボルテッカー", power: 120, pp: 15, type: "でんき", category: "physical", accuracy: 100, isContact: true }, { name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true }, { name: "アイアンテール", power: 100, pp: 15, type: "はがね", category: "physical", accuracy: 75, isContact: true }, { name: "でんこうせっか", power: 40, pp: 30, type: "ノーマル", category: "physical", accuracy: 100, priority: 1, isContact: true }] } },
-        { key: "Y", label: "メガライチュウY", styleLabel: "特殊型",
-          form: { name: "メガライチュウY", types: ["でんき"], ability: "ノーガード", baseHp: 60, baseAttack: 100, baseDefense: 55, baseSpAttack: 160, baseSpDefense: 80, baseSpeed: 130, spriteFront: "https://play.pokemonshowdown.com/sprites/ani/raichu-mega-y.gif", spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/raichu-mega-y.gif" },
-          set: { nature: "おくびょう", ai: "aggressive", attackIv: 0, evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, moves: [{ name: "10まんボルト", power: 90, pp: 15, type: "でんき", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "きあいだま", power: 120, pp: 5, type: "かくとう", category: "special", accuracy: 70 }, { name: "サイコキネシス", power: 90, pp: 10, type: "エスパー", category: "special", accuracy: 100 }, { name: "わるだくみ", type: "あく", pp: 20, category: "status", accuracy: 101 }] } }
-    ],
+    ]
 };
+MEGA_VARIANTS["ライチュウ"] = [
+    {
+        key: "X", label: "メガライチュウX", styleLabel: "物理型",
+        form: MEGA_DATA["ライチュウ"].form,
+        set: {
+            nature: "ようき", ai: "aggressive", attackIv: 31,
+            evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },
+            moves: [{ name: "ボルテッカー", power: 120, pp: 15, type: "でんき", category: "physical", accuracy: 100, isContact: true, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "ワイルドボルト", power: 90, pp: 15, type: "でんき", category: "physical", accuracy: 100, isContact: true }, { name: "ねこだまし", power: 40, pp: 10, type: "ノーマル", category: "physical", accuracy: 100, priority: 3, isContact: true, secondary: { chance: 100, effect: 'flinch' } }, { name: "ほのおのパンチ", type: "ほのお", category: "physical", power: 75, pp: 15, accuracy: 100, isContact: true, secondary: { chance: 20, effect: 'status', status: 'burn' } }]
+        }
+    },
+    {
+        key: "Y", label: "メガライチュウY", styleLabel: "特殊型",
+        form: {
+                name: "メガライチュウY", types: ["でんき"], ability: "ノーガード",
+                baseHp: 60, baseAttack: 100, baseDefense: 55, baseSpAttack: 160, baseSpDefense: 80, baseSpeed: 130,
+                spriteFront: "https://www.serebii.net/legendsz-a/pokemon/026-my.png",
+                spriteBack: "https://www.serebii.net/legendsz-a/pokemon/026-my.png"
+            },
+        set: {
+            nature: "おくびょう", ai: "aggressive", attackIv: 0,
+            evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 },
+            moves: [{ name: "でんじほう", power: 120, pp: 5, type: "でんき", category: "special", accuracy: 50, secondary: { chance: 100, effect: 'status', status: 'paralyze' } }, { name: "きあいだま", power: 120, pp: 5, type: "かくとう", category: "special", accuracy: 70, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ボルトチェンジ", power: 70, pp: 15, type: "でんき", category: "special", accuracy: 100 }, { name: "めざめるパワー氷", power: 60, pp: 10, type: "こおり", category: "special", accuracy: 100 }]
+        }
+    }
+];
 // 選んだ型（ポケモンのキー → 'X' / 'Y'）。メガストーンを持たせたときだけ使われる。
 var selectedPlayerMegaVariants = {};
 var selectedOpponentMegaVariants = {};
@@ -5673,8 +5698,9 @@ function getWeatherSpeedMultiplier(pokemon) {
 
 // こだいかっせい：晴れ、またはブーストエナジー所持で発動。
 function isAncientBoostActive(pokemon) {
-    if (!pokemon || pokemon.ability !== "こだいかっせい") return false;
-    if (weather?.type === "sun") return true;
+    if (!pokemon || (pokemon.ability !== "こだいかっせい" && pokemon.ability !== "クォークチャージ")) return false;
+    // こだいかっせい＝はれ、クォークチャージ＝エレキフィールドで発動（ブーストエナジーより優先）
+    if (isParadoxFieldActive(pokemon)) return true;
     if (pokemon.ancientBoostActivated) return true;
     if (pokemon.item?.name === "ブーストエナジー" && !pokemon.boostEnergyConsumed) {
         pokemon.boostEnergyConsumed = true;
@@ -5685,92 +5711,53 @@ function isAncientBoostActive(pokemon) {
     return false;
 }
 
-// クォークチャージ：エレキフィールド、またはブーストエナジーで発動。
-function isQuarkChargeActive(pokemon) {
-    if (!pokemon || pokemon.ability !== "クォークチャージ") return false;
-    if (field?.type === "electric") return true;
-    if (pokemon.quarkChargeActivated) return true;
-    if (pokemon.item?.name === "ブーストエナジー" && !pokemon.boostEnergyConsumed) {
-        pokemon.boostEnergyConsumed = true;
-        pokemon.quarkChargeActivated = true;
-        pokemon.pendingQuarkChargeMessage = true;
-        return true;
-    }
-    return false;
-}
-// こだいかっせい・クォークチャージ共通：HPを除く5能力のうち、
-// 実数値が最も高い能力を選ぶ。能力ランク補正ではなく、元の実数値で判定する。
-function getHighestNonHpStat(pokemon) {
-    if (!pokemon) return null;
-    const stats = {
-        attack: Number(pokemon.attack ?? 0),
-        defense: Number(pokemon.defense ?? 0),
-        spAttack: Number(pokemon.spAttack ?? 0),
-        spDefense: Number(pokemon.spDefense ?? 0),
-        speed: Number(pokemon.speed ?? 0)
-    };
-    return Object.keys(stats).reduce((best, stat) =>
-        stats[stat] > stats[best] ? stat : best, "attack");
-}
-function getQuarkChargeStat(pokemon) {
-    return getHighestNonHpStat(pokemon);
-}
-
-// 交代で場を離れたら、天候・フィールド・ブーストエナジーによる
-// 一時的な特性補正を解除する。ブーストエナジーの消費済み状態は保持する。
-function clearTemporaryAbilityBoostOnSwitchOut(pokemon) {
-    if (!pokemon) return;
-    pokemon.ancientBoostActivated = false;
-    pokemon.quarkChargeActivated = false;
-    pokemon.ancientBoostSunAnnounced = false;
-    pokemon.quarkChargeFieldAnnounced = false;
-    pokemon.pendingAncientBoostMessage = false;
-    pokemon.pendingQuarkChargeMessage = false;
-}
-async function showQuarkChargeActivationMessage(pokemon) {
-    // 技を使う全ポケモンから呼ばれるため、特性が違うポケモンには何も表示しない。
-    if (!pokemon || pokemon.ability !== "クォークチャージ" || !isQuarkChargeActive(pokemon)) return;
-    const statLabels = { attack: "こうげき", defense: "ぼうぎょ", spAttack: "とくこう", spDefense: "とくぼう", speed: "すばやさ" };
-    const announce = async () => {
-        await showMessage(`${getShownName(pokemon)} の クォークチャージ！`);
-        await showMessage(`${statLabels[getQuarkChargeStat(pokemon)] || "能力"}が上がった！`);
-    };
-    if (field?.type === "electric" && !pokemon.quarkChargeFieldAnnounced) {
-        pokemon.quarkChargeFieldAnnounced = true;
-        await announce();
-        return;
-    }
-    if (pokemon.pendingQuarkChargeMessage) {
-        pokemon.pendingQuarkChargeMessage = false;
-        await announce();
-    }
-}
-
 // ブーストエナジーによる発動メッセージを、技の演出前に表示する。
 async function showAncientBoostActivationMessage(pokemon) {
-    // 技を使う全ポケモンから呼ばれるため、特性が違うポケモンには何も表示しない。
-    // こだいかっせいが実際に発動している場合だけメッセージを出す。
-    if (!pokemon || pokemon.ability !== "こだいかっせい" || !isAncientBoostActive(pokemon)) return;
-    const statLabels = { attack: "こうげき", defense: "ぼうぎょ", spAttack: "とくこう", spDefense: "とくぼう", speed: "すばやさ" };
-    const announce = async () => {
-        await showMessage(`${getShownName(pokemon)} の こだいかっせい！`);
-        await showMessage(`${statLabels[getAncientBoostStat(pokemon)] || "能力"}が上がった！`);
-    };
-    if (weather?.type === "sun" && !pokemon.ancientBoostSunAnnounced) {
-        pokemon.ancientBoostSunAnnounced = true;
-        pokemon.pendingAncientBoostMessage = false;
-        await announce();
-        return;
-    }
-    if (pokemon.pendingAncientBoostMessage) {
-        pokemon.pendingAncientBoostMessage = false;
-        await announce();
+    // 素早さ判定などでまだ発動していない場合も、ここで発動を確認する。
+    isAncientBoostActive(pokemon);
+    if (!pokemon?.pendingAncientBoostMessage) return;
+    pokemon.pendingAncientBoostMessage = false;
+    await showMessage(`${getShownName(pokemon)} の ${pokemon.ability}！`);
+}
+
+// こだいかっせい／クォークチャージの発動条件（天候・フィールド）
+function isParadoxFieldActive(pokemon) {
+    if (!pokemon) return false;
+    if (pokemon.ability === "こだいかっせい") return weather?.type === "sun";
+    if (pokemon.ability === "クォークチャージ") return field?.type === "electric";
+    return false;
+}
+const PARADOX_STAT_LABELS = { attack: "こうげき", defense: "ぼうぎょ", spAttack: "とくこう", spDefense: "とくぼう", speed: "すばやさ" };
+// はれ／エレキフィールドになった・終わったときに、発動メッセージを表示する。
+async function syncParadoxFieldBoost(pokemon) {
+    if (!pokemon || pokemon.currentHp <= 0) return;
+    if (pokemon.ability !== "こだいかっせい" && pokemon.ability !== "クォークチャージ") return;
+    const active = isParadoxFieldActive(pokemon);
+    if (active && !pokemon.paradoxFieldNotified) {
+        pokemon.paradoxFieldNotified = true;
+        const stat = getAncientBoostStat(pokemon);
+        await showMessage(`${getShownName(pokemon)} の ${pokemon.ability}！`);
+        await showMessage(`${PARADOX_STAT_LABELS[stat] || "能力"}が上がった！`);
+    } else if (!active && pokemon.paradoxFieldNotified) {
+        pokemon.paradoxFieldNotified = false;
+        if (!pokemon.ancientBoostActivated) {
+            await showMessage(`${getShownName(pokemon)} の ${pokemon.ability}の こうかが なくなった！`);
+        }
     }
 }
 
 // 最も高い実数値を判定。こだいかっせいは最高能力を1.3倍、すばやさなら1.5倍。
 function getAncientBoostStat(pokemon) {
-    return getHighestNonHpStat(pokemon);
+    if (!pokemon) return null;
+    const stats = {
+        attack: pokemon.attack,
+        defense: pokemon.defense,
+        spAttack: pokemon.spAttack,
+        spDefense: pokemon.spDefense,
+        speed: pokemon.speed
+    };
+    return Object.keys(stats).reduce((best, stat) =>
+        stats[stat] > stats[best] ? stat : best, "attack");
 }
 
 // ===== 使用可能判定 =====
@@ -7981,12 +7968,13 @@ function determineOpponentItem(pokemon) {
     updatePokemonFloatVisual(pokemon, sprite);
 
     await showMessage(`${oldName} は メガシンカした！`);
-    // メガライチュウXのエレキメイカーは、メガシンカしたタイミングで発動する。
     if (pokemon.ability === "エレキメイカー") {
         field.type = 'electric';
         field.turns = 5;
-        updateFieldIndicator();
-        await showMessage('あしもとに でんきが かけめぐった！');
+        await showMessage('あしもとに 電気が かけめぐる！');
+        if (typeof updateFieldIndicator === 'function') updateFieldIndicator();
+        await syncParadoxFieldBoost(playerPokemon);
+        await syncParadoxFieldBoost(opponentPokemon);
     }
     if (pokemon.ability === "ブレインフォース") {
 
@@ -8188,6 +8176,8 @@ async function applyDynamaxMoveEffect(attacker, defender, move) {
     }
     if (typeof updateWeatherIndicator === 'function') updateWeatherIndicator();
     if (typeof updateFieldIndicator === 'function') updateFieldIndicator();
+    await syncParadoxFieldBoost(playerPokemon);
+    await syncParadoxFieldBoost(opponentPokemon);
 }
 
 // ダイマックスわざは元技の追加効果・特殊挙動を一切引き継がない。
@@ -8587,18 +8577,6 @@ btn.onmouseout = () => {
     function getPixelSpriteUrl(id, back = false, shiny = false) {
         const base = String(id || '').trim().toLowerCase();
         if (!base) return '';
-        // 第9世代ポケモンは第5世代Showdownスプライトが存在しないため、PokeAPIの公式ドット絵を使う。
-        const modernPixelDex = {
-            'iron-bundle': 991,
-            'iron-moth': 994,
-            'iron-crown': 1023,
-            'indeedee-male': 876
-        };
-        if (modernPixelDex[base]) {
-            const folders = [back ? 'back' : '', shiny ? 'shiny' : ''].filter(Boolean);
-            const path = folders.length ? folders.join('/') + '/' : '';
-            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${path}${modernPixelDex[base]}.png`;
-        }
         if (base === 'garchomp-mega' && !back) {
             return `https://play.pokemonshowdown.com/sprites/gen6/garchomp-mega.png`;
         }
@@ -8634,6 +8612,9 @@ btn.onmouseout = () => {
         }
         if (specialUrl) {
             // メガヒードランはShowdownの第5世代ドット絵が未提供のため、確認できるZAのゲームスプライトを使用。
+            if (/serebii\.net\/legendsz-a\/pokemon\/026-m[xy]\.png/i.test(String(specialUrl))) {
+                return String(specialUrl);
+            }
             if (/golisopod-mega/i.test(String(specialUrl))) {
                 return 'https://www.serebii.net/legendsz-a/pokemon/768-m.png';
             }
@@ -9137,7 +9118,6 @@ async function executeUTurnSwitch(newIndex) {
     if (oldPokemon.status === 'toxic') oldPokemon.toxicCounter = 1;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
 oldPokemon.choiceLockedMove = null;
-clearTemporaryAbilityBoostOnSwitchOut(oldPokemon);
 
 await showMessage(
     `${getShownName(oldPokemon)} を ひっこめた！`
@@ -9448,7 +9428,6 @@ oldPokemon.seedSource = null;
 if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
 // こだわり系アイテムの技固定は、交代した時点で解除する。
 oldPokemon.choiceLockedMove = null;
-clearTemporaryAbilityBoostOnSwitchOut(oldPokemon);
 
 await showMessage(
     `${getShownName(oldPokemon)} を ひっこめた！`
@@ -9651,7 +9630,6 @@ async function executeOpponentAISwitch(newIndex) {
     if (oldPokemon.status === 'toxic') oldPokemon.toxicCounter = 1;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, false);
     oldPokemon.choiceLockedMove = null;
-clearTemporaryAbilityBoostOnSwitchOut(oldPokemon);
 
 await showMessage(
     `あいて は ${getShownName(oldPokemon)} を ひっこめた！`
@@ -10376,8 +10354,6 @@ function getAIEffectiveStat(pokemon, statName) {
         );
 
     let effective = Math.max(1, stat * getStatModifier(stage));
-    if (statName !== 'speed' && isAncientBoostActive(pokemon) && getAncientBoostStat(pokemon) === statName) effective *= 1.3;
-    if (statName !== 'speed' && isQuarkChargeActive(pokemon) && getQuarkChargeStat(pokemon) === statName) effective *= 1.3;
     if ((statName === 'defense' || statName === 'spDefense') && pokemon.item?.name === 'しんかのきせき' && canUseEviolite(pokemon)) {
         effective *= 1.5;
     }
@@ -10386,7 +10362,6 @@ function getAIEffectiveStat(pokemon, statName) {
         effective *= getWeatherSpeedMultiplier(pokemon);
         if (pokemon.item?.name === 'こだわりスカーフ') effective *= 1.5;
         if (isAncientBoostActive(pokemon) && getAncientBoostStat(pokemon) === 'speed') effective *= 1.5;
-        if (isQuarkChargeActive(pokemon) && getQuarkChargeStat(pokemon) === 'speed') effective *= 1.5;
     }
     return Math.max(1, effective);
 }
@@ -10454,8 +10429,6 @@ function getAIDamage(move, attacker, defender) {
 
     let power =
         Number(move.power);
-    // トランジスタ：CPUのダメージ予測にも反映。
-    if (attacker.ability === "トランジスタ" && move.type === "でんき" && move.category !== "status") power *= 1.3;
     if (move.name === "おはかまいり") power = getLastRespectsPower(attacker);
 
     // すいりゅうれんだ
@@ -10575,6 +10548,7 @@ function getAIDamage(move, attacker, defender) {
         if (field.type === 'psyco' && attackerGrounded && moveTypes.includes('エスパー')) power *= 1.3;
         if (field.type === 'grass' && attackerGrounded && moveTypes.includes('くさ')) power *= 1.3;
         if (field.type === 'electric' && attackerGrounded && moveTypes.includes('でんき')) power *= 1.3;
+        if (attacker.ability === 'トランジスタ' && moveTypes.includes('でんき')) power *= 1.3;
         if (field.type === 'misty' && defenderGrounded && moveTypes.includes('ドラゴン')) power *= 0.5;
         if (field.type === 'grass' && defenderGrounded &&
             ['じしん', 'じならし', 'マグニチュード'].includes(move.name)) power *= 0.5;
@@ -13356,7 +13330,24 @@ if (defender.currentHp <= 0) {
     if (await checkFainted(defender, isPlayerDefender)) return true;
     return false;
 }
+attacker.statStages.attack = Math.min(
+    6,
+    attacker.statStages.attack + 1
+);
 
+await showMessage(
+    `${attacker.name} の こうげきが あがった！`
+);
+
+updateStatDisplay(
+    playerPokemon,
+    document.getElementById('player-stat-display')
+);
+
+updateStatDisplay(
+    opponentPokemon,
+    document.getElementById('opponent-stat-display')
+);
 
     return false;
 }
@@ -13608,6 +13599,7 @@ if (attacker.status === 'sleep' && !attacker.isUsingSleepTalk) {
             }
         }
 
+        await showAncientBoostActivationMessage(attacker);
         const moveMessage = `${getShownName(attacker)} の ${move.displayName || move.name}！`;
         const isRemoteAttacker = difficulty === 'online' && onlineRole === 'host' && attacker === opponentPokemon;
         await showMessage(
@@ -15328,6 +15320,12 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
     }
 
     async function handleStatusMove(attacker, defender, move) {
+        // おうごんのからだ：相手からの変化技（相手を対象にするもの）を受けない
+        const GOOD_AS_GOLD_BLOCKED = ['きんぞくおん','フェザーダンス','おにび','さいみんじゅつ','Zさいみんじゅつ','どくどく','でんじは','へびにらみ','ねむりごな','きのこのほうし','やどりぎのたね','あくび','あやしいひかり','いばる','へんしん'];
+        if (defender && attacker !== defender && defender.ability === 'おうごんのからだ' && GOOD_AS_GOLD_BLOCKED.includes(move.name)) {
+            await showMessage(`${defender.name} の おうごんのからだで\nしかし うまくきまらなかった！`);
+            return;
+        }
         if (move.accuracy < 101 && Math.random() * 100 >= move.accuracy) {
             await showMessage(`しかし うまくきまらなかった！`); return;
         }
@@ -15506,8 +15504,7 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
     }
     else if (
         defender.ability === "ふみん" ||
-        defender.ability === "やるき" ||
-        defender.ability === "おうごんのからだ"
+        defender.ability === "やるき"
     ) {
         message = `しかし ${defender.name} には きかなかった！`;
     }
@@ -15773,6 +15770,9 @@ if(weather.type === 'snow') {
                 updateWeatherIndicator();
             }
 }
+        // はれ／エレキフィールドが終わったとき、こだいかっせい・クォークチャージの効果切れを表示
+        await syncParadoxFieldBoost(playerPokemon);
+        await syncParadoxFieldBoost(opponentPokemon);
         async function applyLeechSeed(target, isPlayer) {
     if (!target.seeded || target.currentHp <= 0) return false;
 
@@ -15950,7 +15950,7 @@ async function handleYawnEffect(pokemon) {
     if (pokemon.yawnTurns <= 0) {
 
         // 交代していなければ眠る
-        if (pokemon.status === null && pokemon.ability !== "おうごんのからだ" && pokemon.ability !== "ふみん" && pokemon.ability !== "やるき") {
+        if (pokemon.status === null) {
 
             pokemon.status = "sleep";
 
@@ -16286,9 +16286,6 @@ pokemon._faintProcessed = true;
         return true;
     }
 
-    // ひんしによる交代でも、場を離れたポケモンの特性補正を解除する。
-    clearTemporaryAbilityBoostOnSwitchOut(opponentPokemon);
-
     // 相手が人間の場合は、相手自身に交代先を選ばせる
     if (difficulty === "online" && onlineRole === "host") {
         // 相手側（ゲスト）が次のポケモンを選ぶ時間。
@@ -16544,8 +16541,6 @@ let top = e.clientY + 20;
 }
 async function executeForcedSwitch(newIndex) {
 
-    // ひんしによる交代でも、場を離れたポケモンの特性補正を解除する。
-    clearTemporaryAbilityBoostOnSwitchOut(playerPokemon);
     // ひんしによる強制交代でも、場を離れたポケモンのやどりぎ状態を解除。
     if (playerPokemon) {
         playerPokemon.seeded = false;
@@ -17334,7 +17329,6 @@ function chooseBestOpponentSwitch() {
     function getPokemonSpeed(pokemon) {
         let speed = pokemon.speed * getStatModifier(pokemon.statStages.speed);
         if (isAncientBoostActive(pokemon) && getAncientBoostStat(pokemon) === "speed") speed *= 1.5;
-        if (isQuarkChargeActive(pokemon) && getQuarkChargeStat(pokemon) === "speed") speed *= 1.5;
         if (pokemon.status === 'paralyze') speed *= 0.5;
         speed *= getWeatherSpeedMultiplier(pokemon);
         if (pokemon.item && pokemon.item.name === 'こだわりスカーフ') {
@@ -17500,8 +17494,9 @@ const defStageFix = (stage) =>
         getStatModifier(atkStageFix(defender.ability === 'てんねん' ? 0 : attacker.statStages.attack));
 
     // こだいかっせい：攻撃が最高能力なら物理火力を上げる。
-    if (isAncientBoostActive(attacker) && getAncientBoostStat(attacker) === "attack") attackStat *= 1.3;
-    if (isQuarkChargeActive(attacker) && getQuarkChargeStat(attacker) === "attack") attackStat *= 1.3;
+    if (isAncientBoostActive(attacker) && getAncientBoostStat(attacker) === "attack") {
+        attackStat *= 1.3;
+    }
     // どくぼうそう：どく・もうどく状態のとき物理技の威力が1.5倍
     if (attacker.ability === "どくぼうそう" && (attacker.status === "poison" || attacker.status === "toxic")) {
         attackStat *= 1.5;
@@ -17526,8 +17521,9 @@ if (defender.item?.name === 'しんかのきせき' && canUseEviolite(defender))
     defenseStat *= 1.5;
 }
 
-if (isAncientBoostActive(defender) && getAncientBoostStat(defender) === "defense") defenseStat *= 1.3;
-if (isQuarkChargeActive(defender) && getQuarkChargeStat(defender) === "defense") defenseStat *= 1.3;
+if (isAncientBoostActive(defender) && getAncientBoostStat(defender) === "defense") {
+    defenseStat *= 1.3;
+}
 
 // ゆき：こおりタイプの物理防御が1.5倍
 if (weather.type === "snow" && defender.types.includes("こおり")) {
@@ -17546,8 +17542,9 @@ else if (move.category === 'special') {
     attacker.spAttack *
     getStatModifier(atkStageFix(defender.ability === 'てんねん' ? 0 : attacker.statStages.spAttack));
 
-if (isAncientBoostActive(attacker) && getAncientBoostStat(attacker) === "spAttack") attackStat *= 1.3;
-if (isQuarkChargeActive(attacker) && getQuarkChargeStat(attacker) === "spAttack") attackStat *= 1.3;
+if (isAncientBoostActive(attacker) && getAncientBoostStat(attacker) === "spAttack") {
+    attackStat *= 1.3;
+}
 
 // わざわいのうつわ
 if (defender.ability === "わざわいのうつわ") {
@@ -17562,8 +17559,9 @@ if (defender.ability === "わざわいのうつわ") {
         defenseStat *= 1.5;
     }
 
-    if (isAncientBoostActive(defender) && getAncientBoostStat(defender) === "spDefense") defenseStat *= 1.3;
-    if (isQuarkChargeActive(defender) && getQuarkChargeStat(defender) === "spDefense") defenseStat *= 1.3;
+    if (isAncientBoostActive(defender) && getAncientBoostStat(defender) === "spDefense") {
+        defenseStat *= 1.3;
+    }
 
         // ゆき補正
     if (
@@ -17583,8 +17581,6 @@ if (defender.ability === "わざわいのうつわ") {
 }
 
         let movePower = move.power;
-        // トランジスタ：でんき技の威力を1.3倍。
-        if (attacker.ability === "トランジスタ" && move.type === "でんき" && move.category !== "status") movePower *= 1.3;
         if (move.name === 'ウェザーボール') {
             const ballWeather = attacker.ability === 'メガソーラー' ? 'sun' : (weather?.type || 'none');
             movePower = ballWeather === 'none' ? 50 : 100;
@@ -17675,6 +17671,9 @@ if (field.type === 'grass') {
 
 // エレキフィールド：地面にいる使用者のでんき技を1.3倍
 if (field.type === 'electric' && attackerGrounded && attackTypes.includes('でんき')) movePower *= 1.3;
+
+// トランジスタ：でんき技の威力が1.3倍
+if (attacker.ability === 'トランジスタ' && attackTypes.includes('でんき')) movePower *= 1.3;
 
 // ミストフィールド：地面にいる対象へのドラゴン技を半減
 if (field.type === 'misty' && defenderGrounded && attackTypes.includes('ドラゴン')) movePower *= 0.5;
@@ -18418,27 +18417,18 @@ isBattleInProgress = false;
         speed: "すばやさ"
     };
     const activateBoosterEnergyOnEntry = async (pokemon) => {
-        if (!pokemon || !["こだいかっせい", "クォークチャージ"].includes(pokemon.ability) ||
+        if (!pokemon || (pokemon.ability !== "こだいかっせい" && pokemon.ability !== "クォークチャージ") ||
             pokemon.item?.name !== "ブーストエナジー" || pokemon.boostEnergyConsumed) return;
+        // はれ／エレキフィールドで発動中ならブーストエナジーは消費しない
+        if (isParadoxFieldActive(pokemon)) return;
 
         pokemon.boostEnergyConsumed = true;
-        if (pokemon.ability === "こだいかっせい") {
-            pokemon.ancientBoostActivated = true;
-            pokemon.pendingAncientBoostMessage = false;
-            const boostedStat = getAncientBoostStat(pokemon);
-            await showMessage(`${getShownName(pokemon)} の こだいかっせい！`);
-            await showMessage(`${ancientBoostStatLabels[boostedStat] || "能力"}が上がった！`);
-        } else {
-            pokemon.quarkChargeActivated = true;
-            pokemon.pendingQuarkChargeMessage = false;
-            const boostedStat = getQuarkChargeStat(pokemon);
-            await showMessage(`${getShownName(pokemon)} の クォークチャージ！`);
-            await showMessage(`${ancientBoostStatLabels[boostedStat] || "能力"}が上がった！`);
-        }
+        pokemon.ancientBoostActivated = true;
+        pokemon.pendingAncientBoostMessage = false;
+        const boostedStat = getAncientBoostStat(pokemon);
+        await showMessage(`${getShownName(pokemon)} の ${pokemon.ability}！`);
+        await showMessage(`${ancientBoostStatLabels[boostedStat] || "能力"}が上がった！`);
     };
-
-    if (playerEntered) await activateBoosterEnergyOnEntry(playerPokemon);
-    if (opponentEntered) await activateBoosterEnergyOnEntry(opponentPokemon);
 
     if (playerEntered && playerPokemon.ability === "すなおこし" || opponentEntered && opponentPokemon.ability === "すなおこし") {
         weather.type = 'sandstorm';
@@ -18476,20 +18466,21 @@ isBattleInProgress = false;
         await showMessage('あしもとに くさが おいしげった！');
     }
 
-    // エレキメイカー：登場時にエレキフィールドを展開する。
+    // エレキメイカー：場に出たときエレキフィールドにする
     if (playerEntered && playerPokemon.ability === "エレキメイカー" || opponentEntered && opponentPokemon.ability === "エレキメイカー") {
         field.type = 'electric';
         field.turns = 5;
-        await showMessage('あしもとに でんきが かけめぐった！');
+        await showMessage('あしもとに 電気が かけめぐる！');
+        if (typeof updateFieldIndicator === 'function') updateFieldIndicator();
     }
 
-    // こだいかっせい・クォークチャージは、天候/フィールドまたはブーストエナジーで
-    // 発動条件を満たしたタイミング＝場に出たときにメッセージを表示する。
-    // 技を使う直前には表示しない。
-    if (playerEntered && playerPokemon?.ability === "こだいかっせい") await showAncientBoostActivationMessage(playerPokemon);
-    if (opponentEntered && opponentPokemon?.ability === "こだいかっせい") await showAncientBoostActivationMessage(opponentPokemon);
-    if (playerEntered && playerPokemon?.ability === "クォークチャージ") await showQuarkChargeActivationMessage(playerPokemon);
-    if (opponentEntered && opponentPokemon?.ability === "クォークチャージ") await showQuarkChargeActivationMessage(opponentPokemon);
+    // こだいかっせい（はれ）・クォークチャージ（エレキフィールド）の発動、ブーストエナジーの発動
+    if (playerEntered && playerPokemon) playerPokemon.paradoxFieldNotified = false;
+    if (opponentEntered && opponentPokemon) opponentPokemon.paradoxFieldNotified = false;
+    await syncParadoxFieldBoost(playerPokemon);
+    await syncParadoxFieldBoost(opponentPokemon);
+    if (playerEntered) await activateBoosterEnergyOnEntry(playerPokemon);
+    if (opponentEntered) await activateBoosterEnergyOnEntry(opponentPokemon);
 
     // 場に出た直後は「登場して最初の技」（ねこだまし・であいがしら用）
     if (playerEntered && playerPokemon) playerPokemon.firstMovePending = true;
