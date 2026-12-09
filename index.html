@@ -5453,7 +5453,7 @@ const MEGA_VARIANTS = {
     "ライチュウ": [
         { key: "X", label: "メガライチュウX", styleLabel: "物理型",
           form: { name: "メガライチュウX", types: ["でんき"], ability: "エレキメイカー", baseHp: 60, baseAttack: 135, baseDefense: 95, baseSpAttack: 90, baseSpDefense: 95, baseSpeed: 110, spriteFront: "https://play.pokemonshowdown.com/sprites/ani/raichu-mega-x.gif", spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/raichu-mega-x.gif" },
-          set: { nature: "いじっぱり", ai: "aggressive", attackIv: 31, evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, moves: [{ name: "ボルトタックル", power: 120, pp: 15, type: "でんき", category: "physical", accuracy: 100, isContact: true }, { name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true }, { name: "アイアンテール", power: 100, pp: 15, type: "はがね", category: "physical", accuracy: 75, isContact: true }, { name: "でんこうせっか", power: 40, pp: 30, type: "ノーマル", category: "physical", accuracy: 100, priority: 1, isContact: true }] } },
+          set: { nature: "いじっぱり", ai: "aggressive", attackIv: 31, evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, moves: [{ name: "ボルテッカー", power: 120, pp: 15, type: "でんき", category: "physical", accuracy: 100, isContact: true }, { name: "インファイト", power: 120, pp: 5, type: "かくとう", category: "physical", accuracy: 100, isContact: true }, { name: "アイアンテール", power: 100, pp: 15, type: "はがね", category: "physical", accuracy: 75, isContact: true }, { name: "でんこうせっか", power: 40, pp: 30, type: "ノーマル", category: "physical", accuracy: 100, priority: 1, isContact: true }] } },
         { key: "Y", label: "メガライチュウY", styleLabel: "特殊型",
           form: { name: "メガライチュウY", types: ["でんき"], ability: "ノーガード", baseHp: 60, baseAttack: 100, baseDefense: 55, baseSpAttack: 160, baseSpDefense: 80, baseSpeed: 130, spriteFront: "https://play.pokemonshowdown.com/sprites/ani/raichu-mega-y.gif", spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/raichu-mega-y.gif" },
           set: { nature: "おくびょう", ai: "aggressive", attackIv: 0, evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, moves: [{ name: "10まんボルト", power: 90, pp: 15, type: "でんき", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "きあいだま", power: 120, pp: 5, type: "かくとう", category: "special", accuracy: 70 }, { name: "サイコキネシス", power: 90, pp: 10, type: "エスパー", category: "special", accuracy: 100 }, { name: "わるだくみ", type: "あく", pp: 20, category: "status", accuracy: 101 }] } }
@@ -7952,6 +7952,13 @@ function determineOpponentItem(pokemon) {
     updatePokemonFloatVisual(pokemon, sprite);
 
     await showMessage(`${oldName} は メガシンカした！`);
+    // メガライチュウXのエレキメイカーは、メガシンカしたタイミングで発動する。
+    if (pokemon.ability === "エレキメイカー") {
+        field.type = 'electric';
+        field.turns = 5;
+        updateFieldIndicator();
+        await showMessage('あしもとに でんきが かけめぐった！');
+    }
     if (pokemon.ability === "ブレインフォース") {
 
     await showMessage(
