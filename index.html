@@ -5698,50 +5698,66 @@ function isQuarkChargeActive(pokemon) {
     }
     return false;
 }
-function getQuarkChargeStat(pokemon) {
+// こだいかっせい・クォークチャージ共通：HPを除く5能力のうち、
+// 実数値が最も高い能力を選ぶ。能力ランク補正ではなく、元の実数値で判定する。
+function getHighestNonHpStat(pokemon) {
     if (!pokemon) return null;
-    const stats = { attack: pokemon.attack, defense: pokemon.defense, spAttack: pokemon.spAttack, spDefense: pokemon.spDefense, speed: pokemon.speed };
-    return Object.keys(stats).reduce((best, stat) => stats[stat] > stats[best] ? stat : best, "attack");
+    const stats = {
+        attack: Number(pokemon.attack ?? 0),
+        defense: Number(pokemon.defense ?? 0),
+        spAttack: Number(pokemon.spAttack ?? 0),
+        spDefense: Number(pokemon.spDefense ?? 0),
+        speed: Number(pokemon.speed ?? 0)
+    };
+    return Object.keys(stats).reduce((best, stat) =>
+        stats[stat] > stats[best] ? stat : best, "attack");
+}
+function getQuarkChargeStat(pokemon) {
+    return getHighestNonHpStat(pokemon);
 }
 async function showQuarkChargeActivationMessage(pokemon) {
+    if (!pokemon) return;
     isQuarkChargeActive(pokemon);
+    const statLabels = { attack: "こうげき", defense: "ぼうぎょ", spAttack: "とくこう", spDefense: "とくぼう", speed: "すばやさ" };
+    const announce = async () => {
+        await showMessage(`${getShownName(pokemon)} の クォークチャージ！`);
+        await showMessage(`${statLabels[getQuarkChargeStat(pokemon)] || "能力"}が上がった！`);
+    };
     if (field?.type === "electric" && !pokemon.quarkChargeFieldAnnounced) {
         pokemon.quarkChargeFieldAnnounced = true;
-        await showMessage(`${getShownName(pokemon)} の クォークチャージ！`);
+        await announce();
         return;
     }
-    if (pokemon?.pendingQuarkChargeMessage) {
+    if (pokemon.pendingQuarkChargeMessage) {
         pokemon.pendingQuarkChargeMessage = false;
-        await showMessage(`${getShownName(pokemon)} の クォークチャージ！`);
+        await announce();
     }
 }
 
 // ブーストエナジーによる発動メッセージを、技の演出前に表示する。
 async function showAncientBoostActivationMessage(pokemon) {
+    if (!pokemon) return;
     // 素早さ判定などでまだ発動していない場合も、ここで発動を確認する。
     isAncientBoostActive(pokemon);
-    if (weather?.type === "sun" && !pokemon?.ancientBoostSunAnnounced) {
-        pokemon.ancientBoostSunAnnounced = true;
+    const statLabels = { attack: "こうげき", defense: "ぼうぎょ", spAttack: "とくこう", spDefense: "とくぼう", speed: "すばやさ" };
+    const announce = async () => {
         await showMessage(`${getShownName(pokemon)} の こだいかっせい！`);
+        await showMessage(`${statLabels[getAncientBoostStat(pokemon)] || "能力"}が上がった！`);
+    };
+    if (weather?.type === "sun" && !pokemon.ancientBoostSunAnnounced) {
+        pokemon.ancientBoostSunAnnounced = true;
+        await announce();
         return;
     }
-    if (!pokemon?.pendingAncientBoostMessage) return;
-    pokemon.pendingAncientBoostMessage = false;
-    await showMessage(`${getShownName(pokemon)} の こだいかっせい！`);
+    if (pokemon.pendingAncientBoostMessage) {
+        pokemon.pendingAncientBoostMessage = false;
+        await announce();
+    }
 }
 
 // 最も高い実数値を判定。こだいかっせいは最高能力を1.3倍、すばやさなら1.5倍。
 function getAncientBoostStat(pokemon) {
-    if (!pokemon) return null;
-    const stats = {
-        attack: pokemon.attack,
-        defense: pokemon.defense,
-        spAttack: pokemon.spAttack,
-        spDefense: pokemon.spDefense,
-        speed: pokemon.speed
-    };
-    return Object.keys(stats).reduce((best, stat) =>
-        stats[stat] > stats[best] ? stat : best, "attack");
+    return getHighestNonHpStat(pokemon);
 }
 
 // ===== 使用可能判定 =====
