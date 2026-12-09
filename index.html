@@ -15773,7 +15773,7 @@ if (opponentPokemon.mummyTurns > 0 && opponentPokemon.currentHp > 0) {
 async function handleYawnEffect(pokemon) {
 
     // ひかりのかべ・リフレクターの残りターンを減らす
-    for (const [key, label] of [['reflectTurns','リフレクター'], ['lightScreenTurns','ひかりのかべ']]) {
+    for (const [key, label] of [['reflectTurns','リフレクター'], ['lightScreenTurns','ひかりのかべ'], ['auroraVeil','オーロラベール']]) {
         if (pokemon[key] > 0) {
             pokemon[key]--;
             if (pokemon[key] === 0) {
@@ -17738,9 +17738,45 @@ function todPlayerThinking() {
     if (document.getElementById('switch-selection-container')) return true; // ひんし後などの交代先選び
     if (isBattleInProgress) return false;
     const container = document.getElementById('moves-container');
-    const firstMoveButton = container && container.querySelector('button');
-    if (!firstMoveButton || firstMoveButton.disabled) return false; // 演出中は数えない
+    const buttons = container ? [...container.querySelectorAll('button')] : [];
+    if (!buttons.length) return false;
+    // 演出中は全ボタンが操作ロックされる。PP切れ・こだわり固定などで使えない技（opacity-50）は
+    // 「選べる状態」の一部なので、それらだけが無効の場合は選択中として数える。
+    const selectable = buttons.some(b => !b.disabled) || buttons.every(b => b.classList.contains('opacity-50'));
+    if (!selectable) return false;
     return todVisible(document.getElementById('battle-menu')) || todVisible(container);
+}
+// 壁の残りターン表示（オーロラベール・リフレクター・ひかりのかべ）
+function todUpdateScreenIndicator() {
+    let el = document.getElementById('screen-indicator');
+    if (!el) {
+        const stack = document.getElementById('battle-status-stack');
+        if (!stack) return;
+        el = document.createElement('div');
+        el.id = 'screen-indicator';
+        el.className = 'text-sm bg-black/50 text-white p-1 rounded';
+        el.style.lineHeight = '1.5';
+        el.style.display = 'none';
+        const weatherEl = document.getElementById('weather-indicator');
+        stack.insertBefore(el, weatherEl ? weatherEl.nextSibling : null);
+        if (!document.getElementById('screen-indicator-style')) {
+            const st = document.createElement('style');
+            st.id = 'screen-indicator-style';
+            st.textContent = 'body.smartphone-mode #screen-indicator{font-size:10px !important;}';
+            document.head.appendChild(st);
+        }
+    }
+    const rows = [];
+    const collect = (label, pokemon) => {
+        if (!pokemon) return;
+        [['auroraVeil', 'オーロラベール'], ['reflectTurns', 'リフレクター'], ['lightScreenTurns', 'ひかりのかべ']].forEach(([key, name]) => {
+            if (pokemon[key] > 0) rows.push(`${label}: ${name}（残り${pokemon[key]}ターン）`);
+        });
+    };
+    collect('じぶん', playerPokemon);
+    collect('あいて', opponentPokemon);
+    el.replaceChildren(...rows.map(text => { const d = document.createElement('div'); d.textContent = text; return d; }));
+    el.style.display = rows.length ? 'block' : 'none';
 }
 function todEnsureHud() {
     if (battleClock.hud && document.body.contains(battleClock.hud)) return battleClock.hud;
@@ -17833,13 +17869,15 @@ async function todPlayerTimeout() {
 }
 function todTick() {
     const now = performance.now();
-    const dt = battleClock.last ? Math.min(5, (now - battleClock.last) / 1000) : 0;
+    const dt = battleClock.last ? Math.min(120, (now - battleClock.last) / 1000) : 0;
     battleClock.last = now;
     const active = todIsBattleActive();
     if (!active) {
         if (battleClock.active) {
             battleClock.active = false;
             if (battleClock.hud) battleClock.hud.style.display = 'none';
+            const si = document.getElementById('screen-indicator');
+            if (si) si.style.display = 'none';
         }
         return;
     }
@@ -17862,6 +17900,7 @@ function todTick() {
         if (battleClock.think === 0) todPlayerTimeout();
     }
     todRender(thinking);
+    todUpdateScreenIndicator();
     // 判定はホスト／1人用のみが行い、ターンの切れ目（演出が終わった後）で実行する
     if (battleClock.pending && !battleClock.judging && !battleClock.timedOut &&
         !(onlineMode && onlineRole === 'guest') &&
