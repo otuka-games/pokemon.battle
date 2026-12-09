@@ -9318,6 +9318,20 @@ async function executePlayerSwitch(newIndex) {
         }
     }
 
+// ============================================================
+// CPUの行動は、プレイヤーの交代先が分かる「前」に決める。
+// （人間同士の対戦と同じく、相手は交代先を見てから技を選べない）
+// ============================================================
+let aiPlannedMove = null;
+let aiPlannedSwitchIndex = -1;
+if (difficulty !== "online") {
+    if (difficulty !== "easy" && shouldOpponentSwitch()) {
+        aiPlannedSwitchIndex = chooseBestOpponentSwitch();
+    }
+    // 交代が実行できなかった場合の保険として、技も先に決めておく。
+    aiPlannedMove = getOpponentMove();
+}
+
 const oldPokemon = playerPokemon;
 // もうどくのダメージ段階は交代でリセットする。
 if (oldPokemon.status === 'toxic') oldPokemon.toxicCounter = 1;
@@ -9422,7 +9436,18 @@ updateStatDisplay(
             await executeOpponentAISwitch(onlineRemoteAction.index);
         }
     } else {
-        opponentMove = getOpponentMove();
+        let opponentSwitchedNow = false;
+        if (aiPlannedSwitchIndex !== -1) {
+            // CPUも同じターンに交代する（ダブル交代）
+            opponentSwitchedNow = await executeOpponentAISwitch(aiPlannedSwitchIndex);
+        }
+        opponentSwitchedLastTurn = opponentSwitchedNow;
+        if (!opponentSwitchedNow) {
+            // 交代前に決めた技を使う。場のポケモンが変わっていて使えない場合だけ選び直す。
+            opponentMove = (aiPlannedMove && opponentPokemon.moves.includes(aiPlannedMove))
+                ? aiPlannedMove
+                : getOpponentMove();
+        }
     }
 
     if (
