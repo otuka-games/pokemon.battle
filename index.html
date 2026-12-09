@@ -8653,9 +8653,10 @@ btn.onmouseout = () => {
         // 男性フォームのファイル名は indeedee.gif（女性フォームは indeedee-f.gif）。
         if (id === 'indeedee' && !pokemon.megaEvolved) {
             const staticFallback = img.src;
+            // 通常のShowdown GIFではなく、第5世代風ドット絵アニメーションを使用する。
             const aniFolder = back
-                ? (pokemon.isShiny ? 'ani-back-shiny' : 'ani-back')
-                : (pokemon.isShiny ? 'ani-shiny' : 'ani');
+                ? (pokemon.isShiny ? 'gen5ani-back-shiny' : 'gen5ani-back')
+                : (pokemon.isShiny ? 'gen5ani-shiny' : 'gen5ani');
             img.onerror = () => {
                 if (img.dataset.spriteRequestToken === token) {
                     img.onerror = null;
