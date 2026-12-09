@@ -13355,24 +13355,7 @@ if (defender.currentHp <= 0) {
     if (await checkFainted(defender, isPlayerDefender)) return true;
     return false;
 }
-attacker.statStages.attack = Math.min(
-    6,
-    attacker.statStages.attack + 1
-);
 
-await showMessage(
-    `${attacker.name} の こうげきが あがった！`
-);
-
-updateStatDisplay(
-    playerPokemon,
-    document.getElementById('player-stat-display')
-);
-
-updateStatDisplay(
-    opponentPokemon,
-    document.getElementById('opponent-stat-display')
-);
 
     return false;
 }
