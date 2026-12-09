@@ -1139,6 +1139,36 @@ button.tp-clickable:hover{transform:translateY(-2px);border-color:#fff;}
 body.smartphone-mode #moves-container .special-row{gap:4px;}
 body.smartphone-mode #moves-container .special-row > button{font-size:clamp(.5rem,2.6vw,.7rem);padding:2px 3px;}
 </style>
+<style id="item-grid-mobile-style">
+/* スマホ表示では持ち物選択を3列にする */
+@media (max-width: 640px) {
+     #item-selection-grid,
+     #opponent-item-selection-grid { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px !important; justify-items:stretch; align-items:stretch; }
+     #item-selection-grid .item-card,
+     #opponent-item-selection-grid .item-card { width:auto !important; min-width:0; min-height:0 !important; padding:8px 4px !important; display:flex; flex-direction:column; align-items:center; }
+     #item-selection-grid .item-card img,
+     #opponent-item-selection-grid .item-card img { width:32px !important; height:32px !important; margin-bottom:4px !important; }
+     #item-selection-grid .item-card p,
+     #opponent-item-selection-grid .item-card p { word-break:break-word; line-height:1.35; }
+     #item-selection-grid .item-card p.text-sm,
+     #opponent-item-selection-grid .item-card p.text-sm { font-size:.72rem !important; }
+     #item-selection-grid .item-card p.text-xs,
+     #opponent-item-selection-grid .item-card p.text-xs { font-size:.58rem !important; margin-top:4px !important; font-weight:400; }
+}
+
+body.smartphone-mode #item-selection-grid,
+body.smartphone-mode #opponent-item-selection-grid { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px !important; justify-items:stretch; align-items:stretch; }
+body.smartphone-mode #item-selection-grid .item-card,
+body.smartphone-mode #opponent-item-selection-grid .item-card { width:auto !important; min-width:0; min-height:0 !important; padding:8px 4px !important; display:flex; flex-direction:column; align-items:center; }
+body.smartphone-mode #item-selection-grid .item-card img,
+body.smartphone-mode #opponent-item-selection-grid .item-card img { width:32px !important; height:32px !important; margin-bottom:4px !important; }
+body.smartphone-mode #item-selection-grid .item-card p,
+body.smartphone-mode #opponent-item-selection-grid .item-card p { word-break:break-word; line-height:1.35; }
+body.smartphone-mode #item-selection-grid .item-card p.text-sm,
+body.smartphone-mode #opponent-item-selection-grid .item-card p.text-sm { font-size:.72rem !important; }
+body.smartphone-mode #item-selection-grid .item-card p.text-xs,
+body.smartphone-mode #opponent-item-selection-grid .item-card p.text-xs { font-size:.58rem !important; margin-top:4px !important; font-weight:400; }
+</style>
 </head>
 <body class="bg-gray-100 flex items-center justify-center min-h-screen">
 <div id="selection-tooltip" class="fixed hidden nes-container bg-white/95 p-2 text-xs z-[100] w-auto pointer-events-none"></div>
@@ -3032,6 +3062,7 @@ function onlineApplyState(data) {
             messageText.textContent = `${getShownName(playerPokemon)} は どうする？`;
         } else {
             messageText.textContent = data.message;
+            battleLogPush(data.message, { dedupe: true });
         }
     }
 
@@ -3555,6 +3586,7 @@ function handleOnlineData(data) {
         movesContainer.style.display = 'none';
 
         if (data.draw) {
+            battleLogPush('ひきわけ！', { kind: 'result', finish: true });
             safeSessionStorage.removeItem('pokemonBattleInProgress');
             messageText.style.display = '';
             messageText.textContent = 'ひきわけ！';
@@ -3575,6 +3607,7 @@ function handleOnlineData(data) {
             saveMatchHistory(guestWon ? 'win' : 'lose', playerTeam, opponentTeam);
         }
         messageText.textContent = guestWon ? 'しょうぶ に かった！' : 'めのまえが まっくら になった…';
+        battleLogPush(messageText.textContent, { kind: 'result', finish: true });
         setTimeout(() => { onlineCleanup(); showOpeningScreen(); }, 1800);
     }
 }
@@ -6813,6 +6846,7 @@ function handleOpponentItemSelect(itemName) {
     
 function startGame(difficultyLevel) {
     battleEndProcessed = false;
+    battleLog.length = 0; battleLogFinished = false;
     if (!teraRuleEnabled) {
         selectedPlayerTeraTypes = selectedPlayerKeys.map(key => (pokemonBaseData[key]?.types || ['ノーマル'])[0]);
         selectedOpponentTeraTypes = selectedOpponentKeys.map(key => (pokemonBaseData[key]?.types || ['ノーマル'])[0]);
@@ -17711,6 +17745,166 @@ return {
     if (opponentSub) opponentSub.style.display = opponentPokemon?.hasSubstitute ? 'inline-block' : 'none';
 }
 // ============================================================
+// バトルログ：表示されたメッセージをターンごとに記録し、いつでも見返せる
+// ============================================================
+const battleLog = [];            // { turn, text, kind }
+let battleLogFinished = false;   // 前の対戦が終わっていたら、次のメッセージで新しいログを始める
+let battleLogModal = null;
+
+function battleLogKind(text) {
+    if (/ひんし|たおれた|めのまえが|ひょうてい|じかんぎれ|もちじかん/.test(text)) return 'faint';
+    if (/こうかは ばつぐん/.test(text)) return 'super';
+    if (/こうかは いまひとつ|こうかが ない|こうかは ないようだ/.test(text)) return 'resist';
+    if (/きゅうしょに あたった/.test(text)) return 'crit';
+    if (/メガシンカ|テラスタル|ダイマックス|Zワザ|ゲッコウガ.*きずな/.test(text)) return 'form';
+    if (/を くりだした|ひっこめた|もどれ|ゆけっ|いけっ|こうたい/.test(text)) return 'switch';
+    if (/しょうぶ に かった|ひきわけ/.test(text)) return 'result';
+    return 'normal';
+}
+function battleLogPush(text, opts) {
+    if (typeof text !== 'string') return;
+    const t = text.trim();
+    if (!t) return;
+    if (/は どうする[？?]?$/.test(t)) return; // 「どうする？」は記録しない
+    if (battleLogFinished) { battleLog.length = 0; battleLogFinished = false; }
+    const last = battleLog[battleLog.length - 1];
+    if (opts && opts.dedupe && last && last.text === t && last.turn === currentTurn) return; // 通信の再送対策
+    const entry = { turn: currentTurn, text: t, kind: (opts && opts.kind) || battleLogKind(t) };
+    battleLog.push(entry);
+    if (opts && opts.finish) battleLogFinished = true;
+    if (battleLogModal && battleLogModal.isOpen()) battleLogModal.refresh();
+}
+const BATTLE_LOG_COLORS = {
+    normal: '#cfd8dc', faint: '#e53935', super: '#fb8c00', resist: '#78909c',
+    crit: '#8e24aa', form: '#7e57c2', switch: '#1e88e5', result: '#43a047'
+};
+function battleLogToText() {
+    let out = '', turn = null;
+    battleLog.forEach(e => {
+        if (e.turn !== turn) { turn = e.turn; out += `${out ? '\n' : ''}【ターン ${turn}】\n`; }
+        out += e.text + '\n';
+    });
+    return out;
+}
+function ensureBattleLogModal() {
+    if (battleLogModal) return battleLogModal;
+    const overlay = document.createElement('div');
+    overlay.id = 'battle-log-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:10px;';
+    const panel = document.createElement('div');
+    panel.style.cssText = 'background:#fff;color:#111;border:4px solid #111;border-radius:8px;width:min(580px,100%);height:min(82vh,720px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.5);';
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:#263238;color:#fff;flex:none;';
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight:700;font-size:1rem;flex:1;';
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button'; copyBtn.textContent = 'コピー';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button'; closeBtn.textContent = 'とじる';
+    [copyBtn, closeBtn].forEach(b => { b.style.cssText = 'padding:5px 12px;border:2px solid #fff;border-radius:6px;background:#455a64;color:#fff;font-size:.85rem;cursor:pointer;'; });
+    head.append(title, copyBtn, closeBtn);
+    const body = document.createElement('div');
+    body.style.cssText = 'flex:1;overflow-y:auto;padding:0 0 8px;background:#fafafa;-webkit-overflow-scrolling:touch;';
+    const legend = document.createElement('div');
+    legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 12px;padding:5px 10px;background:#eceff1;font-size:.72rem;flex:none;border-top:1px solid #cfd8dc;';
+    [['faint','ひんし・時間切れ'],['super','こうかばつぐん'],['resist','いまひとつ'],['crit','きゅうしょ'],['form','メガ・テラス等'],['switch','こうたい']].forEach(([k, label]) => {
+        const i = document.createElement('span');
+        i.innerHTML = `<span style="display:inline-block;width:10px;height:10px;background:${BATTLE_LOG_COLORS[k]};border-radius:2px;margin-right:4px;vertical-align:-1px;"></span>${label}`;
+        legend.appendChild(i);
+    });
+    panel.append(head, body, legend);
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+
+    const render = (stickBottom) => {
+        title.textContent = `📜 バトルログ（${battleLog.length}件）`;
+        body.replaceChildren();
+        if (!battleLog.length) {
+            const empty = document.createElement('div');
+            empty.style.cssText = 'padding:30px 10px;text-align:center;color:#78909c;font-size:.9rem;';
+            empty.textContent = 'まだ ログが ありません';
+            body.appendChild(empty);
+            return;
+        }
+        let turn = null;
+        let rowIdx = 0;
+        battleLog.forEach(e => {
+            if (e.turn !== turn) {
+                turn = e.turn; rowIdx = 0;
+                const h = document.createElement('div');
+                h.style.cssText = 'position:sticky;top:0;z-index:1;padding:4px 10px;background:#37474f;color:#fff;font-weight:700;font-size:.85rem;letter-spacing:.05em;';
+                h.textContent = `ターン ${turn}`;
+                body.appendChild(h);
+            }
+            const row = document.createElement('div');
+            const color = BATTLE_LOG_COLORS[e.kind] || BATTLE_LOG_COLORS.normal;
+            const strong = e.kind === 'faint' || e.kind === 'result';
+            row.style.cssText = `padding:6px 10px 6px 12px;border-left:5px solid ${color};font-size:.9rem;line-height:1.55;background:${rowIdx % 2 ? '#f1f4f6' : '#fff'};${strong ? 'font-weight:700;' : ''}word-break:break-word;`;
+            row.textContent = e.text;
+            body.appendChild(row);
+            rowIdx++;
+        });
+        if (stickBottom) body.scrollTop = body.scrollHeight;
+    };
+    const api = {
+        isOpen: () => overlay.style.display !== 'none',
+        open() { overlay.style.display = 'flex'; render(true); },
+        close() { overlay.style.display = 'none'; },
+        refresh() {
+            const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
+            render(nearBottom);
+        }
+    };
+    closeBtn.onclick = api.close;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) api.close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && api.isOpen()) api.close(); });
+    copyBtn.onclick = async () => {
+        const text = battleLogToText();
+        try { await navigator.clipboard.writeText(text); copyBtn.textContent = 'コピーしました'; }
+        catch (err) {
+            const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); copyBtn.textContent = 'コピーしました'; } catch (e2) { copyBtn.textContent = 'コピー失敗'; }
+            ta.remove();
+        }
+        setTimeout(() => { copyBtn.textContent = 'コピー'; }, 1500);
+    };
+    battleLogModal = api;
+    return api;
+}
+function openBattleLog() { ensureBattleLogModal().open(); }
+// 「ログ」ボタン：対戦中は左上の一覧に、対戦が終わったあとはオープニング画面の右下に出す
+function updateBattleLogButtons(active) {
+    let inBattleBtn = document.getElementById('battle-log-button');
+    if (active && !inBattleBtn) {
+        const stack = document.getElementById('battle-status-stack');
+        if (stack) {
+            inBattleBtn = document.createElement('button');
+            inBattleBtn.id = 'battle-log-button';
+            inBattleBtn.type = 'button';
+            inBattleBtn.className = 'text-sm bg-black/50 text-white p-1 rounded border border-white/60 cursor-pointer';
+            inBattleBtn.textContent = '📜 ログ';
+            inBattleBtn.onclick = openBattleLog;
+            const teamBtn = document.getElementById('opponent-team-button');
+            stack.insertBefore(inBattleBtn, teamBtn ? teamBtn.nextSibling : null);
+        }
+    }
+    if (inBattleBtn) inBattleBtn.style.display = active ? '' : 'none';
+    let fab = document.getElementById('battle-log-fab');
+    const opening = document.getElementById('opening-screen');
+    const showFab = !active && battleLog.length > 0 && !!opening && opening.style.display === 'block';
+    if (showFab && !fab) {
+        fab = document.createElement('button');
+        fab.id = 'battle-log-fab';
+        fab.type = 'button';
+        fab.textContent = '📜 前回のバトルログ';
+        fab.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:900;padding:8px 12px;border:3px solid #111;border-radius:8px;background:#fff;color:#111;font-size:.85rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);';
+        fab.onclick = openBattleLog;
+        document.body.appendChild(fab);
+    }
+    if (fab) fab.style.display = showFab ? '' : 'none';
+}
+
+// ============================================================
 // TOD（タイムオーバーデス）：試合時間20分・持ち時間7分
 //  - 試合時間が切れたら、そのターンの終了時に判定で勝敗を決める
 //    1. 生き残っているポケモンの数  2. 残りHPの割合  3. 残りHPの合計（実数値）
@@ -17827,6 +18021,7 @@ function todJudge() {
 function endGameDraw() {
     if (battleEndProcessed) return;
     battleEndProcessed = true;
+    battleLogPush('ひきわけ！', { kind: 'result', finish: true });
     safeSessionStorage.removeItem('pokemonBattleInProgress');
     disableMoves();
     battleMenu.style.display = 'none';
@@ -17872,6 +18067,7 @@ function todTick() {
     const dt = battleClock.last ? Math.min(120, (now - battleClock.last) / 1000) : 0;
     battleClock.last = now;
     const active = todIsBattleActive();
+    updateBattleLogButtons(active);
     if (!active) {
         if (battleClock.active) {
             battleClock.active = false;
@@ -17913,6 +18109,7 @@ setInterval(todTick, 500);
 function endGame(playerWon) {
     if (battleEndProcessed) return;
     battleEndProcessed = true;
+    battleLogPush(playerWon ? 'しょうぶ に かった！' : 'めのまえが まっくら になった…', { kind: 'result', finish: true });
     // 勝敗確定時に一度だけ専用ジングルを再生する。
     playRetroSound(playerWon ? 'victory' : 'defeat');
 
@@ -17984,6 +18181,7 @@ function endGame(playerWon) {
 }
 
     function showMessage(text, duration = 1500, messageAlreadyGuestView = false, guestMessageOverride = null) {
+    battleLogPush(text);
     return new Promise(resolve => {
         messageText.style.display = '';
         // text は常にローカル画面（オーナーならオーナー視点）に表示する。
