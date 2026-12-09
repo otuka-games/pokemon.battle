@@ -8649,6 +8649,22 @@ btn.onmouseout = () => {
         img.dataset.spriteRequestToken = token;
         // まず従来の第5世代風PNGを表示し、GIF取得後に同じ絵柄のアニメーションへ切り替える。
         img.src = getSpriteUrl(pokemon, back);
+        // イエッサン♂はPokeAPIのBWアニメGIF対象外のため、Showdownの専用アニメGIFを使う。
+        // 男性フォームのファイル名は indeedee.gif（女性フォームは indeedee-f.gif）。
+        if (id === 'indeedee' && !pokemon.megaEvolved) {
+            const staticFallback = img.src;
+            const aniFolder = back
+                ? (pokemon.isShiny ? 'ani-back-shiny' : 'ani-back')
+                : (pokemon.isShiny ? 'ani-shiny' : 'ani');
+            img.onerror = () => {
+                if (img.dataset.spriteRequestToken === token) {
+                    img.onerror = null;
+                    img.src = staticFallback;
+                }
+            };
+            img.src = `https://play.pokemonshowdown.com/sprites/${aniFolder}/indeedee.gif`;
+            return;
+        }
         // これら5匹も他のポケモンと同じ第5世代の静止ドット絵を維持する。
         // 学習データ取得処理と共通のPokeAPI別名表を使い、ゲーム内IDの表記揺れを統一する。
         let apiId = pokemon.pokeApiId || (typeof customPokeApiSlug === 'function' ? customPokeApiSlug(pokemon) : id);
