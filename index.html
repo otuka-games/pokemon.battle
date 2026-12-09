@@ -10325,6 +10325,8 @@ function getAIEffectiveStat(pokemon, statName) {
         );
 
     let effective = Math.max(1, stat * getStatModifier(stage));
+    if (statName !== 'speed' && isAncientBoostActive(pokemon) && getAncientBoostStat(pokemon) === statName) effective *= 1.3;
+    if (statName !== 'speed' && isQuarkChargeActive(pokemon) && getQuarkChargeStat(pokemon) === statName) effective *= 1.3;
     if ((statName === 'defense' || statName === 'spDefense') && pokemon.item?.name === 'しんかのきせき' && canUseEviolite(pokemon)) {
         effective *= 1.5;
     }
