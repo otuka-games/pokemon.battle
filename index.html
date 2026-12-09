@@ -18435,6 +18435,13 @@ isBattleInProgress = false;
         await showMessage('あしもとに くさが おいしげった！');
     }
 
+    // エレキメイカー：登場時にエレキフィールドを展開する。
+    if (playerEntered && playerPokemon.ability === "エレキメイカー" || opponentEntered && opponentPokemon.ability === "エレキメイカー") {
+        field.type = 'electric';
+        field.turns = 5;
+        await showMessage('あしもとに でんきが かけめぐった！');
+    }
+
     if (playerEntered && playerPokemon?.ability === "こだいかっせい" && weather?.type === "sun") await showAncientBoostActivationMessage(playerPokemon);
     if (opponentEntered && opponentPokemon?.ability === "こだいかっせい" && weather?.type === "sun") await showAncientBoostActivationMessage(opponentPokemon);
     if (playerEntered && playerPokemon?.ability === "クォークチャージ" && field?.type === "electric") await showQuarkChargeActivationMessage(playerPokemon);
