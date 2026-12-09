@@ -3554,6 +3554,13 @@ function handleOnlineData(data) {
         battleMenu.style.display = 'none';
         movesContainer.style.display = 'none';
 
+        if (data.draw) {
+            safeSessionStorage.removeItem('pokemonBattleInProgress');
+            messageText.style.display = '';
+            messageText.textContent = 'ひきわけ！';
+            setTimeout(() => { onlineCleanup(); showOpeningScreen(); }, 1800);
+            return;
+        }
         const guestWon = !!data.guestWon;
         playRetroSound(guestWon ? 'victory' : 'defeat');
         safeSessionStorage.removeItem('pokemonBattleInProgress');
@@ -5426,8 +5433,8 @@ function buildSelectionTooltipPanel(p, heading) {
     <p class="text-xs">タイプ: ${p.types.join(' / ')}</p>
     <p class="text-xs">とくせい: ${p.ability}</p>
     <p class="text-xs">せいかく: ${p.nature}</p>
-    <p class="mt-1 font-bold text-xs">種族値:</p>
-    <p class="mt-1 text-xs">H:${p.baseHp} A:${p.baseAttack} B:${p.baseDefense}</p>
+    <p class="mt-1 text-xs">種族値:</p>
+    <p class="text-xs">H:${p.baseHp} A:${p.baseAttack} B:${p.baseDefense}</p>
     <p class="text-xs">C:${p.baseSpAttack} D:${p.baseSpDefense} S:${p.baseSpeed}</p>
     <p class="mt-1 font-bold text-xs">努力値:</p>
     <p class="text-xs">H:${p.evs?.hp ?? 0} A:${p.evs?.atk ?? 0} B:${p.evs?.def ?? 0}</p>
@@ -5440,7 +5447,9 @@ function buildSelectionTooltipPanel(p, heading) {
 function buildMegaStatBlockHtml(f) {
     const total = f.baseHp + f.baseAttack + f.baseDefense + f.baseSpAttack + f.baseSpDefense + f.baseSpeed;
     return `<p class="mt-1 font-bold text-xs" style="color:#6d28d9;">▼${f.name}</p>
-    <p class="text-xs">タイプ: ${f.types.join(' / ')}　とくせい: ${f.ability}</p>
+    <p class="text-xs">タイプ: ${f.types.join(' / ')}</p>
+    <p class="text-xs">とくせい: ${f.ability}</p>
+    <p class="text-xs">種族値:</p>
     <p class="text-xs">H:${f.baseHp} A:${f.baseAttack} B:${f.baseDefense}</p>
     <p class="text-xs">C:${f.baseSpAttack} D:${f.baseSpDefense} S:${f.baseSpeed}（合計${total}）</p>`;
 }
@@ -8886,7 +8895,8 @@ function getTooltipContent(pokemon) {
         <p class="text-xs">せいかく: ${shownPokemon.nature}</p>
         <p class="text-xs">もちもの: ${shownPokemon.item?.name || 'なし'}</p>
 
-        <p class="mt-1 text-xs">
+        <p class="mt-1 text-xs">種族値:</p>
+        <p class="text-xs">
             H:${shownPokemon.baseHp}
             A:${shownPokemon.baseAttack}
             B:${shownPokemon.baseDefense}
@@ -17700,6 +17710,167 @@ return {
     if (playerSub) playerSub.style.display = playerPokemon?.hasSubstitute ? 'inline-block' : 'none';
     if (opponentSub) opponentSub.style.display = opponentPokemon?.hasSubstitute ? 'inline-block' : 'none';
 }
+// ============================================================
+// TOD（タイムオーバーデス）：試合時間20分・持ち時間7分
+//  - 試合時間が切れたら、そのターンの終了時に判定で勝敗を決める
+//    1. 生き残っているポケモンの数  2. 残りHPの割合  3. 残りHPの合計（実数値）
+//    すべて同じなら引き分け
+//  - 行動選択の「持ち時間」が先に0秒になると、判定を待たず敗北
+// ============================================================
+const TOD_MATCH_LIMIT = 20 * 60;
+const TOD_THINK_LIMIT = 7 * 60;
+const battleClock = { active: false, match: TOD_MATCH_LIMIT, think: TOD_THINK_LIMIT, pending: false, judging: false, timedOut: false, last: 0, gid: 0, hud: null };
+
+function todFormat(sec) {
+    const t = Math.max(0, Math.ceil(sec));
+    return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+}
+function todVisible(el) {
+    return !!el && el.style.display !== 'none' && el.getClientRects().length > 0;
+}
+function todIsBattleActive() {
+    const bs = document.getElementById('battle-screen');
+    return !!bs && bs.style.display === 'block' && !battleEndProcessed && !!playerPokemon && !!opponentPokemon && playerTeam.length > 0;
+}
+// プレイヤーが行動（わざ・交代）を選んでいる最中か
+function todPlayerThinking() {
+    if (onlineMode && onlineWaitingForRemote) return false;
+    if (document.getElementById('switch-selection-container')) return true; // ひんし後などの交代先選び
+    if (isBattleInProgress) return false;
+    const container = document.getElementById('moves-container');
+    const firstMoveButton = container && container.querySelector('button');
+    if (!firstMoveButton || firstMoveButton.disabled) return false; // 演出中は数えない
+    return todVisible(document.getElementById('battle-menu')) || todVisible(container);
+}
+function todEnsureHud() {
+    if (battleClock.hud && document.body.contains(battleClock.hud)) return battleClock.hud;
+    const stack = document.getElementById('battle-status-stack');
+    if (!stack) return null;
+    const el = document.createElement('div');
+    el.id = 'battle-clock-display';
+    el.className = 'text-sm bg-black/50 text-white p-1 rounded';
+    el.style.lineHeight = '1.5';
+    const m = document.createElement('div'); m.className = 'tod-match';
+    const t = document.createElement('div'); t.className = 'tod-think';
+    el.append(m, t);
+    stack.insertBefore(el, stack.firstChild);
+    battleClock.hud = el;
+    return el;
+}
+function todRender(thinking) {
+    const el = todEnsureHud();
+    if (!el) return;
+    el.style.display = '';
+    const m = el.querySelector('.tod-match'), t = el.querySelector('.tod-think');
+    m.textContent = '試合時間 ' + todFormat(battleClock.match);
+    m.style.color = battleClock.match <= 60 ? '#ff6b6b' : '';
+    t.textContent = (thinking ? '▶ ' : '') + 'もちじかん ' + todFormat(battleClock.think);
+    t.style.color = battleClock.think <= 60 ? '#ff6b6b' : '';
+}
+// 時間切れ時点のチーム状況から勝敗を判定する
+function todJudge() {
+    const sum = (team) => ({
+        alive: team.filter(p => p && p.currentHp > 0).length,
+        cur: team.reduce((a, p) => a + Math.max(0, (p && p.currentHp) || 0), 0),
+        max: team.reduce((a, p) => a + ((p && p.maxHp) || 0), 0)
+    });
+    const a = sum(playerTeam), b = sum(opponentTeam);
+    const ra = a.max ? a.cur / a.max : 0, rb = b.max ? b.cur / b.max : 0;
+    const pct = (r) => (Math.round(r * 1000) / 10) + '%';
+    if (a.alive !== b.alive) {
+        return { result: a.alive > b.alive ? 'win' : 'lose', reason: `のこりのポケモン　じぶん ${a.alive}ひき　あいて ${b.alive}ひき` };
+    }
+    if (Math.abs(ra - rb) > 1e-9) {
+        return { result: ra > rb ? 'win' : 'lose', reason: `のこりHPの わりあい　じぶん ${pct(ra)}　あいて ${pct(rb)}` };
+    }
+    if (a.cur !== b.cur) {
+        return { result: a.cur > b.cur ? 'win' : 'lose', reason: `のこりHPの ごうけい　じぶん ${a.cur}　あいて ${b.cur}` };
+    }
+    return { result: 'draw', reason: 'すべて おなじ だった！' };
+}
+function endGameDraw() {
+    if (battleEndProcessed) return;
+    battleEndProcessed = true;
+    safeSessionStorage.removeItem('pokemonBattleInProgress');
+    disableMoves();
+    battleMenu.style.display = 'none';
+    movesContainer.style.display = 'none';
+    messageText.style.display = '';
+    messageText.textContent = 'ひきわけ！';
+    if (difficulty === 'online' && onlineRole === 'host') {
+        onlineSendState('result', 'ひきわけ！');
+        onlineSend({ type: 'result', guestWon: false, draw: true, ratingDelta: 0, recordResult: false });
+        setTimeout(() => { onlineCleanup(); showOpeningScreen(); }, 1800);
+        return;
+    }
+    // 引き分けはレート・連勝連敗・戦績を変えない
+    setTimeout(() => { showOpeningScreen(); }, 1800);
+}
+async function todDoJudge() {
+    if (battleClock.judging || battleEndProcessed) return;
+    battleClock.judging = true;
+    const gid = battleClock.gid;
+    disableMoves();
+    const j = todJudge();
+    await showMessage('じかんぎれ！　たいせんは ひょうていに もちこまれた！', 2000);
+    await showMessage(j.reason, 2400);
+    if (battleEndProcessed || gid !== battleClock.gid) return;
+    isBattleInProgress = false;
+    if (j.result === 'draw') endGameDraw();
+    else endGame(j.result === 'win');
+}
+// 持ち時間切れ：判定を待たずに敗北
+async function todPlayerTimeout() {
+    if (battleClock.timedOut || battleEndProcessed) return;
+    battleClock.timedOut = true;
+    const gid = battleClock.gid;
+    disableMoves();
+    const sw = document.getElementById('switch-selection-container');
+    if (sw) sw.remove();
+    await showMessage('もちじかんが なくなってしまった！', 1800);
+    if (battleEndProcessed || gid !== battleClock.gid) return;
+    executeSurrender();
+}
+function todTick() {
+    const now = performance.now();
+    const dt = battleClock.last ? Math.min(5, (now - battleClock.last) / 1000) : 0;
+    battleClock.last = now;
+    const active = todIsBattleActive();
+    if (!active) {
+        if (battleClock.active) {
+            battleClock.active = false;
+            if (battleClock.hud) battleClock.hud.style.display = 'none';
+        }
+        return;
+    }
+    if (!battleClock.active) { // 新しい対戦の開始
+        battleClock.active = true;
+        battleClock.gid++;
+        battleClock.match = TOD_MATCH_LIMIT;
+        battleClock.think = TOD_THINK_LIMIT;
+        battleClock.pending = false;
+        battleClock.judging = false;
+        battleClock.timedOut = false;
+    }
+    const thinking = !battleClock.timedOut && !battleClock.judging && todPlayerThinking();
+    if (battleClock.match > 0) {
+        battleClock.match = Math.max(0, battleClock.match - dt);
+        if (battleClock.match === 0) battleClock.pending = true;
+    }
+    if (thinking) {
+        battleClock.think = Math.max(0, battleClock.think - dt);
+        if (battleClock.think === 0) todPlayerTimeout();
+    }
+    todRender(thinking);
+    // 判定はホスト／1人用のみが行い、ターンの切れ目（演出が終わった後）で実行する
+    if (battleClock.pending && !battleClock.judging && !battleClock.timedOut &&
+        !(onlineMode && onlineRole === 'guest') &&
+        !isBattleInProgress && !document.getElementById('switch-selection-container')) {
+        todDoJudge();
+    }
+}
+setInterval(todTick, 500);
+
 function endGame(playerWon) {
     if (battleEndProcessed) return;
     battleEndProcessed = true;
