@@ -5758,6 +5758,7 @@ async function showAncientBoostActivationMessage(pokemon) {
     };
     if (weather?.type === "sun" && !pokemon.ancientBoostSunAnnounced) {
         pokemon.ancientBoostSunAnnounced = true;
+        pokemon.pendingAncientBoostMessage = false;
         await announce();
         return;
     }
@@ -13607,8 +13608,6 @@ if (attacker.status === 'sleep' && !attacker.isUsingSleepTalk) {
             }
         }
 
-        await showAncientBoostActivationMessage(attacker);
-        await showQuarkChargeActivationMessage(attacker);
         const moveMessage = `${getShownName(attacker)} の ${move.displayName || move.name}！`;
         const isRemoteAttacker = difficulty === 'online' && onlineRole === 'host' && attacker === opponentPokemon;
         await showMessage(
@@ -18484,10 +18483,13 @@ isBattleInProgress = false;
         await showMessage('あしもとに でんきが かけめぐった！');
     }
 
-    if (playerEntered && playerPokemon?.ability === "こだいかっせい" && weather?.type === "sun") await showAncientBoostActivationMessage(playerPokemon);
-    if (opponentEntered && opponentPokemon?.ability === "こだいかっせい" && weather?.type === "sun") await showAncientBoostActivationMessage(opponentPokemon);
-    if (playerEntered && playerPokemon?.ability === "クォークチャージ" && field?.type === "electric") await showQuarkChargeActivationMessage(playerPokemon);
-    if (opponentEntered && opponentPokemon?.ability === "クォークチャージ" && field?.type === "electric") await showQuarkChargeActivationMessage(opponentPokemon);
+    // こだいかっせい・クォークチャージは、天候/フィールドまたはブーストエナジーで
+    // 発動条件を満たしたタイミング＝場に出たときにメッセージを表示する。
+    // 技を使う直前には表示しない。
+    if (playerEntered && playerPokemon?.ability === "こだいかっせい") await showAncientBoostActivationMessage(playerPokemon);
+    if (opponentEntered && opponentPokemon?.ability === "こだいかっせい") await showAncientBoostActivationMessage(opponentPokemon);
+    if (playerEntered && playerPokemon?.ability === "クォークチャージ") await showQuarkChargeActivationMessage(playerPokemon);
+    if (opponentEntered && opponentPokemon?.ability === "クォークチャージ") await showQuarkChargeActivationMessage(opponentPokemon);
 
     // 場に出た直後は「登場して最初の技」（ねこだまし・であいがしら用）
     if (playerEntered && playerPokemon) playerPokemon.firstMovePending = true;
