@@ -8551,6 +8551,18 @@ btn.onmouseout = () => {
     function getPixelSpriteUrl(id, back = false, shiny = false) {
         const base = String(id || '').trim().toLowerCase();
         if (!base) return '';
+        // 第9世代ポケモンは第5世代Showdownスプライトが存在しないため、PokeAPIの公式ドット絵を使う。
+        const modernPixelDex = {
+            'iron-bundle': 991,
+            'iron-moth': 994,
+            'iron-crown': 1023,
+            'indeedee-male': 876
+        };
+        if (modernPixelDex[base]) {
+            const folders = [back ? 'back' : '', shiny ? 'shiny' : ''].filter(Boolean);
+            const path = folders.length ? folders.join('/') + '/' : '';
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${path}${modernPixelDex[base]}.png`;
+        }
         if (base === 'garchomp-mega' && !back) {
             return `https://play.pokemonshowdown.com/sprites/gen6/garchomp-mega.png`;
         }
