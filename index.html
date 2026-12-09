@@ -10403,6 +10403,8 @@ function getAIDamage(move, attacker, defender) {
 
     let power =
         Number(move.power);
+    // トランジスタ：CPUのダメージ予測にも反映。
+    if (attacker.ability === "トランジスタ" && move.type === "でんき" && move.category !== "status") power *= 1.3;
     if (move.name === "おはかまいり") power = getLastRespectsPower(attacker);
 
     // すいりゅうれんだ
@@ -17544,6 +17546,8 @@ if (defender.ability === "わざわいのうつわ") {
 }
 
         let movePower = move.power;
+        // トランジスタ：でんき技の威力を1.3倍。
+        if (attacker.ability === "トランジスタ" && move.type === "でんき" && move.category !== "status") movePower *= 1.3;
         if (move.name === 'ウェザーボール') {
             const ballWeather = attacker.ability === 'メガソーラー' ? 'sun' : (weather?.type || 'none');
             movePower = ballWeather === 'none' ? 50 : 100;
