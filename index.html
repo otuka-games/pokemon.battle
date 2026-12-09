@@ -8578,23 +8578,7 @@ btn.onmouseout = () => {
         const base = String(id || '').trim().toLowerCase();
         if (!base) return '';
 
-        // 第5世代ドット絵が用意されていない5匹は、PokeAPIの公式スプライトを使用。
-        // 画像自体を小さく表示し、既存の pixelated 指定で輪郭をドット調に揃える。
-        const modernPixelDex = {
-            indeedee: 876,       // イエッサン♂
-            ironmoth: 994,       // テツノドクガ
-            regieleki: 894,      // レジエレキ
-            ironbundle: 991,     // テツノツツミ
-            ironcrown: 1023      // テツノカシラ
-        };
-        if (Object.prototype.hasOwnProperty.call(modernPixelDex, base)) {
-            const dex = modernPixelDex[base];
-            const path = back
-                ? (shiny ? 'back/shiny' : 'back')
-                : (shiny ? 'shiny' : '');
-            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${path ? path + '/' : ''}${dex}.png`;
-        }
-
+        // 5匹ともShowdownの第5世代ドット絵（通常・色違い・背面）を使用する。
         if (base === 'garchomp-mega' && !back) {
             return `https://play.pokemonshowdown.com/sprites/gen6/garchomp-mega.png`;
         }
@@ -8665,20 +8649,7 @@ btn.onmouseout = () => {
         img.dataset.spriteRequestToken = token;
         // まず従来の第5世代風PNGを表示し、GIF取得後に同じ絵柄のアニメーションへ切り替える。
         img.src = getSpriteUrl(pokemon, back);
-        // 第8・9世代のポケモンはPokeAPIの第5世代GIFが無いため、ShowdownのアニメーションGIFを直接使う。
-        // 読み込みに失敗したときは、従来の静止画に戻す。
-        if (['indeedee','ironbundle','ironmoth','ironcrown','regieleki'].includes(id) && !pokemon.megaEvolved) {
-            const staticFallback = img.src;
-            const aniFolder = (back ? 'ani-back' : 'ani') + (pokemon.isShiny ? '-shiny' : '');
-            img.onerror = () => {
-                if (img.dataset.spriteRequestToken === token) {
-                    img.onerror = null;
-                    img.src = staticFallback;
-                }
-            };
-            img.src = `https://play.pokemonshowdown.com/sprites/${aniFolder}/${id}.gif`;
-            return;
-        }
+        // これら5匹も他のポケモンと同じ第5世代の静止ドット絵を維持する。
         // 学習データ取得処理と共通のPokeAPI別名表を使い、ゲーム内IDの表記揺れを統一する。
         let apiId = pokemon.pokeApiId || (typeof customPokeApiSlug === 'function' ? customPokeApiSlug(pokemon) : id);
         if (pokemon.megaEvolved && pokemon.megaSpriteFront) {
