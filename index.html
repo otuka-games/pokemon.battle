@@ -5715,6 +5715,18 @@ function getHighestNonHpStat(pokemon) {
 function getQuarkChargeStat(pokemon) {
     return getHighestNonHpStat(pokemon);
 }
+
+// 交代で場を離れたら、天候・フィールド・ブーストエナジーによる
+// 一時的な特性補正を解除する。ブーストエナジーの消費済み状態は保持する。
+function clearTemporaryAbilityBoostOnSwitchOut(pokemon) {
+    if (!pokemon) return;
+    pokemon.ancientBoostActivated = false;
+    pokemon.quarkChargeActivated = false;
+    pokemon.ancientBoostSunAnnounced = false;
+    pokemon.quarkChargeFieldAnnounced = false;
+    pokemon.pendingAncientBoostMessage = false;
+    pokemon.pendingQuarkChargeMessage = false;
+}
 async function showQuarkChargeActivationMessage(pokemon) {
     if (!pokemon) return;
     isQuarkChargeActive(pokemon);
@@ -9124,6 +9136,7 @@ async function executeUTurnSwitch(newIndex) {
     if (oldPokemon.status === 'toxic') oldPokemon.toxicCounter = 1;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
 oldPokemon.choiceLockedMove = null;
+clearTemporaryAbilityBoostOnSwitchOut(oldPokemon);
 
 await showMessage(
     `${getShownName(oldPokemon)} を ひっこめた！`
@@ -9434,6 +9447,7 @@ oldPokemon.seedSource = null;
 if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
 // こだわり系アイテムの技固定は、交代した時点で解除する。
 oldPokemon.choiceLockedMove = null;
+clearTemporaryAbilityBoostOnSwitchOut(oldPokemon);
 
 await showMessage(
     `${getShownName(oldPokemon)} を ひっこめた！`
@@ -9636,6 +9650,7 @@ async function executeOpponentAISwitch(newIndex) {
     if (oldPokemon.status === 'toxic') oldPokemon.toxicCounter = 1;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, false);
     oldPokemon.choiceLockedMove = null;
+clearTemporaryAbilityBoostOnSwitchOut(oldPokemon);
 
 await showMessage(
     `あいて は ${getShownName(oldPokemon)} を ひっこめた！`
@@ -16289,6 +16304,9 @@ pokemon._faintProcessed = true;
         return true;
     }
 
+    // ひんしによる交代でも、場を離れたポケモンの特性補正を解除する。
+    clearTemporaryAbilityBoostOnSwitchOut(opponentPokemon);
+
     // 相手が人間の場合は、相手自身に交代先を選ばせる
     if (difficulty === "online" && onlineRole === "host") {
         // 相手側（ゲスト）が次のポケモンを選ぶ時間。
@@ -16544,6 +16562,8 @@ let top = e.clientY + 20;
 }
 async function executeForcedSwitch(newIndex) {
 
+    // ひんしによる交代でも、場を離れたポケモンの特性補正を解除する。
+    clearTemporaryAbilityBoostOnSwitchOut(playerPokemon);
     // ひんしによる強制交代でも、場を離れたポケモンのやどりぎ状態を解除。
     if (playerPokemon) {
         playerPokemon.seeded = false;
