@@ -5728,8 +5728,8 @@ function clearTemporaryAbilityBoostOnSwitchOut(pokemon) {
     pokemon.pendingQuarkChargeMessage = false;
 }
 async function showQuarkChargeActivationMessage(pokemon) {
-    if (!pokemon) return;
-    isQuarkChargeActive(pokemon);
+    // 技を使う全ポケモンから呼ばれるため、特性が違うポケモンには何も表示しない。
+    if (!pokemon || pokemon.ability !== "クォークチャージ" || !isQuarkChargeActive(pokemon)) return;
     const statLabels = { attack: "こうげき", defense: "ぼうぎょ", spAttack: "とくこう", spDefense: "とくぼう", speed: "すばやさ" };
     const announce = async () => {
         await showMessage(`${getShownName(pokemon)} の クォークチャージ！`);
@@ -5748,9 +5748,9 @@ async function showQuarkChargeActivationMessage(pokemon) {
 
 // ブーストエナジーによる発動メッセージを、技の演出前に表示する。
 async function showAncientBoostActivationMessage(pokemon) {
-    if (!pokemon) return;
-    // 素早さ判定などでまだ発動していない場合も、ここで発動を確認する。
-    isAncientBoostActive(pokemon);
+    // 技を使う全ポケモンから呼ばれるため、特性が違うポケモンには何も表示しない。
+    // こだいかっせいが実際に発動している場合だけメッセージを出す。
+    if (!pokemon || pokemon.ability !== "こだいかっせい" || !isAncientBoostActive(pokemon)) return;
     const statLabels = { attack: "こうげき", defense: "ぼうぎょ", spAttack: "とくこう", spDefense: "とくぼう", speed: "すばやさ" };
     const announce = async () => {
         await showMessage(`${getShownName(pokemon)} の こだいかっせい！`);
