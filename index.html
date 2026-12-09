@@ -8577,6 +8577,24 @@ btn.onmouseout = () => {
     function getPixelSpriteUrl(id, back = false, shiny = false) {
         const base = String(id || '').trim().toLowerCase();
         if (!base) return '';
+
+        // 第5世代ドット絵が用意されていない5匹は、PokeAPIの公式スプライトを使用。
+        // 画像自体を小さく表示し、既存の pixelated 指定で輪郭をドット調に揃える。
+        const modernPixelDex = {
+            indeedee: 876,       // イエッサン♂
+            ironmoth: 994,       // テツノドクガ
+            regieleki: 894,      // レジエレキ
+            ironbundle: 991,     // テツノツツミ
+            ironcrown: 1023      // テツノカシラ
+        };
+        if (Object.prototype.hasOwnProperty.call(modernPixelDex, base)) {
+            const dex = modernPixelDex[base];
+            const path = back
+                ? (shiny ? 'back/shiny' : 'back')
+                : (shiny ? 'shiny' : '');
+            return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${path ? path + '/' : ''}${dex}.png`;
+        }
+
         if (base === 'garchomp-mega' && !back) {
             return `https://play.pokemonshowdown.com/sprites/gen6/garchomp-mega.png`;
         }
