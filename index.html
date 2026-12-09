@@ -5488,7 +5488,11 @@ function openMegaVariantChooser(pokemonKey, onChoose) {
         const img = document.createElement('img');
         img.src = f.spriteFront; img.alt = f.name;
         img.style.cssText = 'display:block;margin:0 auto 6px;height:80px;object-fit:contain;image-rendering:pixelated;';
-        img.onerror = () => { img.style.display = 'none'; };
+        img.onerror = () => {
+            const alt = String(f.spriteFront).replace(/-megaz\.gif$/, '-mega.gif');
+            if (alt !== img.src && alt !== f.spriteFront) { img.onerror = () => { img.style.display = 'none'; }; img.src = alt; }
+            else img.style.display = 'none';
+        };
         const head = document.createElement('div');
         head.style.cssText = 'font-weight:700;font-size:.85rem;text-align:center;';
         head.textContent = `${f.name}（${v.styleLabel}）`;
@@ -8495,6 +8499,8 @@ btn.onmouseout = () => {
                 let slug = match[1].replace(/-shiny$/, '').toLowerCase();
                 // Showdown のメガリザードンX/Yは mega-x / mega-y ではなく megax / megay のファイル名。
                 slug = slug.replace(/-mega-x$/, '-megax').replace(/-mega-y$/, '-megay');
+                // メガZ（ガブリアスZ・ルカリオZ）は専用のドット絵が見つからないため、通常メガの絵で代用する。
+                slug = slug.replace(/-megaz$/, '-mega').replace(/-mega-z$/, '-mega');
                 // ミミッキュのばれたすがたも静止ドット絵の同じ描画系に統一。
                 return getPixelSpriteUrl(slug, back, !!pokemon.isShiny);
             }
@@ -8517,7 +8523,8 @@ btn.onmouseout = () => {
             const megaSlug = String(pokemon.megaSpriteFront).match(/\/([^/?#]+)\.(?:gif|png|webp)(?:[?#].*)?$/i)?.[1];
             if (megaSlug) apiId = megaSlug.toLowerCase()
                 .replace(/-megax$/, '-mega-x')
-                .replace(/-megay$/, '-mega-y');
+                .replace(/-megay$/, '-mega-y')
+                .replace(/-megaz$/, '-mega-z');
         } else if (pokemon.disguiseBroken && id === 'mimikyu') {
             apiId = 'mimikyu-busted';
         } else if (id === 'aegislash') {
@@ -8531,6 +8538,7 @@ btn.onmouseout = () => {
             id === 'basculegion' ? 'basculegion' : null,
             id === 'aegislash' ? 'aegislash' : null,
             id === 'mimikyu' ? 'mimikyu' : null,
+            pokemon.megaEvolved && /-mega-z$/.test(apiId) ? apiId.replace(/-mega-z$/, '-mega') : null,
             pokemon.megaEvolved ? id : null
         ].filter(Boolean))];
         let data = null;
