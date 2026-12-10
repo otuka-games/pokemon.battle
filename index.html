@@ -12598,13 +12598,15 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         }
 
         const result = await applyDamage(attacker, defender, actualDamage, move, defenderUI);
-        if (result && result.hit !== false && actualDamage > 0 && !hitSubstitute && !blockedByProtect && defender.currentHp > 0) {
+        if (result && result.hit !== false && actualDamage > 0 && !hitSubstitute && !blockedByProtect && defender.currentHp > 0 && !move._fieldAbilityTriggered) {
             if (defender.ability === 'すなはき') {
+                move._fieldAbilityTriggered = true;
                 weather.type = 'sandstorm';
                 weather.turns = 5;
                 updateWeatherIndicator();
                 await showMessage(`${defender.name} の すなはき！ すなあらしが ふきはじめた！`);
             } else if (defender.ability === 'こぼれダネ') {
+                move._fieldAbilityTriggered = true;
                 field.type = 'grass';
                 field.turns = 5;
                 updateFieldIndicator();
@@ -12790,6 +12792,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
     }
 
     async function handleAttackCore(attacker, defender, move, isFirstAttacker) {
+        if (move) move._fieldAbilityTriggered = false;
         if (move?.isZMove && !move._zVisualPlayed) {
             move._zVisualPlayed = true;
             await playBattleTransformationEffect('zmove', attacker);
