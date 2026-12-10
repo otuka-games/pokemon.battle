@@ -5940,6 +5940,7 @@ function useZMove(pokemon){
     seedSource: null
 };
         instance.item = null;
+        instance.unburdenActive = false;
         instance.isFlinched = false;
         instance.usedZMove = false;
         instance.selectedZMove = null;
@@ -9143,9 +9144,28 @@ function showUTurnSwitchSelection() {
 }
 
 
+// かるわざ・さいせいりょくの共通処理
+function markItemConsumed(pokemon) {
+    if (pokemon?.ability === 'かるわざ') pokemon.unburdenActive = true;
+}
+async function applyRegeneratorOnExit(pokemon) {
+    if (!pokemon || pokemon.ability !== 'さいせいりょく' || pokemon.currentHp <= 0) return;
+    const heal = Math.floor(pokemon.maxHp / 3);
+    const before = pokemon.currentHp;
+    pokemon.currentHp = Math.min(pokemon.maxHp, pokemon.currentHp + heal);
+    if (pokemon.currentHp > before) {
+        await showMessage(`${pokemon.name} は さいせいりょくで HPを かいふくした！`);
+        updateHpBars();
+    }
+}
+async function preparePokemonToLeave(pokemon) {
+    await applyRegeneratorOnExit(pokemon);
+    if (pokemon) pokemon.unburdenActive = false;
+}
 async function executeUTurnSwitch(newIndex) {
 
     const oldPokemon = playerPokemon;
+    await preparePokemonToLeave(oldPokemon);
     // もうどくのダメージ段階は交代でリセットする。
     if (oldPokemon.status === 'toxic') oldPokemon.toxicCounter = 1;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
@@ -9452,6 +9472,7 @@ if (difficulty !== "online") {
 }
 
 const oldPokemon = playerPokemon;
+await preparePokemonToLeave(oldPokemon);
 // もうどくのダメージ段階は交代でリセットする。
 if (oldPokemon.status === 'toxic') oldPokemon.toxicCounter = 1;
 // やどりぎは場にかかる効果。交代したポケモンからは解除する。
@@ -9658,6 +9679,7 @@ async function executeOpponentAISwitch(newIndex) {
 
     const oldPokemon =
     opponentPokemon;
+    await preparePokemonToLeave(oldPokemon);
     // もうどくのダメージ段階は交代でリセットする。
     if (oldPokemon.status === 'toxic') oldPokemon.toxicCounter = 1;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, false);
@@ -10393,6 +10415,7 @@ function getAIEffectiveStat(pokemon, statName) {
         if (pokemon.status === 'paralyze') effective *= 0.5;
         effective *= getWeatherSpeedMultiplier(pokemon);
         if (pokemon.item?.name === 'こだわりスカーフ') effective *= 1.5;
+        if (pokemon.ability === 'かるわざ' && pokemon.unburdenActive) effective *= 2;
         if (isAncientBoostActive(pokemon) && getAncientBoostStat(pokemon) === 'speed') effective *= 1.5;
     }
     return Math.max(1, effective);
@@ -12531,7 +12554,8 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
     if (['メガストーン', 'Zクリスタル'].includes(itemName)) return false;
 
     // 持ち物の削除とメッセージ表示を同じ場所で実行する。
-    defender.item = null;
+    markItemConsumed(defender);
+        defender.item = null;
     await showMessage(`${itemName} を はたきおとした！`);
     return true;
 }
@@ -12553,7 +12577,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
                 !ignoreSash
             ) {
                 actualDamage = hpBeforeHit - 1;
-                defender.item.used = true;
+                defender.item.used = true; markItemConsumed(defender);
                 survivalMessage = `${defender.name} は きあいのタスキで もちこたえた！`;
             } else if (defender.ability === 'がんじょう' && hpBeforeHit === defender.maxHp) {
                 actualDamage = hpBeforeHit - 1;
@@ -12574,6 +12598,19 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         }
 
         const result = await applyDamage(attacker, defender, actualDamage, move, defenderUI);
+        if (result && result.hit !== false && actualDamage > 0 && !hitSubstitute && !blockedByProtect && defender.currentHp > 0) {
+            if (defender.ability === 'すなはき') {
+                weather.type = 'sandstorm';
+                weather.turns = 5;
+                updateWeatherIndicator();
+                await showMessage(`${defender.name} の すなはき！ すなあらしが ふきはじめた！`);
+            } else if (defender.ability === 'こぼれダネ') {
+                field.type = 'grass';
+                field.turns = 5;
+                updateFieldIndicator();
+                await showMessage(`${defender.name} の こぼれダネ！ グラスフィールドが はりめぐらされた！`);
+            }
+        }
         if (move?.isDynamaxMove && actualDamage > 0 && result && result.hit !== false) {
             await applyDynamaxMoveEffect(attacker, defender, move);
         }
@@ -12653,7 +12690,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         // ノーマルジュエル：威力アップに使って消費
         if (isDamaging && dealt > 0 && attacker.item?.name === 'ノーマルジュエル' && !attacker.item.used &&
             attacker.ability !== 'スカイスキン' && getItemMoveTypes(move).includes('ノーマル')) {
-            attacker.item.used = true;
+            attacker.item.used = true; markItemConsumed(attacker);
             await showMessage(`${attacker.name} の ノーマルジュエルが ノーマルタイプの 威力を 高めた！`);
         }
 
@@ -12680,7 +12717,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
 
         // ふうせん：攻撃を受けて割れる
         if (defender.item?.name === 'ふうせん' && !defender.item.used && defender.currentHp > 0) {
-            defender.item.used = true;
+            defender.item.used = true; markItemConsumed(defender);
             await showMessage(`${defender.name} の ふうせんが われた！`);
             const spr = defender === playerPokemon ? player.sprite : opponent.sprite;
             if (spr) updatePokemonFloatVisual(defender, spr);
@@ -12689,7 +12726,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         // じゃくてんほけん：弱点を突かれて耐えたら こうげき・とくこう +2
         if (defender.item?.name === 'じゃくてんほけん' && !defender.item.used && defender.currentHp > 0 &&
             defender.ability !== 'ふしぎなまもり' && isMoveSuperEffectiveOn(move, defender)) {
-            defender.item.used = true;
+            defender.item.used = true; markItemConsumed(defender);
             await showMessage(`${defender.name} の じゃくてんほけん！`);
             defender.statStages.attack = Math.min(6, (defender.statStages.attack || 0) + 2);
             defender.statStages.spAttack = Math.min(6, (defender.statStages.spAttack || 0) + 2);
@@ -12705,7 +12742,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
             const activeIdx = atkIsPlayer ? playerActiveIndex : opponentActiveIndex;
             const candidates = team.map((p, idx) => ({ p, idx })).filter(({ p, idx }) => idx !== activeIdx && p.currentHp > 0);
             if (candidates.length > 0) {
-                defender.item.used = true;
+                defender.item.used = true; markItemConsumed(defender);
                 await showMessage(`${defender.name} は レッドカードを ${attacker.name} に つきつけた！`);
                 if (attacker.dynamaxActive) {
                     await showMessage('しかし ダイマックスしていて ひきずりだせなかった！');
@@ -12735,13 +12772,13 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         if (!lowered) return false;
         if (defender === playerPokemon) {
             if (!playerTeam.some((p, idx) => idx !== playerActiveIndex && p.currentHp > 0)) return false;
-            defender.item.used = true;
+            defender.item.used = true; markItemConsumed(defender);
             await showMessage(`${defender.name} は だっしゅつパックで ひっこんだ！`);
             uTurnSwitched = true;
             await showUTurnSwitchSelection();
         } else {
             if (!opponentTeam.some((p, idx) => idx !== opponentActiveIndex && p.currentHp > 0)) return false;
-            defender.item.used = true;
+            defender.item.used = true; markItemConsumed(defender);
             await showMessage(`あいての ${defender.name} は だっしゅつパックで ひっこんだ！`);
             const nextIndex = await onlinePickOpponentPivotIndex();
             if (nextIndex !== -1) {
@@ -14175,7 +14212,7 @@ async function handleMultiHit(attacker, defender, move) {
                 !ignoreSash
             ) {
                 actualDamage = hpBeforeHit - 1;
-                defender.item.used = true;
+                defender.item.used = true; markItemConsumed(defender);
                 survivalMessage = `${defender.name} は きあいのタスキで もちこたえた！`;
             } else if (
                 defender.ability === 'がんじょう' &&
@@ -14452,7 +14489,7 @@ for(let hit = 0; hit < hitCount; hit++){
         hpBeforeHit === defender.maxHp &&
         !ignoreSash
     ) {
-        defender.item.used = true;
+        defender.item.used = true; markItemConsumed(defender);
         defender.currentHp = 1;
         await showMessage(
             `${defender.name} は きあいのタスキで もちこたえた！`
@@ -15142,7 +15179,8 @@ if (!move?.isDynamaxMove) {
         `${target.name} の のうりょくが もとにもどった！`
     );
 
-    target.item = null;
+    markItemConsumed(target);
+        target.item = null;
 }
 
                         updateStatDisplay(
@@ -17394,6 +17432,7 @@ function chooseBestOpponentSwitch() {
         if (pokemon.item && pokemon.item.name === 'こだわりスカーフ') {
             speed *= 1.5;
         }
+        if (pokemon.ability === 'かるわざ' && pokemon.unburdenActive) speed *= 2;
         return speed;
     }
 
@@ -17425,7 +17464,7 @@ async function applyGeigekiScopeOnEnter(pokemon) {
     
     async function checkAndUseItem(pokemon) {
         if (pokemon.item && pokemon.item.name === "オボンの実" && !pokemon.item.used && pokemon.currentHp > 0 && pokemon.currentHp <= pokemon.maxHp / 2) {
-            pokemon.item.used = true;
+            pokemon.item.used = true; markItemConsumed(pokemon);
             const healAmount = Math.floor(pokemon.maxHp / 4);
             pokemon.currentHp = Math.min(pokemon.maxHp, pokemon.currentHp + healAmount);
             await showMessage(`${pokemon.name} は オボンの実で かいふくした！`);
