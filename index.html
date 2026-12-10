@@ -15012,6 +15012,24 @@ defender.lastDamageTaken = damage;
 defender.lastDamageCategory = move.category;
 defender.lastAttacker = attacker;
 
+// すなはき・こぼれダネ：実際に相手本体へダメージが入った共通地点で判定する。
+// 通常技・専用処理・連続技のいずれも applyDamage() を通るため、ここで一度だけ発動する。
+if (damage > 0 && move && !move._fieldAbilityTriggered) {
+    if (defender.ability === 'すなはき') {
+        move._fieldAbilityTriggered = true;
+        weather.type = 'sandstorm';
+        weather.turns = 5;
+        updateWeatherIndicator();
+        await showMessage(`${defender.name} の すなはき！ すなあらしが ふきはじめた！`);
+    } else if (defender.ability === 'こぼれダネ') {
+        move._fieldAbilityTriggered = true;
+        field.type = 'grass';
+        field.turns = 5;
+        updateFieldIndicator();
+        await showMessage(`${defender.name} の こぼれダネ！ グラスフィールドが はりめぐらされた！`);
+    }
+}
+
 // きあいのタスキ：通常技だけでなくダイマックスわざでも、満タンからの致死ダメージを受けたら判定する。
 // ダイマックス中は最大HPも増えているため、その時点の currentHp / maxHp で満タンを判定する。
 const sashItem = defender.item;
