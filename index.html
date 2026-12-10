@@ -14044,6 +14044,21 @@ if ((move.name === 'ねこだまし' || move.name === 'であいがしら') && !
     return false;
 }
 
+// ノーマルジュエル：技の処理・技名表示より先に威力アップを告知する。
+// ねこだまし等の先制技でも「ジュエル→技」の順番になる。
+if (
+    move.category !== 'status' &&
+    attacker.item?.name === 'ノーマルジュエル' &&
+    !attacker.item.used &&
+    attacker.ability !== 'スカイスキン' &&
+    getItemMoveTypes(move).includes('ノーマル')
+) {
+    attacker.item.used = true;
+    markItemConsumed(attacker);
+    move._normalGemAnnounced = true;
+    await showMessage(`${attacker.name} の ノーマルジュエルで 威力が あがった！`);
+}
+
 // ============================================================
 // ふきとばし：相手を控えのポケモンと強制的に入れかえる
 // ============================================================
