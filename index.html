@@ -17600,6 +17600,21 @@ const defStageFix = (stage) =>
         if (move.name === 'カタストロフィ') {
             return { damage: Math.max(1, Math.floor(defender.currentHp / 2)), effectivenessMessage: '' };
         }
+
+        // がむしゃら：相手の現在HPを自分の現在HPと同じにする。
+        // 相手のHPが自分以下なら失敗し、ゴーストタイプにはノーマル技として無効。
+        if (move.name === 'がむしゃら') {
+            const effectiveness = calculateTypeEffectiveness('ノーマル', defender.types || []);
+            if (effectiveness === 0) {
+                return { damage: 0, effectivenessMessage: 'しかし こうげきは きかなかった！' };
+            }
+            const endeavorDamage = Math.max(0, defender.currentHp - attacker.currentHp);
+            if (endeavorDamage <= 0) {
+                return { damage: 0, effectivenessMessage: 'しかし うまく きまらなかった！' };
+            }
+            return { damage: endeavorDamage, effectivenessMessage: '' };
+        }
+
         let attackStat, defenseStat;
         if (move.category === 'physical') {
 
