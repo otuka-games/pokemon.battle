@@ -12601,6 +12601,8 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         itemHookDepth++;
         const hpBefore = defender ? defender.currentHp : 0;
         const stagesBefore = defender && defender.statStages ? { ...defender.statStages } : null;
+        // オーバーヒート等、技を使った側自身の能力ダウンも記録する。
+        const attackerStagesBefore = attacker && attacker.statStages ? { ...attacker.statStages } : null;
         let result;
         try {
             result = await handleAttackCore(attacker, defender, move, isFirstAttacker);
@@ -12608,7 +12610,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
             itemHookDepth--;
         }
         if (result) return result;
-        return await applyAfterAttackItems(attacker, defender, move, hpBefore, stagesBefore);
+        return await applyAfterAttackItems(attacker, defender, move, hpBefore, stagesBefore, attackerStagesBefore);
     }
 
     function getItemMoveTypes(move) {
@@ -12630,8 +12632,8 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         updateStatDisplay(opponentPokemon, document.getElementById('opponent-stat-display'));
     }
 
-    async function applyAfterAttackItems(attacker, defender, move, hpBefore, stagesBefore) {
-        if (!attacker || !defender || !move || attacker === defender) return false;
+    async function applyAfterAttackItems(attacker, defender, move, hpBefore, stagesBefore, attackerStagesBefore) {
+        if (!attacker || !defender || !move) return false;
         const isActive = p => p === playerPokemon || p === opponentPokemon;
         const isDamaging = move.category !== 'status';
         const dealt = Math.max(0, hpBefore - defender.currentHp);
@@ -12658,7 +12660,9 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         }
 
         if (!isDamaging || dealt <= 0) {
-            // 変化技で能力を下げられた場合のだっしゅつパックだけ判定する
+            // 技を使った側自身の能力ダウン（オーバーヒート等）を先に判定する。
+            if (await checkEjectPack(attacker, attacker, attackerStagesBefore)) return true;
+            // 相手の能力を下げる変化技も従来どおり判定する。
             return await checkEjectPack(attacker, defender, stagesBefore);
         }
 
@@ -12702,7 +12706,9 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
             }
         }
 
-        // だっしゅつパック：能力を下げられたら交代
+        // だっしゅつパック：技を使った側自身の能力ダウンも判定する（オーバーヒート等）。
+        if (await checkEjectPack(attacker, attacker, attackerStagesBefore)) return true;
+        // 相手側の能力ダウンも判定する。
         return await checkEjectPack(attacker, defender, stagesBefore);
     }
 
