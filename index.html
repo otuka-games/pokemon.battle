@@ -14430,6 +14430,26 @@ for(let hit = 0; hit < hitCount; hit++){
     );
     defender.lastAttacker = attacker;
 
+    // 通常攻撃の本体ダメージ処理は applyDamage() を経由せず、
+    // handleAttackCore 内で直接HPを減らすため、ここで被弾時特性を発動させる。
+    // move._fieldAbilityTriggered は handleAttackCore の開始時に初期化し、
+    // 親子愛などの複数ヒットでも技1回につき1度だけ発動させる。
+    if (currentDamage > 0 && !move._fieldAbilityTriggered) {
+        if (defender.ability === 'すなはき') {
+            move._fieldAbilityTriggered = true;
+            weather.type = 'sandstorm';
+            weather.turns = 5;
+            updateWeatherIndicator();
+            await showMessage(`${defender.name} の すなはき！ すなあらしが ふきはじめた！`);
+        } else if (defender.ability === 'こぼれダネ') {
+            move._fieldAbilityTriggered = true;
+            field.type = 'grass';
+            field.turns = 5;
+            updateFieldIndicator();
+            await showMessage(`${defender.name} の こぼれダネ！ グラスフィールドが はりめぐらされた！`);
+        }
+    }
+
     // ダメージ後のHP表示・被弾シェイク・振動を先に実行し、その後ではたきおとすのメッセージを出す。
     if (currentDamage > 0) {
         updateHpBars();
