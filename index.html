@@ -621,18 +621,10 @@
         /* ===== 検索ツールバー（ポケモン・もちもの） ===== */
         .poke-search-toolbar { max-width: 860px; margin: 0 auto 14px; display: flex; flex-direction: column; gap: 8px; }
         .poke-search-toolbar .pst-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
-        .poke-search-toolbar .pst-chip { border: 2px solid #333; border-radius: 999px; padding: 4px 10px; font-size: .75rem; line-height: 1.3; cursor: pointer; background: #fff; color: #111; min-height: 30px; }
-        /* ダークモードでも明るいタイプ色の文字は黒で固定する */
-        body.dark-mode .poke-search-toolbar .pst-chip.bg-yellow-300,
-        body.dark-mode .poke-search-toolbar .pst-chip.bg-cyan-300,
-        body.dark-mode .poke-search-toolbar .pst-chip.bg-lime-500,
-        body.dark-mode .poke-search-toolbar .pst-chip.bg-slate-400,
-        body.dark-mode .poke-search-toolbar .pst-chip.bg-pink-300 {
-            color: #111 !important;
-        }
+        .poke-search-toolbar .pst-chip { border: 2px solid #333; border-radius: 999px; padding: 4px 10px; font-size: .75rem; line-height: 1.3; cursor: pointer; background: #fff !important; color: #111 !important; min-height: 30px; }
         .poke-search-toolbar .pst-chip[aria-pressed="true"] { box-shadow: 0 0 0 3px #f59e0b; font-weight: 800; transform: translateY(-1px); }
-        .poke-search-toolbar .pst-toggle[aria-pressed="true"] { background: #fde68a; }
-        .poke-search-toolbar .pst-reset { background: #e2e8f0; }
+        .poke-search-toolbar .pst-toggle[aria-pressed="true"] { background: #fde68a !important; }
+        .poke-search-toolbar .pst-reset { background: #e2e8f0 !important; }
         .poke-search-toolbar .pst-sort { font-size: .75rem; color: #fff; text-shadow: 1px 1px #111; display: inline-flex; align-items: center; gap: 4px; }
         .poke-search-toolbar .pst-sort select { padding: 4px 6px; border: 2px solid #333; border-radius: 6px; color: #111; background: #fff; font-size: .8rem; }
         .poke-search-toolbar .pst-input { width: 100%; max-width: 520px; padding: 10px 12px; border: 2px solid #333; border-radius: 8px; color: #111; background: #fff; font-size: 16px; box-sizing: border-box; }
@@ -3835,24 +3827,7 @@ let isBattleInProgress = false;
     const POKE_API_BASE_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/";
     const backgroundImages = [ 'morii.png' ];
     const typeColors = {
-        ノーマル: 'bg-stone-400 text-white',
-        ほのお: 'bg-orange-500 text-white',
-        みず: 'bg-blue-500 text-white',
-        でんき: 'bg-yellow-300 text-black',
-        くさ: 'bg-green-500 text-white',
-        こおり: 'bg-cyan-300 text-black',
-        かくとう: 'bg-red-700 text-white',
-        どく: 'bg-purple-600 text-white',
-        じめん: 'bg-amber-700 text-white',
-        ひこう: 'bg-sky-400 text-white',
-        エスパー: 'bg-pink-500 text-white',
-        むし: 'bg-lime-500 text-black',
-        いわ: 'bg-yellow-700 text-white',
-        ゴースト: 'bg-violet-700 text-white',
-        ドラゴン: 'bg-indigo-700 text-white',
-        あく: 'bg-slate-700 text-white',
-        はがね: 'bg-slate-400 text-black',
-        フェアリー: 'bg-pink-300 text-black',
+        ノーマル: 'bg-gray-200 text-black', ほのお: 'bg-red-500 text-white', みず: 'bg-blue-500 text-white', でんき: 'bg-yellow-400 text-black', くさ: 'bg-green-500 text-white', こおり: 'bg-cyan-300 text-black', かくとう: 'bg-red-700 text-white', どく: 'bg-purple-600 text-white', じめん: 'bg-yellow-600 text-white', ひこう: 'bg-indigo-400 text-white', エスパー: 'bg-pink-500 text-white', むし: 'bg-lime-500 text-black', いわ: 'bg-yellow-700 text-white', ゴースト: 'bg-indigo-800 text-white', ドラゴン: 'bg-indigo-600 text-white', あく: 'bg-gray-800 text-white', はがね: 'bg-gray-500 text-white', フェアリー: 'bg-pink-300 text-black', 神: 'bg-gray-200 text-black',神s: 'bg-gray-200 text-black',
     };
 
     // PokeAPI公式スプライトリポジトリのタイプ・アイテム画像。
@@ -4039,6 +4014,10 @@ let isBattleInProgress = false;
         'リリバのみ': 'はがね',
         'ロゼルのみ': 'フェアリー',
     };
+    // まもるを貫通する特性（ふかしのこぶし・つらぬくドリル）
+    function ignoresProtectAbility(pokemon) { return pokemon?.ability === 'ふかしのこぶし' || pokemon?.ability === 'つらぬくドリル'; }
+    let magicBounceActive = false;
+    const MAGIC_BOUNCE_FIELD_MOVES = ['ステルスロック','まきびし','どくびし','ねばねばネット'];
     const PULSE_MOVES = ['みずのはどう','あくのはどう','りゅうのはどう','はどうだん','だいちのはどう','こんげんのはどう'];
     function resistBerryApplies(defender, attackTypes, typeMultiplier) {
         const it = defender && defender.item;
@@ -4131,6 +4110,8 @@ let isBattleInProgress = false;
         ['hp','HPが高い順'],['atk','こうげきが高い順'],['def','ぼうぎょが高い順'],
         ['spa','とくこうが高い順'],['spd','とくぼうが高い順'],['spe','すばやさが高い順']
     ];
+    // 検索のタイプ欄に出すのは公式の18タイプだけ（ボタンは他と同じ白）。
+    const POKEMON_FILTER_TYPES = ['ノーマル','ほのお','みず','でんき','くさ','こおり','かくとう','どく','じめん','ひこう','エスパー','むし','いわ','ゴースト','ドラゴン','あく','はがね','フェアリー'];
     const pokemonFilterState = { player: null, opponent: null };
     function getPokemonFilterCtx(side) {
         const isPlayer = side === 'player';
@@ -4161,8 +4142,8 @@ let isBattleInProgress = false;
         typeRow.className = 'pst-row';
         typeRow.setAttribute('role', 'group');
         typeRow.setAttribute('aria-label', 'タイプで絞り込み（選んだタイプをすべて持つポケモン）');
-        Object.keys(typeColors).forEach(t => {
-            const b = makeSearchChip(t, typeColors[t]);
+        POKEMON_FILTER_TYPES.forEach(t => {
+            const b = makeSearchChip(t, '');
             b.addEventListener('click', () => {
                 if (st.types.has(t)) st.types.delete(t); else st.types.add(t);
                 syncPokemonToolbar(side); applyPokemonFilters(side);
@@ -4512,7 +4493,7 @@ let isBattleInProgress = false;
         Slowking: { name: "ヤドキング", id: "slowking", types: ["みず", "エスパー"], baseHp: 95, baseAttack: 75, baseDefense: 80, baseSpAttack: 100, baseSpDefense: 110, baseSpeed: 30, ability: "さいせいりょく", evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 4, spe: 0 }, ai: "defensive", nature: "ずぶとい", moves: [{name:'ねっとう',power:80,pp: 24,type:'みず',category:'special',accuracy:100,secondary:{chance:30,effect:'status',status:'burn'}}, { name: "サイコキネシス", power: 90, pp: 16, type: "エスパー", category: "special", accuracy: 100,secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 }  }, { name:"なまける", type:"ノーマル", category:"status", pp: 8, accuracy:101}, { name: "れいとうビーム", power: 90, pp: 16, type: "こおり", category: "special", accuracy: 100 ,secondary: { chance: 10, effect: 'status', status: 'freeze' }}] },
         Infernape: { name: "ゴウカザル", id: "infernape", types: ["ほのお", "かくとう"], baseHp: 76, baseAttack: 104, baseDefense: 71, baseSpAttack: 104, baseSpDefense: 71, baseSpeed: 108, ability: "もうか", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai: "aggressive", nature: "ようき", moves: [{ name: "フレアドライブ", power: 120, pp: 24, type: "ほのお", category: "physical", accuracy: 100, isContact: true, secondary: { chance: 10, effect: 'status', status: 'burn' } }, { name: "インファイト", power: 120, pp: 8, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} }, { name: "マッハパンチ", power: 40, pp: 48, type: "かくとう", category: "physical", accuracy: 100, priority: 1, isContact: true }, { name: "ストーンエッジ", power: 100, pp: 8, type: "いわ", category: "physical", accuracy: 80 }] },
         Empoleon: { name: "エンペルト", id: "empoleon", types: ["みず", "はがね"], baseHp: 84, baseAttack: 86, baseDefense: 88, baseSpAttack: 111, baseSpDefense: 101, baseSpeed: 60, ability: "げきりゅう", evs: { hp: 252, atk: 0, def: 0, spa: 252, spd: 4, spe: 0 }, ai: "defensive", nature: "ひかえめ", moves: [{name:'ねっとう',power:80,pp: 24,type:'みず',category:'special',accuracy:100,secondary:{chance:30,effect:'status',status:'burn'}}, { name: "ラスターカノン", power: 80, pp: 16, type: "はがね", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name:"ステルスロック", type:"いわ", category:"status", pp: 32, accuracy:101}, { name: "れいとうビーム", power: 90, pp: 16, type: "こおり", category: "special", accuracy: 100 ,secondary: { chance: 10, effect: 'status', status: 'freeze' }}] },
-        Garganacl: { name: "キョジオーン", id: "garganacl", types: ["いわ"], baseHp: 100, baseAttack: 100, baseDefense: 130, baseSpAttack: 45, baseSpDefense: 90, baseSpeed: 35, ability: "きよめのしお", evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 4, spe: 0 }, ai: "defensive", nature: "わんぱく", moves: [{ name: "しおづけ", power: 40, pp: 24, type: "いわ", category: "physical", accuracy: 100 },  { name: "まもる", pp: 16, type: "ノーマル", category: "status", accuracy: 101, priority: 4 }, {name: "じこさいせい", type: "ノーマル", pp: 8, category: "status", accuracy: 100 }, { name:"のろい", type:"ゴースト", category:"status", pp: 16, accuracy:101 }] },
+        Garganacl: { name: "キョジオーン", id: "garganacl", types: ["いわ"], baseHp: 100, baseAttack: 100, baseDefense: 130, baseSpAttack: 45, baseSpDefense: 90, baseSpeed: 35, ability: "きよめのしお", evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 4, spe: 0 }, ai: "defensive", nature: "わんぱく", moves: [{ name:"ステルスロック", type:"いわ", category:"status", pp: 32, accuracy:101}, { name: "しおづけ", power: 40, pp: 24, type: "いわ", category: "physical", accuracy: 100 }, {name: "じこさいせい", type: "ノーマル", pp: 8, category: "status", accuracy: 100 }, { name: "ボディプレス", power: 80, pp: 16, type: "かくとう", category: "physical", accuracy: 100, isContact:true }] },
         TapuBulu: { name: "カプ・ブルル", id: "tapu-bulu", types: ["くさ", "フェアリー"], baseHp: 70, baseAttack: 130, baseDefense: 115, baseSpAttack: 85, baseSpDefense: 95, baseSpeed: 75, ability: "グラスメイカー", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai: "aggressive", nature: "いじっぱり", moves: [{ name: "ウッドホーン", power: 75, pp: 16, type: "くさ", category: "physical", accuracy: 100, isContact: true }, { name: "じゃれつく", power: 90, pp: 16, type: "フェアリー" , category: "physical", accuracy: 90, isContact: true, secondary: { chance: 10, effect: 'stat', stat: 'attack', stage: -1 } }, {name:'はたきおとす',power:65,pp: 32,type:'あく',category:'physical',accuracy:100,isContact:true}, {name:'ばかぢから',power:120,pp: 8,type:'かくとう',category:'physical',accuracy:100,isContact:true,secondary:[{chance:100,effect:'stat',stat:'attack',stage:-1,self:true},{chance:100,effect:'stat',stat:'defense',stage:-1,self:true}]}] },
         TapuFini: { name: "カプ・レヒレ", id: "tapu-fini", types: ["みず", "フェアリー"], baseHp: 70, baseAttack: 75, baseDefense: 115, baseSpAttack: 95, baseSpDefense: 130, baseSpeed: 85, ability: "ミストメイカー", evs: { hp: 252, atk: 0, def: 0, spa: 252, spd: 4, spe: 0 }, ai: "defensive", nature: "ひかえめ", moves: [{ name: "ムーンフォース", power: 95, pp: 24, type: "フェアリー", category: "special", accuracy: 100,secondary: { chance: 30, effect: 'stat', stat: 'spAttack', stage: -1 }  }, {name:'ねっとう',power:80,pp: 24,type:'みず',category:'special',accuracy:100,secondary:{chance:30,effect:'status',status:'burn'}}, { name: "ねがいごと", pp: 16, type: "ノーマル", category: "status", accuracy: 101 }, { name: "めいそう", type: "エスパー", pp: 32, category: "status", accuracy: 101 }] },
         Milotic: { name: "ミロカロス", id: "milotic", types: ["みず"], baseHp: 95, baseAttack: 60, baseDefense: 79, baseSpAttack: 100, baseSpDefense: 125, baseSpeed: 81, ability: "ふしぎなうろこ", evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 4, spe: 0 }, ai: "defensive", nature: "ずぶとい", moves: [{name:'ねっとう',power:80,pp: 24,type:'みず',category:'special',accuracy:100,secondary:{chance:30,effect:'status',status:'burn'}}, { name: "れいとうビーム", power: 90, pp: 16, type: "こおり", category: "special", accuracy: 100 ,secondary: { chance: 10, effect: 'status', status: 'freeze' }}, {name: "じこさいせい", type: "ノーマル", pp: 8, category: "status", accuracy: 100 }, { name: "どくどく", type: "どく", pp: 32, category: "status", accuracy: 90 }] },
@@ -9885,6 +9866,9 @@ async function executeUTurnSwitch(newIndex) {
     // もうどくのダメージ段階は交代でリセットする。
     if (oldPokemon.status === 'toxic') oldPokemon.toxicCounter = 1;
     applyRegeneratorOnSwitchOut(oldPokemon);
+    // やどりぎは場にかかる効果。交代したポケモンからは解除する。
+    oldPokemon.seeded = false;
+    oldPokemon.seedSource = null;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
 oldPokemon.choiceLockedMove = null;
 
@@ -10399,6 +10383,9 @@ async function executeOpponentAISwitch(newIndex) {
     // もうどくのダメージ段階は交代でリセットする。
     if (oldPokemon.status === 'toxic') oldPokemon.toxicCounter = 1;
     applyRegeneratorOnSwitchOut(oldPokemon);
+    // やどりぎは場にかかる効果。交代したポケモンからは解除する。
+    oldPokemon.seeded = false;
+    oldPokemon.seedSource = null;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, false);
     oldPokemon.choiceLockedMove = null;
 
@@ -11834,7 +11821,8 @@ function getAIStatusMoveScore(
 
         if (
             defender.seeded ||
-            defender.types?.includes("くさ")
+            defender.hasSubstitute ||
+            (defender.teraActive ? [defender.teraType] : [].concat(defender.types || [])).includes("くさ")
         ) {
             return -1000;
         }
@@ -13280,7 +13268,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         const hpBeforeHit = defender.currentHp;
         const hitSubstitute = defender.hasSubstitute && !move.isSound;
         const isProtectedSpecialMove = !!(move?.isDynamaxMove || move?.isZMove);
-        const blockedByProtect = defender.isProtected && (defender.isMaxGuard || !isProtectedSpecialMove) && (defender.isMaxGuard || attacker.ability !== 'ふかしのこぶし');
+        const blockedByProtect = defender.isProtected && (defender.isMaxGuard || !isProtectedSpecialMove) && (defender.isMaxGuard || !ignoresProtectAbility(attacker));
         let actualDamage = damage;
         let survivalMessage = '';
 
@@ -14832,7 +14820,7 @@ if (move.category === 'status') {
        if (defender.isProtected && (defender.isMaxGuard || (!move?.isDynamaxMove && !move?.isZMove))) {
 
     // ふかしのこぶしなら貫通
-    if (attacker.ability === "ふかしのこぶし") {
+    if (ignoresProtectAbility(attacker)) {
     } else {
 
         // まず「まもっている！」
@@ -15704,7 +15692,7 @@ attacker.hasMoved = true;
     if (defender.isProtected && (defender.isMaxGuard || (!move?.isDynamaxMove && !move?.isZMove))) {
 
     // ふかしのこぶしなら貫通
-    if (attacker.ability !== "ふかしのこぶし") {
+    if (!ignoresProtectAbility(attacker)) {
 
         if (
             defender.isKingShield &&
@@ -16255,6 +16243,14 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
             await showMessage(`${defender.name} の おうごんのからだで\nしかし うまくきまらなかった！`);
             return;
         }
+        // マジックミラー：相手を対象にする変化技（まきびし等の場に出す技を含む）を使った側にはねかえす
+        if (defender && attacker !== defender && defender.ability === 'マジックミラー' && !magicBounceActive && attacker.ability !== 'かたやぶり' &&
+            (GOOD_AS_GOLD_BLOCKED.includes(move.name) || MAGIC_BOUNCE_FIELD_MOVES.includes(move.name) || move.apiTarget === 'selected-pokemon')) {
+            await showMessage(`${defender.name} の マジックミラー！\nわざを はねかえした！`);
+            magicBounceActive = true;
+            try { await handleStatusMove(defender, attacker, move); } finally { magicBounceActive = false; }
+            return;
+        }
         // いたずらごころ：あくタイプには相手を対象とする変化技が効かない
         const PRANKSTER_TARGETED = ['おにび','どくどく','でんじは','しびれごな','ねむりごな','きのこのほうし','やどりぎのたね','へびにらみ','あやしいひかり','いばる','さいみんじゅつ','くさぶえ','うたう','あくび','どくガス','なきごえ','にらみつける','こわいかお','いやなおと','すなかけ','どろかけ','フェザーダンス','きんぞくおん'];
         if (attacker.ability === 'いたずらごころ' && defender && attacker !== defender && defender.types.includes('あく') && PRANKSTER_TARGETED.includes(move.name)) {
@@ -16419,14 +16415,17 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
     }
 
     break;
-            case 'やどりぎのたね':
-    if (defender.types.includes("くさ")) {
-        message = "こうかがないみたいだ...";
+            case 'やどりぎのたね': {
+    // 公式準拠：くさタイプ（テラスタル中はテラスタイプ）には効かない。
+    // すでに宿っている相手・みがわり中の相手には失敗する。
+    const seedTargetTypes = defender.teraActive ? [defender.teraType] : [].concat(defender.types || []);
+    if (seedTargetTypes.includes("くさ")) {
+        message = `${defender.name} には こうかが ないようだ…`;
         break;
     }
 
-    if (defender.seeded) {
-        message = "しかし きかなかった！";
+    if (defender.seeded || defender.hasSubstitute) {
+        message = "しかし うまくきまらなかった！";
         break;
     }
 
@@ -16435,6 +16434,7 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
 
     message = `${defender.name} に やどりぎを うえつけた！`;
     break;
+            }
             case 'みがわり':
                 if (attacker.hasSubstitute) { message = `しかし うまくきまらなかった！`; } 
                 else {
@@ -16585,8 +16585,6 @@ updateStatDisplay(opponentPokemon, document.getElementById('opponent-stat-displa
 
         await applyWishEndOfTurn();
         if (await applySaltCureEndOfTurn()) return true;
-                  if (await applyLeechSeed(playerPokemon, true)) return true;
-if (await applyLeechSeed(opponentPokemon, false)) return true;
          // ⭐ ムラッ気ミント効果
 if (playerPokemon.ability === 'ムラッけ') {
     await applyMoody(playerPokemon);
@@ -16744,27 +16742,25 @@ if(weather.type === 'snow') {
         async function applyLeechSeed(target, isPlayer) {
     if (!target.seeded || target.currentHp <= 0) return false;
 
-    const damage = Math.floor(target.maxHp / 8);
+    // 公式準拠：マジックガードは間接ダメージを受けず、吸収側も回復しない。
+    if (target.ability === 'マジックガード') return false;
 
-    target.currentHp = Math.max(0, target.currentHp - damage);
+    // 吸い取る量は最大HPの1/8（最低1）。残りHPが少ないときは残りHPぶんだけ。
+    const drain = Math.min(target.currentHp, Math.max(1, Math.floor(target.maxHp / 8)));
+    target.currentHp = Math.max(0, target.currentHp - drain);
+    await showMessage(`${target.name} は やどりぎに たいりょくを うばわれた！`);
 
-    await showMessage(`${target.name} の HPが すいとられた！`);
+    // 回復するのは「種を植えた個体」ではなく、相手側の場にいるポケモン。
+    // 吸い取られた側が倒れても回復は行われる。
+    const receiver = isPlayer ? opponentPokemon : playerPokemon;
+    if (receiver && receiver !== target && receiver.currentHp > 0) {
+        receiver.currentHp = Math.min(receiver.maxHp, receiver.currentHp + drain);
+    }
     updateHpBars();
 
-    // ⭐ ここ追加（最重要）
     if (await checkFainted(target, isPlayer)) return true;
-
-    if (target.seedSource && target.seedSource.currentHp > 0) {
-        target.seedSource.currentHp = Math.min(
-            target.seedSource.maxHp,
-            target.seedSource.currentHp + damage
-        );
-
-        await showMessage(`${target.seedSource.name} は HPを かいふくした！`);
-        updateHpBars();
-    }
     playerPokemon.isProtected = false;
-opponentPokemon.isProtected = false;
+    opponentPokemon.isProtected = false;
 
     return false;
 }
@@ -16936,6 +16932,13 @@ async function handleYawnEffect(pokemon) {
 
     return false;
 }
+        // 公式の順序：たべのこし／くろいヘドロ → やどりぎ → どく・やけど等のダメージ
+        if (await leftoversEffect(playerPokemon, true)) return true;
+        if (await leftoversEffect(opponentPokemon, false)) return true;
+        if (await blackSludgeEffect(playerPokemon, true)) return true;
+        if (await blackSludgeEffect(opponentPokemon, false)) return true;
+        if (await applyLeechSeed(playerPokemon, true)) return true;
+        if (await applyLeechSeed(opponentPokemon, false)) return true;
        if (await handleYawnEffect(playerPokemon)) return true;
 if (await handleYawnEffect(opponentPokemon)) return true;
         if (await applyCurse(playerPokemon, true)) return true;
@@ -16964,8 +16967,6 @@ if (await handleYawnEffect(opponentPokemon)) return true;
             return false;
         }
 
-        if (await leftoversEffect(playerPokemon, true)) return true;
-        if (await leftoversEffect(opponentPokemon, false)) return true;
 
         // くろいヘドロ：どくタイプは回復、それ以外はダメージ
         async function blackSludgeEffect(pokemon, isPlayer) {
@@ -16988,8 +16989,6 @@ if (await handleYawnEffect(opponentPokemon)) return true;
             await new Promise(resolve => setTimeout(resolve, 800));
             return await checkFainted(pokemon, isPlayer);
         }
-        if (await blackSludgeEffect(playerPokemon, true)) return true;
-        if (await blackSludgeEffect(opponentPokemon, false)) return true;
 
         // ラムのみ：かえんだま等で状態異常になった場合もここで治す
         await applyLumBerry(playerPokemon);
