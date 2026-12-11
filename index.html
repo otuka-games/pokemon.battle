@@ -618,6 +618,18 @@
             font-weight: 800;
             line-height: 1.5;
         }
+        /* ===== 検索ツールバー（ポケモン・もちもの） ===== */
+        .poke-search-toolbar { max-width: 860px; margin: 0 auto 14px; display: flex; flex-direction: column; gap: 8px; }
+        .poke-search-toolbar .pst-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+        .poke-search-toolbar .pst-chip { border: 2px solid #333; border-radius: 999px; padding: 4px 10px; font-size: .75rem; line-height: 1.3; cursor: pointer; background: #fff; color: #111; min-height: 30px; }
+        .poke-search-toolbar .pst-chip[aria-pressed="true"] { box-shadow: 0 0 0 3px #f59e0b; font-weight: 800; transform: translateY(-1px); }
+        .poke-search-toolbar .pst-toggle[aria-pressed="true"] { background: #fde68a; }
+        .poke-search-toolbar .pst-reset { background: #e2e8f0; }
+        .poke-search-toolbar .pst-sort { font-size: .75rem; color: #fff; text-shadow: 1px 1px #111; display: inline-flex; align-items: center; gap: 4px; }
+        .poke-search-toolbar .pst-sort select { padding: 4px 6px; border: 2px solid #333; border-radius: 6px; color: #111; background: #fff; font-size: .8rem; }
+        .poke-search-toolbar .pst-input { width: 100%; max-width: 520px; padding: 10px 12px; border: 2px solid #333; border-radius: 8px; color: #111; background: #fff; font-size: 16px; box-sizing: border-box; }
+        .poke-search-toolbar .pst-count, .poke-search-toolbar .pst-empty { text-align: center; font-size: .8rem; color: #fff; text-shadow: 1px 1px #111; margin: 0; }
+        .poke-search-toolbar .pst-empty { font-weight: 800; padding: 10px 0; }
         #player-pokemon-search, #opponent-pokemon-search {
             border: 2px solid #64748b !important;
             border-radius: 12px !important;
@@ -1362,8 +1374,8 @@ ON</button>
             <h2 id="selection-title" class="text-center text-lg md:text-2xl mb-4 text-outline ">せんとうに だす ポケモンを えらんでくれ！</h2>
             <div id="player-selection-preview" class="pokemon-selection-preview" aria-live="polite"></div>
             <div style="max-width:520px;margin:0 auto 14px;">
-                <input id="player-pokemon-search" type="text" autocomplete="off" placeholder="ポケモン名で検索（例：リザードン、ガブリアス）" aria-label="自分のポケモンを検索" style="width:100%;padding:10px;border:2px solid #333;border-radius:6px;color:#111;box-sizing:border-box;">
-                <p style="font-size:.75rem;margin-top:4px;color:#fff;text-shadow:1px 1px #111;">名前の一部を入力すると、候補だけに絞り込まれます。</p>
+                <input id="player-pokemon-search" type="text" autocomplete="off" placeholder="検索（例：ガブ / ほのお ひこう / 特性:いかく / 技:じしん / メガ）" aria-label="自分のポケモンを検索" style="width:100%;padding:10px;border:2px solid #333;border-radius:6px;color:#111;box-sizing:border-box;">
+                <p style="font-size:.75rem;margin-top:4px;color:#fff;text-shadow:1px 1px #111;">スペース区切りで複数条件OK。ひらがな・カタカナどちらでも探せます。タイプ・とくせい・「技:わざ名」でも検索できます。</p>
             </div>
             <div id="pokemon-selection-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
 </div>
@@ -1398,8 +1410,8 @@ ON</button>
             <h2 class="text-center text-lg md:text-2xl mb-4 text-outline">あいての ポケモンを 6匹 えらんでくれ！</h2>
             <div id="opponent-selection-preview" class="pokemon-selection-preview" aria-live="polite"></div>
             <div style="max-width:520px;margin:0 auto 14px;">
-                <input id="opponent-pokemon-search" type="text" autocomplete="off" placeholder="相手のポケモン名で検索（例：リザ、ガブリ）" aria-label="相手のポケモンを検索" style="width:100%;padding:10px;border:2px solid #333;border-radius:6px;color:#111;box-sizing:border-box;">
-                <p style="font-size:.75rem;margin-top:4px;color:#fff;text-shadow:1px 1px #111;">名前の一部を入力すると、候補だけに絞り込まれます。</p>
+                <input id="opponent-pokemon-search" type="text" autocomplete="off" placeholder="検索（例：リザ / みず こおり / 特性:いかく / 技:じしん / メガ）" aria-label="相手のポケモンを検索" style="width:100%;padding:10px;border:2px solid #333;border-radius:6px;color:#111;box-sizing:border-box;">
+                <p style="font-size:.75rem;margin-top:4px;color:#fff;text-shadow:1px 1px #111;">スペース区切りで複数条件OK。ひらがな・カタカナどちらでも探せます。タイプ・とくせい・「技:わざ名」でも検索できます。</p>
             </div>
             <div id="opponent-pokemon-selection-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             </div>
@@ -1914,6 +1926,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const opponentPokemonSearch = document.getElementById('opponent-pokemon-search');
     function filterPokemonSelectionCards(grid, query) {
       if(!grid)return;
+      const toolbarSide = grid === pokemonSelectionGrid ? 'player' : (grid === opponentPokemonSelectionGrid ? 'opponent' : null);
+      if (toolbarSide && typeof pokemonFilterState !== 'undefined' && pokemonFilterState[toolbarSide]) { applyPokemonFilters(toolbarSide); return; }
       const q=String(query||'').trim().toLocaleLowerCase();
       grid.querySelectorAll('[data-pokemon-key]').forEach(card=>{
         const key=card.dataset.pokemonKey;
@@ -2247,7 +2261,19 @@ document.getElementById("reset-no-button");
             for (const [select, options, placeholder] of [[pokemonSelect,pokemonOptions,'ポケモンを選択'],[itemSelect,itemOptions,'持ち物を選択']]) {
                 select.style.cssText = 'min-width:0;width:100%;padding:9px 5px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;font-size:.82rem;';
                 const empty = document.createElement('option'); empty.value = ''; empty.textContent = placeholder; select.appendChild(empty);
-                options.forEach(option => { const el = document.createElement('option'); el.value = option.value; el.textContent = option.label; select.appendChild(el); });
+                if (select === itemSelect) {
+                    // 持ち物はカテゴリごとにまとめて表示（数が増えても探しやすくする）
+                    const groups = new Map();
+                    options.forEach(option => { const c = getItemCategories(option.value)[0]; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(option); });
+                    ITEM_CATEGORIES.forEach(cat => {
+                        const list = groups.get(cat.id); if (!list) return;
+                        const og = document.createElement('optgroup'); og.label = cat.label;
+                        list.forEach(option => { const el = document.createElement('option'); el.value = option.value; el.textContent = option.label; og.appendChild(el); });
+                        select.appendChild(og);
+                    });
+                } else {
+                    options.forEach(option => { const el = document.createElement('option'); el.value = option.value; el.textContent = option.label; select.appendChild(el); });
+                }
             }
             // ポケモン名の入力検索：入力すると候補ボタンが出て、タップ/Enterで選べる
             const normSearch = str => String(str || '').normalize('NFKC').toLowerCase()
@@ -3841,7 +3867,28 @@ let isBattleInProgress = false;
         'あついいわ': 'heat-rock',
         'しめったいわ': 'damp-rock',
         'さらさらいわ': 'smooth-rock',
-        'つめたいいわ': 'icy-rock'
+        'つめたいいわ': 'icy-rock',
+        'ラムのみ': 'lum-berry',
+        'くろいヘドロ': 'black-sludge',
+        'おんみつマント': 'covert-cloak',
+        'ホズのみ': 'chilan-berry',
+        'オッカのみ': 'occa-berry',
+        'イトケのみ': 'passho-berry',
+        'ソクノのみ': 'wacan-berry',
+        'リンドのみ': 'rindo-berry',
+        'ヤチェのみ': 'yache-berry',
+        'ヨプのみ': 'chople-berry',
+        'ビアーのみ': 'kebia-berry',
+        'シュカのみ': 'shuca-berry',
+        'バコウのみ': 'coba-berry',
+        'ウタンのみ': 'payapa-berry',
+        'タンガのみ': 'tanga-berry',
+        'ヨロギのみ': 'charti-berry',
+        'カシブのみ': 'kasib-berry',
+        'ハバンのみ': 'haban-berry',
+        'ナモのみ': 'colbur-berry',
+        'リリバのみ': 'babiri-berry',
+        'ロゼルのみ': 'roseli-berry'
     };
     function getTypeIconUrl(type) {
         const id = TYPE_API_IDS[type];
@@ -3922,9 +3969,398 @@ let isBattleInProgress = false;
         'しめったいわ': { name: 'しめったいわ', description: '持ち主が起こす「あめ」が8ターン続く。'},
         'さらさらいわ': { name: 'さらさらいわ', description: '持ち主が起こす「すなあらし」が8ターン続く。'},
         'つめたいいわ': { name: 'つめたいいわ', description: '持ち主が起こす「ゆき」が8ターン続く。'},
+        'ラムのみ': { name: 'ラムのみ', description: '状態異常（こんらん含む）になると治る。(1回きり)'},
+        'くろいヘドロ': { name: 'くろいヘドロ', description: 'どくタイプは毎ターンHPが1/16回復。それ以外は毎ターンHPが1/8減る。'},
+        'おんみつマント': { name: 'おんみつマント', description: '相手の技の追加効果（状態異常・能力ダウン・ひるみなど）を受けない。'},
+        'ホズのみ': { name: 'ホズのみ', description: 'ノーマルタイプの技のダメージを半減する。(1回きり)'},
+        'オッカのみ': { name: 'オッカのみ', description: '効果ばつぐんのほのおタイプの技のダメージを半減する。(1回きり)'},
+        'イトケのみ': { name: 'イトケのみ', description: '効果ばつぐんのみずタイプの技のダメージを半減する。(1回きり)'},
+        'ソクノのみ': { name: 'ソクノのみ', description: '効果ばつぐんのでんきタイプの技のダメージを半減する。(1回きり)'},
+        'リンドのみ': { name: 'リンドのみ', description: '効果ばつぐんのくさタイプの技のダメージを半減する。(1回きり)'},
+        'ヤチェのみ': { name: 'ヤチェのみ', description: '効果ばつぐんのこおりタイプの技のダメージを半減する。(1回きり)'},
+        'ヨプのみ': { name: 'ヨプのみ', description: '効果ばつぐんのかくとうタイプの技のダメージを半減する。(1回きり)'},
+        'ビアーのみ': { name: 'ビアーのみ', description: '効果ばつぐんのどくタイプの技のダメージを半減する。(1回きり)'},
+        'シュカのみ': { name: 'シュカのみ', description: '効果ばつぐんのじめんタイプの技のダメージを半減する。(1回きり)'},
+        'バコウのみ': { name: 'バコウのみ', description: '効果ばつぐんのひこうタイプの技のダメージを半減する。(1回きり)'},
+        'ウタンのみ': { name: 'ウタンのみ', description: '効果ばつぐんのエスパータイプの技のダメージを半減する。(1回きり)'},
+        'タンガのみ': { name: 'タンガのみ', description: '効果ばつぐんのむしタイプの技のダメージを半減する。(1回きり)'},
+        'ヨロギのみ': { name: 'ヨロギのみ', description: '効果ばつぐんのいわタイプの技のダメージを半減する。(1回きり)'},
+        'カシブのみ': { name: 'カシブのみ', description: '効果ばつぐんのゴーストタイプの技のダメージを半減する。(1回きり)'},
+        'ハバンのみ': { name: 'ハバンのみ', description: '効果ばつぐんのドラゴンタイプの技のダメージを半減する。(1回きり)'},
+        'ナモのみ': { name: 'ナモのみ', description: '効果ばつぐんのあくタイプの技のダメージを半減する。(1回きり)'},
+        'リリバのみ': { name: 'リリバのみ', description: '効果ばつぐんのはがねタイプの技のダメージを半減する。(1回きり)'},
+        'ロゼルのみ': { name: 'ロゼルのみ', description: '効果ばつぐんのフェアリータイプの技のダメージを半減する。(1回きり)'},
         'なにも持たせない': { name: 'なにも持たせない', description: 'とくに効果なし。'},
     };
     
+    // 半減きのみ：持ち主に効果ばつぐんのそのタイプの技のダメージを半減する（ホズのみはノーマル技全般）。
+    const RESIST_BERRIES = {
+        'ホズのみ': 'ノーマル',
+        'オッカのみ': 'ほのお',
+        'イトケのみ': 'みず',
+        'ソクノのみ': 'でんき',
+        'リンドのみ': 'くさ',
+        'ヤチェのみ': 'こおり',
+        'ヨプのみ': 'かくとう',
+        'ビアーのみ': 'どく',
+        'シュカのみ': 'じめん',
+        'バコウのみ': 'ひこう',
+        'ウタンのみ': 'エスパー',
+        'タンガのみ': 'むし',
+        'ヨロギのみ': 'いわ',
+        'カシブのみ': 'ゴースト',
+        'ハバンのみ': 'ドラゴン',
+        'ナモのみ': 'あく',
+        'リリバのみ': 'はがね',
+        'ロゼルのみ': 'フェアリー',
+    };
+    const PULSE_MOVES = ['みずのはどう','あくのはどう','りゅうのはどう','はどうだん','だいちのはどう','こんげんのはどう'];
+    function resistBerryApplies(defender, attackTypes, typeMultiplier) {
+        const it = defender && defender.item;
+        if (!it || it.used) return false;
+        const berryType = RESIST_BERRIES[it.name];
+        if (!berryType || !Array.isArray(attackTypes) || !attackTypes.includes(berryType)) return false;
+        return berryType === 'ノーマル' ? typeMultiplier > 0 : typeMultiplier > 1;
+    }
+    // 状態異常（こんらん含む）をラムのみで治す。攻撃後・ターン終了時に呼ぶ。
+    async function applyLumBerry(pokemon) {
+        if (!pokemon || pokemon.currentHp <= 0 || pokemon.item?.name !== 'ラムのみ' || pokemon.item.used) return false;
+        const hasStatus = pokemon.status != null && pokemon.status !== 'none';
+        const hasConfusion = !!pokemon.isConfused;
+        if (!hasStatus && !hasConfusion) return false;
+        pokemon.item.used = true;
+        const label = hasStatus
+            ? ({ burn:'やけど', paralyze:'まひ', freeze:'こおり', poison:'どく', toxic:'もうどく', sleep:'ねむり' }[pokemon.status] || '状態異常')
+            : 'こんらん';
+        if (hasStatus) { pokemon.status = null; pokemon.statusTurns = 0; pokemon.toxicCounter = 0; }
+        if (hasConfusion) { pokemon.isConfused = false; pokemon.confusionTurns = 0; }
+        await showMessage(`${pokemon.name} は ラムのみで ${label}が なおった！`);
+        updateStatusMarkers();
+        updateHpBars();
+        return true;
+    }
+
+    // ===================== 検索機能（ポケモン・もちもの） =====================
+    // ひらがな／カタカナ・全角／半角・大文字／小文字の違いを無視して比べる。
+    const searchNorm = str => String(str == null ? '' : str).normalize('NFKC').toLowerCase()
+        .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
+        .replace(/[・･\-_]/g, '');
+
+    function isMegaCapablePokemon(p) {
+        if (!p) return false;
+        return !!((typeof MEGA_DATA !== 'undefined' && MEGA_DATA[p.name]) || (typeof MEGA_VARIANTS !== 'undefined' && MEGA_VARIANTS[p.name]));
+    }
+    const pokemonSearchIndexCache = {};
+    function getPokemonSearchIndex(key, p) {
+        let idx = pokemonSearchIndexCache[key];
+        if (idx && idx.src === p) return idx;
+        const megaNames = [];
+        if (typeof MEGA_DATA !== 'undefined' && MEGA_DATA[p.name]?.form?.name) megaNames.push(searchNorm(MEGA_DATA[p.name].form.name));
+        if (typeof MEGA_VARIANTS !== 'undefined' && MEGA_VARIANTS[p.name]) MEGA_VARIANTS[p.name].forEach(v => megaNames.push(searchNorm(v.label)));
+        idx = pokemonSearchIndexCache[key] = {
+            src: p,
+            name: searchNorm(p.name),
+            id: searchNorm(p.id || key),
+            key: searchNorm(key),
+            types: [].concat(p.types || []).map(searchNorm),
+            ability: searchNorm(p.ability),
+            moves: (Array.isArray(p.moves) ? p.moves : []).map(m => searchNorm(m && m.name)),
+            megaNames
+        };
+        return idx;
+    }
+    // スペース区切りはすべて満たす(AND)。「特性:いかく」「技:じしん」「タイプ:ほのお」で項目を指定できる。
+    function pokemonSearchMatchesImpl(query, key, pokemon) {
+        const tokens = String(query || '').normalize('NFKC').split(/[\s,、]+/).filter(Boolean);
+        if (!tokens.length) return true;
+        if (!pokemon) return false;
+        const idx = getPokemonSearchIndex(key, pokemon);
+        return tokens.every(raw => {
+            const m = raw.match(/^(特性|とくせい|ability|わざ|技|move|タイプ|type):(.*)$/i);
+            if (m) {
+                const q = searchNorm(m[2]);
+                if (!q) return true;
+                const kind = m[1].toLowerCase();
+                if (kind === '特性' || kind === 'とくせい' || kind === 'ability') return idx.ability.includes(q);
+                if (kind === '技' || kind === 'わざ' || kind === 'move') return idx.moves.some(x => x.includes(q));
+                return idx.types.some(x => x.includes(q));
+            }
+            const q = searchNorm(raw);
+            if (!q) return true;
+            if (idx.name.includes(q) || idx.id.includes(q) || idx.key.includes(q)) return true;
+            if (idx.types.some(t => t.includes(q))) return true;
+            if (q.length >= 2 && (idx.ability.includes(q) || idx.megaNames.some(n => n.includes(q)))) return true;
+            return false;
+        });
+    }
+
+    const POKEMON_SORTS = {
+        default: null,
+        name: null,
+        total: p => p.baseHp + p.baseAttack + p.baseDefense + p.baseSpAttack + p.baseSpDefense + p.baseSpeed,
+        hp: p => p.baseHp, atk: p => p.baseAttack, def: p => p.baseDefense,
+        spa: p => p.baseSpAttack, spd: p => p.baseSpDefense, spe: p => p.baseSpeed
+    };
+    const POKEMON_SORT_LABELS = [
+        ['default','図鑑順（登録順）'],['name','名前順（あいうえお）'],['total','種族値合計が高い順'],
+        ['hp','HPが高い順'],['atk','こうげきが高い順'],['def','ぼうぎょが高い順'],
+        ['spa','とくこうが高い順'],['spd','とくぼうが高い順'],['spe','すばやさが高い順']
+    ];
+    const pokemonFilterState = { player: null, opponent: null };
+    function getPokemonFilterCtx(side) {
+        const isPlayer = side === 'player';
+        return {
+            grid: isPlayer ? pokemonSelectionGrid : opponentPokemonSelectionGrid,
+            input: isPlayer ? playerPokemonSearch : opponentPokemonSearch,
+            keys: () => (isPlayer ? selectedPlayerKeys : selectedOpponentKeys) || []
+        };
+    }
+    function makeSearchChip(label, extraClass) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pst-chip ' + (extraClass || '');
+        b.textContent = label;
+        b.setAttribute('aria-pressed', 'false');
+        return b;
+    }
+    function ensurePokemonToolbar(side) {
+        const ctx = getPokemonFilterCtx(side);
+        if (!ctx.input || !ctx.grid) return null;
+        let st = pokemonFilterState[side];
+        if (st && st.root && st.root.isConnected) return st;
+        st = pokemonFilterState[side] = { types: new Set(), mega: false, selectedOnly: false, sort: 'default', typeButtons: {} };
+        const root = st.root = document.createElement('div');
+        root.className = 'poke-search-toolbar';
+
+        const typeRow = document.createElement('div');
+        typeRow.className = 'pst-row';
+        typeRow.setAttribute('role', 'group');
+        typeRow.setAttribute('aria-label', 'タイプで絞り込み（選んだタイプをすべて持つポケモン）');
+        Object.keys(typeColors).forEach(t => {
+            const b = makeSearchChip(t, typeColors[t]);
+            b.addEventListener('click', () => {
+                if (st.types.has(t)) st.types.delete(t); else st.types.add(t);
+                syncPokemonToolbar(side); applyPokemonFilters(side);
+            });
+            st.typeButtons[t] = b;
+            typeRow.appendChild(b);
+        });
+
+        const optRow = document.createElement('div');
+        optRow.className = 'pst-row';
+        st.megaBtn = makeSearchChip('メガ可', 'pst-toggle');
+        st.megaBtn.addEventListener('click', () => { st.mega = !st.mega; syncPokemonToolbar(side); applyPokemonFilters(side); });
+        st.selBtn = makeSearchChip('選出済みのみ', 'pst-toggle');
+        st.selBtn.addEventListener('click', () => { st.selectedOnly = !st.selectedOnly; syncPokemonToolbar(side); applyPokemonFilters(side); });
+        const sortLabel = document.createElement('label');
+        sortLabel.className = 'pst-sort';
+        sortLabel.append('並び順');
+        st.sortSel = document.createElement('select');
+        POKEMON_SORT_LABELS.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; st.sortSel.appendChild(o); });
+        st.sortSel.addEventListener('change', () => { st.sort = st.sortSel.value; applyPokemonFilters(side); });
+        sortLabel.appendChild(st.sortSel);
+        const resetBtn = makeSearchChip('条件をリセット', 'pst-reset');
+        resetBtn.addEventListener('click', () => { resetPokemonFilters(side); if (ctx.input) ctx.input.focus({ preventScroll: true }); });
+        optRow.append(st.megaBtn, st.selBtn, sortLabel, resetBtn);
+
+        st.countEl = document.createElement('p');
+        st.countEl.className = 'pst-count';
+        st.countEl.setAttribute('aria-live', 'polite');
+        st.emptyEl = document.createElement('p');
+        st.emptyEl.className = 'pst-empty';
+        st.emptyEl.hidden = true;
+        st.emptyEl.textContent = '条件に合うポケモンがいません。条件をゆるめてみてください。';
+
+        root.append(typeRow, optRow, st.countEl, st.emptyEl);
+        ctx.input.parentElement.insertAdjacentElement('afterend', root);
+        ctx.input.addEventListener('input', () => applyPokemonFilters(side));
+        return st;
+    }
+    function syncPokemonToolbar(side) {
+        const st = pokemonFilterState[side];
+        if (!st) return;
+        Object.keys(st.typeButtons).forEach(t => st.typeButtons[t].setAttribute('aria-pressed', String(st.types.has(t))));
+        st.megaBtn.setAttribute('aria-pressed', String(st.mega));
+        st.selBtn.setAttribute('aria-pressed', String(st.selectedOnly));
+        st.sortSel.value = st.sort;
+    }
+    function resetPokemonFilters(side) {
+        const st = pokemonFilterState[side];
+        const ctx = getPokemonFilterCtx(side);
+        if (ctx.input) ctx.input.value = '';
+        if (!st) return;
+        st.types.clear(); st.mega = false; st.selectedOnly = false; st.sort = 'default';
+        syncPokemonToolbar(side);
+        applyPokemonFilters(side);
+    }
+    function applyPokemonFilters(side) {
+        const st = pokemonFilterState[side];
+        const ctx = getPokemonFilterCtx(side);
+        if (!st || !ctx.grid) return;
+        const query = ctx.input ? ctx.input.value : '';
+        const selected = new Set(ctx.keys());
+        const cards = Array.from(ctx.grid.querySelectorAll('[data-pokemon-key]'));
+        const order = {};
+        Object.keys(pokemonBaseData).forEach((k, i) => { order[k] = i; });
+        let shown = 0;
+        cards.forEach(card => {
+            const key = card.dataset.pokemonKey;
+            const p = pokemonBaseData[key];
+            let ok = !!p;
+            if (ok && query.trim()) ok = pokemonSearchMatchesImpl(query, key, p);
+            if (ok && st.types.size) { const t = [].concat(p.types || []); ok = [...st.types].every(x => t.includes(x)); }
+            if (ok && st.mega) ok = isMegaCapablePokemon(p);
+            if (ok && st.selectedOnly) ok = selected.has(key);
+            card.style.display = ok ? '' : 'none';
+            if (ok) shown++;
+        });
+        const statFn = POKEMON_SORTS[st.sort];
+        cards.sort((a, b) => {
+            const ka = a.dataset.pokemonKey, kb = b.dataset.pokemonKey;
+            const pa = pokemonBaseData[ka], pb = pokemonBaseData[kb];
+            if (pa && pb) {
+                if (st.sort === 'name') { const c = String(pa.name).localeCompare(String(pb.name), 'ja'); if (c) return c; }
+                else if (statFn) { const d = statFn(pb) - statFn(pa); if (d) return d; }
+            }
+            return (order[ka] ?? 0) - (order[kb] ?? 0);
+        }).forEach(c => ctx.grid.appendChild(c));
+        const active = [];
+        if (query.trim()) active.push('キーワード');
+        if (st.types.size) active.push('タイプ：' + [...st.types].join('・'));
+        if (st.mega) active.push('メガ可');
+        if (st.selectedOnly) active.push('選出済み');
+        st.countEl.textContent = `${shown}匹 / 全${cards.length}匹を表示` + (active.length ? `（${active.join('、')}）` : '');
+        st.emptyEl.hidden = shown !== 0;
+    }
+
+    // ---------- もちもの検索 ----------
+    const ITEM_CATEGORIES = [
+        { id: 'attack',  label: '攻撃' },
+        { id: 'speed',   label: '素早さ・先制' },
+        { id: 'bulk',    label: '耐久・回復' },
+        { id: 'berry',   label: 'きのみ' },
+        { id: 'survive', label: '耐える・防ぐ' },
+        { id: 'special', label: '特殊効果' },
+        { id: 'mega',    label: 'メガ・Z' },
+        { id: 'field',   label: '天候・場' },
+        { id: 'other',   label: 'その他' }
+    ];
+    const ITEM_CATEGORY_MAP = {
+        'こだわりハチマキ': ['attack'], 'こだわりメガネ': ['attack'], 'ちからのハチマキ': ['attack'], 'ものしりメガネ': ['attack'],
+        'いのちのたま': ['attack'], 'たつじんのおび': ['attack'], 'ノーマルジュエル': ['attack'],
+        'こだわりスカーフ': ['speed'], 'せんせいのツメ': ['speed'],
+        'たいきゅうチョッキ': ['bulk'], 'しんかのきせき': ['bulk'], 'たべのこし': ['bulk'], 'くろいヘドロ': ['bulk'], 'ゴツゴツメット': ['bulk'],
+        'オボンの実': ['berry', 'bulk'], 'ラムのみ': ['berry', 'special'],
+        'きあいのタスキ': ['survive'], 'きあいのハチマキ': ['survive'], 'ふうせん': ['survive'], 'おんみつマント': ['survive'],
+        'かえんだま': ['special'], 'どくどくだま': ['special'], 'しろいハーブ': ['special'], 'ブーストエナジー': ['special'],
+        'じゃくてんほけん': ['special'], 'レッドカード': ['special'], 'だっしゅつパック': ['special'],
+        'メガストーン': ['mega'], 'Zクリスタル': ['mega'],
+        'ひかりのねんど': ['field'], 'あついいわ': ['field'], 'しめったいわ': ['field'], 'さらさらいわ': ['field'], 'つめたいいわ': ['field'],
+        'なにも持たせない': ['other']
+    };
+    function getItemCategories(name) {
+        if (typeof RESIST_BERRIES !== 'undefined' && RESIST_BERRIES[name]) return ['berry', 'survive'];
+        return ITEM_CATEGORY_MAP[name] || ['other'];
+    }
+    // ひらがな入力でも漢字の説明文に当たるよう、カテゴリごとの言い換えも検索対象にする。
+    const ITEM_CATEGORY_SYNONYMS = {
+        attack: 'こうげき 攻撃 いりょく 威力 ダメージ ぶっこう とっこう',
+        speed: 'すばやさ 素早さ せんせい 先制 そくど はやい',
+        bulk: 'たいきゅう 耐久 かいふく 回復 ぼうぎょ 防御 まもり',
+        berry: 'きのみ 木の実 のみ 実',
+        survive: 'たえる 耐える ふせぐ 防ぐ ひんし 瀕死 いっぱつ',
+        special: 'とくしゅ 特殊 じょうたいいじょう 状態異常 のうりょく 能力',
+        mega: 'めが めがしんか メガシンカ ぜっと z技 zわざ',
+        field: 'てんこう 天候 はれ あめ すなあらし ゆき フィールド ひかりのかべ',
+        other: 'そのた'
+    };
+    function itemSearchText(name) {
+        const it = items[name] || {};
+        const cats = getItemCategories(name).map(id => (ITEM_CATEGORIES.find(c => c.id === id) || {}).label || '')
+            .concat(getItemCategories(name).map(id => ITEM_CATEGORY_SYNONYMS[id] || ''));
+        const berryType = (typeof RESIST_BERRIES !== 'undefined' && RESIST_BERRIES[name]) || '';
+        return searchNorm([name, it.description, cats.join(' '), berryType, berryType ? '半減きのみ' : ''].join(' '));
+    }
+    const itemFilterState = { player: null, opponent: null };
+    function ensureItemToolbar(side) {
+        const isPlayer = side === 'player';
+        const grid = isPlayer ? itemSelectionGrid : opponentItemSelectionGrid;
+        if (!grid) return null;
+        let st = itemFilterState[side];
+        if (st && st.root && st.root.isConnected) return st;
+        st = itemFilterState[side] = { cat: 'all', catButtons: {} };
+        const root = st.root = document.createElement('div');
+        root.className = 'poke-search-toolbar';
+        st.input = document.createElement('input');
+        st.input.type = 'text';
+        st.input.className = 'pst-input';
+        st.input.autocomplete = 'off';
+        st.input.placeholder = 'もちものを検索（例：こだわり / 半減 / ほのお / 回復 / ラム）';
+        st.input.setAttribute('aria-label', 'もちものを検索');
+        const inputRow = document.createElement('div');
+        inputRow.className = 'pst-row';
+        inputRow.appendChild(st.input);
+        const catRow = document.createElement('div');
+        catRow.className = 'pst-row';
+        catRow.setAttribute('role', 'group');
+        catRow.setAttribute('aria-label', 'もちもののカテゴリ');
+        [{ id: 'all', label: 'すべて' }, ...ITEM_CATEGORIES].forEach(c => {
+            const b = makeSearchChip(c.label, 'pst-toggle');
+            b.addEventListener('click', () => { st.cat = c.id; syncItemToolbar(side); applyItemFilters(side); });
+            st.catButtons[c.id] = b;
+            catRow.appendChild(b);
+        });
+        const resetBtn = makeSearchChip('条件をリセット', 'pst-reset');
+        resetBtn.addEventListener('click', () => { resetItemFilters(side); st.input.focus({ preventScroll: true }); });
+        catRow.appendChild(resetBtn);
+        st.countEl = document.createElement('p');
+        st.countEl.className = 'pst-count';
+        st.countEl.setAttribute('aria-live', 'polite');
+        st.emptyEl = document.createElement('p');
+        st.emptyEl.className = 'pst-empty';
+        st.emptyEl.hidden = true;
+        st.emptyEl.textContent = '条件に合うもちものがありません。';
+        root.append(inputRow, catRow, st.countEl, st.emptyEl);
+        grid.insertAdjacentElement('beforebegin', root);
+        st.input.addEventListener('input', () => applyItemFilters(side));
+        return st;
+    }
+    function syncItemToolbar(side) {
+        const st = itemFilterState[side];
+        if (!st) return;
+        Object.keys(st.catButtons).forEach(id => st.catButtons[id].setAttribute('aria-pressed', String(st.cat === id)));
+    }
+    function resetItemFilters(side) {
+        const st = itemFilterState[side];
+        if (!st) return;
+        st.input.value = '';
+        st.cat = 'all';
+        syncItemToolbar(side);
+        applyItemFilters(side);
+    }
+    function applyItemFilters(side) {
+        const st = itemFilterState[side];
+        const grid = side === 'player' ? itemSelectionGrid : opponentItemSelectionGrid;
+        if (!st || !grid) return;
+        const tokens = String(st.input.value || '').normalize('NFKC').split(/[\s,、]+/).filter(Boolean).map(searchNorm).filter(Boolean);
+        const cards = Array.from(grid.querySelectorAll('.item-card'));
+        let shown = 0;
+        cards.forEach(card => {
+            const name = card.dataset.itemName;
+            let ok = true;
+            if (st.cat !== 'all') ok = getItemCategories(name).includes(st.cat);
+            if (ok && tokens.length) { const text = itemSearchText(name); ok = tokens.every(t => text.includes(t)); }
+            card.style.display = ok ? '' : 'none';
+            if (ok) shown++;
+        });
+        const active = [];
+        if (tokens.length) active.push('キーワード');
+        if (st.cat !== 'all') active.push((ITEM_CATEGORIES.find(c => c.id === st.cat) || {}).label);
+        st.countEl.textContent = `${shown}個 / 全${cards.length}個を表示` + (active.length ? `（${active.join('、')}）` : '');
+        st.emptyEl.hidden = shown !== 0;
+    }
+    // =========================================================================
+
      const difficulties = {
         'easy': { name: 'イージー', description: 'ランダム' },
         'normal': { name: 'ノーマル', description: '意味なし' },
@@ -4856,12 +5292,9 @@ let isBattleInProgress = false;
     const customPokemonSuggestions = document.getElementById('custom-pokemon-suggestions');
     const customPokemonPicker = document.getElementById('custom-pokemon-picker');
     const customPokemonPickerTrigger = document.getElementById('custom-pokemon-picker-trigger');
+    // 検索の本体は「検索機能」ブロック（getPokemonSearchIndex 付近）にある。
     function pokemonSearchMatches(query, key, pokemon) {
-      const q=String(query||'').trim().toLocaleLowerCase();
-      if(!q)return true;
-      const name=String(pokemon.name||'').toLocaleLowerCase();
-      const id=String(pokemon.id||key||'').toLocaleLowerCase();
-      return name.includes(q) || id.includes(q) || String(key).toLocaleLowerCase().includes(q);
+      return pokemonSearchMatchesImpl(query, key, pokemon);
     }
     function renderCustomPokemonSuggestions(query) {
       const q=String(query||'').trim();
@@ -5446,6 +5879,118 @@ const MEGA_DATA = {
             baseHp: 60, baseAttack: 135, baseDefense: 95, baseSpAttack: 90, baseSpDefense: 95, baseSpeed: 110,
             spriteFront: "https://www.serebii.net/legendsz-a/pokemon/026-mx.png",
             spriteBack: "https://www.serebii.net/legendsz-a/pokemon/026-mx.png"
+        }
+    },
+    "ヘラクロス": {
+        stone: "メガストーン",
+        form: {
+            name: "メガヘラクロス",
+            types: ["むし","かくとう"],
+            ability: "スキルリンク",
+            baseHp: 80,
+            baseAttack: 185,
+            baseDefense: 115,
+            baseSpAttack: 40,
+            baseSpDefense: 105,
+            baseSpeed: 75,
+            spriteFront: "https://play.pokemonshowdown.com/sprites/ani/heracross-mega.gif",
+            spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/heracross-mega.gif"
+        }
+    },
+    "ボスゴドラ": {
+        stone: "メガストーン",
+        form: {
+            name: "メガボスゴドラ",
+            types: ["はがね"],
+            ability: "フィルター",
+            baseHp: 70,
+            baseAttack: 140,
+            baseDefense: 230,
+            baseSpAttack: 60,
+            baseSpDefense: 80,
+            baseSpeed: 50,
+            spriteFront: "https://play.pokemonshowdown.com/sprites/ani/aggron-mega.gif",
+            spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/aggron-mega.gif"
+        }
+    },
+    "カメックス": {
+        stone: "メガストーン",
+        form: {
+            name: "メガカメックス",
+            types: ["みず"],
+            ability: "メガランチャー",
+            baseHp: 79,
+            baseAttack: 103,
+            baseDefense: 120,
+            baseSpAttack: 135,
+            baseSpDefense: 115,
+            baseSpeed: 78,
+            spriteFront: "https://play.pokemonshowdown.com/sprites/ani/blastoise-mega.gif",
+            spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/blastoise-mega.gif"
+        }
+    },
+    "ヤミラミ": {
+        stone: "メガストーン",
+        form: {
+            name: "メガヤミラミ",
+            types: ["あく","ゴースト"],
+            ability: "マジックミラー",
+            baseHp: 50,
+            baseAttack: 85,
+            baseDefense: 125,
+            baseSpAttack: 85,
+            baseSpDefense: 115,
+            baseSpeed: 20,
+            spriteFront: "https://play.pokemonshowdown.com/sprites/ani/sableye-mega.gif",
+            spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/sableye-mega.gif"
+        }
+    },
+    "ユキノオー": {
+        stone: "メガストーン",
+        form: {
+            name: "メガユキノオー",
+            types: ["くさ","こおり"],
+            ability: "ゆきふらし",
+            baseHp: 90,
+            baseAttack: 132,
+            baseDefense: 105,
+            baseSpAttack: 132,
+            baseSpDefense: 105,
+            baseSpeed: 30,
+            spriteFront: "https://play.pokemonshowdown.com/sprites/ani/abomasnow-mega.gif",
+            spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/abomasnow-mega.gif"
+        }
+    },
+    "ドリュウズ": {
+        stone: "メガストーン",
+        form: {
+            name: "メガドリュウズ",
+            types: ["じめん","はがね"],
+            ability: "つらぬくドリル",
+            baseHp: 110,
+            baseAttack: 165,
+            baseDefense: 100,
+            baseSpAttack: 65,
+            baseSpDefense: 65,
+            baseSpeed: 103,
+            spriteFront: "https://play.pokemonshowdown.com/sprites/ani/excadrill-mega.gif",
+            spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/excadrill-mega.gif"
+        }
+    },
+    "エアームド": {
+        stone: "メガストーン",
+        form: {
+            name: "メガエアームド",
+            types: ["はがね","ひこう"],
+            ability: "すじがねいり",
+            baseHp: 65,
+            baseAttack: 140,
+            baseDefense: 110,
+            baseSpAttack: 40,
+            baseSpDefense: 100,
+            baseSpeed: 110,
+            spriteFront: "https://play.pokemonshowdown.com/sprites/ani/skarmory-mega.gif",
+            spriteBack: "https://play.pokemonshowdown.com/sprites/ani-back/skarmory-mega.gif"
         }
     },
 };
@@ -6466,7 +7011,7 @@ function getShownName(pokemon){
         updateUseRegisteredPartyButton();
 
         pokemonSelectionGrid.innerHTML = '';
-        if(playerPokemonSearch)playerPokemonSearch.value='';
+        ensurePokemonToolbar('player'); resetPokemonFilters('player');
         for (const key in pokemonBaseData) {
             const p = pokemonBaseData[key];
             const card = document.createElement('div');
@@ -6543,6 +7088,7 @@ function updatePokemonSelectionPreview(side) {
         }
         root.appendChild(slot);
     }
+    if (typeof pokemonFilterState !== 'undefined' && pokemonFilterState[side]) applyPokemonFilters(side);
     grid.querySelectorAll('.pokemon-card').forEach(card => {
         const selected = keys.includes(card.dataset.pokemonKey);
         card.classList.toggle('is-selected', selected);
@@ -6702,6 +7248,7 @@ function showItemSelection() {
         card.append(itemNameLabel, itemDescription);
         itemSelectionGrid.appendChild(card);
     }
+    ensureItemToolbar('player'); resetItemFilters('player');
     updateItemSelectionPreview('player');
 }
 
@@ -6749,7 +7296,7 @@ function handlePlayerItemSelect(itemName) {
         opponentSelectionScreen.style.display = 'block';
 
         opponentPokemonSelectionGrid.innerHTML = '';
-        if(opponentPokemonSearch)opponentPokemonSearch.value='';
+        ensurePokemonToolbar('opponent'); resetPokemonFilters('opponent');
          for (const key in pokemonBaseData) {
             const p = pokemonBaseData[key];
             const card = document.createElement('div');
@@ -6872,6 +7419,7 @@ function selectRandomOpponentAndItem() {
         card.append(itemNameLabel, itemDescription);
         opponentItemSelectionGrid.appendChild(card);
     }
+    ensureItemToolbar('opponent'); resetItemFilters('opponent');
     updateItemSelectionPreview('opponent');
 }
 
@@ -7985,6 +8533,9 @@ function determineOpponentItem(pokemon) {
             'レッドカード',
             'だっしゅつパック',
             'ひかりのねんど',
+            'ラムのみ',
+            'おんみつマント',
+            ...(pokemon.types?.includes('どく') ? ['くろいヘドロ'] : []),
             ...(pokemon.types?.includes('ノーマル') ? ['ノーマルジュエル'] : []),
         ];
 
@@ -8006,6 +8557,8 @@ function determineOpponentItem(pokemon) {
             'いのちのたま',
             'たつじんのおび',
             'じゃくてんほけん',
+            'ラムのみ',
+            'おんみつマント',
             ...(pokemon.types?.includes('ノーマル') ? ['ノーマルジュエル'] : []),
         ];
 
@@ -8027,6 +8580,8 @@ function determineOpponentItem(pokemon) {
             'いのちのたま',
             'たつじんのおび',
             'じゃくてんほけん',
+            'ラムのみ',
+            'おんみつマント',
             ...(pokemon.types?.includes('ノーマル') ? ['ノーマルジュエル'] : []),
         ];
 
@@ -8774,6 +9329,12 @@ btn.onmouseout = () => {
             }
             if (/golisopod-mega/i.test(String(specialUrl))) {
                 return 'https://www.serebii.net/legendsz-a/pokemon/768-m.png';
+            }
+            if (/excadrill-mega/i.test(String(specialUrl))) {
+                return 'https://www.serebii.net/legendsz-a/pokemon/530-m.png';
+            }
+            if (/skarmory-mega/i.test(String(specialUrl))) {
+                return 'https://www.serebii.net/legendsz-a/pokemon/227-m.png';
             }
             if (/heatran-mega/i.test(String(specialUrl))) {
                 return 'https://www.serebii.net/legendsz-a/pokemon/485-m.png';
@@ -12804,6 +13365,24 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         const isDamaging = move.category !== 'status';
         const dealt = Math.max(0, hpBefore - defender.currentHp);
 
+        // 半減きのみ：ダメージ計算で半減した分を、ここで消費する
+        if (isDamaging && dealt > 0 && defender.item && !defender.item.used && RESIST_BERRIES[defender.item.name]) {
+            const berryName = defender.item.name;
+            const berryType = RESIST_BERRIES[berryName];
+            const moveTypes = getItemMoveTypes(move);
+            const triggered = berryType === 'ノーマル'
+                ? moveTypes.includes('ノーマル')
+                : (moveTypes.includes(berryType) && isMoveSuperEffectiveOn(move, defender));
+            if (triggered) {
+                defender.item.used = true;
+                await showMessage(`${defender.name} は ${berryName}を たべて ${berryType}タイプの ダメージを よわめた！`);
+            }
+        }
+
+        // ラムのみ：技で状態異常になったらすぐ治す（攻撃側・防御側どちらも）
+        await applyLumBerry(defender);
+        await applyLumBerry(attacker);
+
         // ノーマルジュエル：威力アップに使って消費
         if (isDamaging && dealt > 0 && attacker.item?.name === 'ノーマルジュエル' && !attacker.item.used &&
             attacker.ability !== 'スカイスキン' && getItemMoveTypes(move).includes('ノーマル')) {
@@ -15271,6 +15850,8 @@ if (!move?.isDynamaxMove) {
         // 相手のみがわりは相手を対象にする追加効果だけを防ぐ。
         // 自分自身にかかる追加効果（例：攻撃後の素早さ上昇）は止めない。
         if (!effect.self && defender.hasSubstitute) continue;
+        // おんみつマント：相手の技の追加効果（自分にかかるものは除く）を受けない
+        if (!effect.self && defender.item?.name === 'おんみつマント') continue;
 
         let chance = effect.chance;
         if (attacker.ability === 'てんのめぐみ') chance *= 2;
@@ -16360,6 +16941,34 @@ if (await handleYawnEffect(opponentPokemon)) return true;
 
         if (await leftoversEffect(playerPokemon, true)) return true;
         if (await leftoversEffect(opponentPokemon, false)) return true;
+
+        // くろいヘドロ：どくタイプは回復、それ以外はダメージ
+        async function blackSludgeEffect(pokemon, isPlayer) {
+            if (!pokemon || pokemon.item?.name !== 'くろいヘドロ' || pokemon.currentHp <= 0) return false;
+            const curTypes = pokemon.teraActive ? [pokemon.teraType] : [].concat(pokemon.types || []);
+            if (curTypes.includes('どく')) {
+                if (pokemon.currentHp >= pokemon.maxHp) return false;
+                const heal = Math.max(1, Math.floor(pokemon.maxHp / 16));
+                pokemon.currentHp = Math.min(pokemon.maxHp, pokemon.currentHp + heal);
+                await showMessage(`${pokemon.name} は くろいヘドロで かいふくした！`);
+                updateHpBars();
+                await new Promise(resolve => setTimeout(resolve, 800));
+                return false;
+            }
+            if (pokemon.ability === 'マジックガード') return false;
+            const dmg = Math.max(1, Math.floor(pokemon.maxHp / 8));
+            pokemon.currentHp = Math.max(0, pokemon.currentHp - dmg);
+            await showMessage(`${pokemon.name} は くろいヘドロで ダメージを うけた！`);
+            updateHpBars();
+            await new Promise(resolve => setTimeout(resolve, 800));
+            return await checkFainted(pokemon, isPlayer);
+        }
+        if (await blackSludgeEffect(playerPokemon, true)) return true;
+        if (await blackSludgeEffect(opponentPokemon, false)) return true;
+
+        // ラムのみ：かえんだま等で状態異常になった場合もここで治す
+        await applyLumBerry(playerPokemon);
+        await applyLumBerry(opponentPokemon);
 
         // ⭐ きのみバスケット効果 ⭐
 async function applyBerryBasketEffect(pokemon, isPlayer) {
@@ -18127,6 +18736,10 @@ if (
         }
         damage = Math.floor(damage * (Math.random() * (1.0 - 0.85) + 0.85));
         if (attacker.item?.name === 'たつじんのおび' && actualTypeMultiplier > 1) damage = Math.floor(damage * 1.2);
+        if (attacker.ability === 'メガランチャー' && PULSE_MOVES.includes(move.name)) damage = Math.floor(damage * 1.5);
+        if (defender.ability === 'フィルター' && actualTypeMultiplier > 1) damage = Math.floor(damage * 0.75);
+        // 半減きのみ：効果ばつぐんのダメージを半減（消費は攻撃後の処理で行う）
+        if (resistBerryApplies(defender, attackTypes, actualTypeMultiplier)) damage = Math.floor(damage * 0.5);
         if (attacker.item?.name === 'いのちのたま' && move.category !== 'status') damage = Math.floor(damage * 1.3);
 
         if (defender.auroraVeil > 0) {
