@@ -6759,6 +6759,8 @@ function handlePlayerItemSelect(itemName) {
             let imgSrc = getSpriteUrl({id: p.id});
             const imgSizeClass = p.id === 'eternatus-eternamax' ? 'h-24' : 'h-20';
             card.innerHTML = `<img src="${imgSrc}" alt="${p.name}" class="mx-auto ${imgSizeClass}"><p class="mt-2 text-xs sm:text-sm">${p.name}</p>`;
+            const cardSprite = card.querySelector('img');
+            if (cardSprite) setPokemonSprite(cardSprite, {id:p.id}, false);
             
             card.addEventListener('mouseover', (e) => {
                 selectionTooltip.innerHTML = buildSelectionTooltipHtml(p);
