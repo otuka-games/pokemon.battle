@@ -4463,7 +4463,7 @@ let isBattleInProgress = false;
         Raichu: { name: "ライチュウ", id: "raichu", types: ["でんき"], baseHp: 60, baseAttack: 90, baseDefense: 55, baseSpAttack: 90, baseSpDefense: 80, baseSpeed: 110, ability: "せいでんき", evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, ai: "aggressive", nature: "ようき", moves: [{ name: "ボルテッカー", power: 120, pp: 24, type: "でんき", category: "physical", accuracy: 100, isContact: true, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "ワイルドボルト", power: 90, pp: 24, type: "でんき", category: "physical", accuracy: 100, isContact: true }, { name: "ねこだまし", power: 40, pp: 16, type: "ノーマル", category: "physical", accuracy: 100, priority: 3, isContact: true, secondary: { chance: 100, effect: 'flinch' } }, { name: "ほのおのパンチ", type: "ほのお", category: "physical", power: 75, pp: 24, accuracy: 100, isContact: true, secondary: { chance: 10, effect: 'status', status: 'burn' } }] },
         IronBundle: { name: "テツノツツミ", id: "ironbundle", types: ["こおり", "みず"], baseHp: 56, baseAttack: 80, baseDefense: 114, baseSpAttack: 124, baseSpDefense: 60, baseSpeed: 136, ability: "クォークチャージ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ハイドロポンプ", power: 110, pp: 8, type: "みず", category: "special", accuracy: 80 }, { name: "フリーズドライ", power: 70, pp: 32, type: "こおり", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'freeze' }}, { name: "ボルトチェンジ", power: 70, pp: 32, type: "でんき", category: "special", accuracy: 100 }, { name: "ふぶき", power: 110, pp: 8, type: "こおり", category: "special", accuracy: 70, secondary: { chance: 10, effect: 'status', status: 'freeze' } }] },
         IronMoth: { name: "テツノドクガ", id: "ironmoth", types: ["ほのお", "どく"], baseHp: 80, baseAttack: 70, baseDefense: 60, baseSpAttack: 140, baseSpDefense: 110, baseSpeed: 110, ability: "クォークチャージ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ヘドロウェーブ", power: 95, pp: 16, type: "どく", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'poison' } }, { name: "オーバーヒート", power: 130, pp: 8, type: "ほのお", category: "special", accuracy: 90, self: { stats: [{stat: 'spAttack', stage: -2}]} }, { name: "エナジーボール", power: 90, pp: 16, type: "くさ", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "めざめるパワー氷", power: 60, pp: 24, type: "こおり", category: "special", accuracy: 100 }] },
-        IronCrown: { name: "テツノカシラ", id: "ironcrown", types: ["はがね", "エスパー"], baseHp: 90, baseAttack: 72, baseDefense: 100, baseSpAttack: 122, baseSpDefense: 108, baseSpeed: 98, ability: "クォークチャージ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "ラスターカノン", power: 80, pp: 16, type: "はがね", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "サイコキネシス", power: 90, pp: 16, type: "エスパー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ボルトチェンジ", power: 70, pp: 32, type: "でんき", category: "special", accuracy: 100 }, { name: "めいそう", type: "エスパー", pp: 32, category: "status", accuracy: 101 }] },
+        IronCrown: { name: "テツノカシラ", id: "ironcrown", types: ["はがね", "エスパー"], baseHp: 90, baseAttack: 72, baseDefense: 100, baseSpAttack: 122, baseSpDefense: 108, baseSpeed: 98, ability: "クォークチャージ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "タキオンカッター", power: 50, pp: 16, type: "はがね", category: "special", accuracy: 101 }, { name: "サイコキネシス", power: 90, pp: 16, type: "エスパー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ボルトチェンジ", power: 70, pp: 32, type: "でんき", category: "special", accuracy: 100 }, { name: "めいそう", type: "エスパー", pp: 32, category: "status", accuracy: 101 }] },
         Indeedee: { name: "イエッサン♂", id: "indeedee", types: ["エスパー", "ノーマル"], baseHp: 60, baseAttack: 65, baseDefense: 55, baseSpAttack: 105, baseSpDefense: 95, baseSpeed: 95, ability: "サイコメイカー", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "サイコキネシス", power: 90, pp: 16, type: "エスパー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ハイパーボイス", power: 90, pp: 16, type: "ノーマル", category: "special", accuracy: 100 }, { name: "シャドーボール", power: 80, pp: 24, type: "ゴースト", category: "special", accuracy: 100, secondary: { chance: 20, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "めいそう", type: "エスパー", pp: 32, category: "status", accuracy: 101 }] },
         Regieleki: { name: "レジエレキ", id: "regieleki", types: ["でんき"], baseHp: 80, baseAttack: 100, baseDefense: 50, baseSpAttack: 100, baseSpDefense: 50, baseSpeed: 200, ability: "トランジスタ", evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ボルトチェンジ", power: 70, pp: 32, type: "でんき", category: "special", accuracy: 100 }, { name: "10まんボルト", power: 90, pp: 24, type: "でんき", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "めざめるパワー氷", power: 60, pp: 24, type: "こおり", category: "special", accuracy: 100 }, { name: "でんじは", type: "でんき", pp: 32, category: "status", accuracy: 90 }] },
         Skeledirge: { name: "ラウドボーン", id: "skeledirge", types: ["ほのお", "ゴースト"], baseHp: 104, baseAttack: 75, baseDefense: 100, baseSpAttack: 110, baseSpDefense: 75, baseSpeed: 66, ability: "てんねん", evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 4, spe: 0 }, ai: "defensive", nature: "ずぶとい", moves: [{ name: "フレアソング", power: 80, pp: 16, type: "ほのお", category: "special", accuracy: 100, isSound: true, self: { stats: [{ stat: "spAttack", stage: 1 }] } }, { name: "たたりめ", power: 65, pp: 16, type: "ゴースト", category: "special", accuracy: 100 }, { name: "おにび", type: "ほのお", pp: 24, category: "status", accuracy: 85 }, { name: "なまける", type: "ノーマル", category: "status", pp: 8, accuracy: 101 }] },
@@ -6912,6 +6912,13 @@ function getShownName(pokemon){
 
     // CPUが、相手(自分)の6匹を見ながら自分の6匹から3匹を選ぶ
     function cpuChooseTeamIndices(difficultyKey) {
+        // V12: 相手6匹との相性から「負けにくい3匹」を選ぶ（失敗時は下の従来ロジック）
+        if (difficultyKey !== 'easy' && window.AI_V12 && typeof window.AI_V12.chooseTeam === 'function') {
+            try {
+                const v12 = window.AI_V12.chooseTeam(selectedOpponentKeys, selectedPlayerKeys, selectedOpponentItemNames, difficultyKey);
+                if (Array.isArray(v12) && v12.length === 3) return v12;
+            } catch (e) { console.warn('[AI V12] team select failed', e); }
+        }
         const cpuKeys = selectedOpponentKeys;
         const idxs = cpuKeys.map((_, i) => i);
         if (difficultyKey === 'easy') {
@@ -9641,6 +9648,7 @@ let effectiveness =
         case 'トリックフラワー': return '必ず急所にあたる。';
         case 'トリプルアクセル': return '1~3回 攻撃する。';
         case 'ドラゴンアロー': return '2回 攻撃する。';
+        case 'タキオンカッター': return '必ず当たり 2回 攻撃する。';
         case 'みずしゅりけん': return '2〜5回 攻撃する。';
         case 'おはかまいり': return 'こんな技 あってはいけない。';
         case 'ドゲザン': return '情けない技';
@@ -11193,6 +11201,11 @@ function getAIDamage(move, attacker, defender) {
     // すいりゅうれんだ
     if (move.name === "すいりゅうれんだ") {
         power = 75;
+    }
+
+    // タキオンカッター（威力50 x 2回）
+    if (move.name === "タキオンカッター") {
+        power = 100;
     }
 
     // コンデンサー
@@ -13130,6 +13143,21 @@ function getOpponentMove() {
         if (lockedMove) return lockedMove;
     }
 
+    // V12: 「負けない手」を選ぶAI。null が返った場合・無効な場合は、下の従来ロジックへ進む。
+    if (difficulty !== "easy" && difficulty !== "online" && window.AI_V12 && !attacker.isRampaging) {
+        try {
+            const v12Move = window.AI_V12.getMove();
+            if (v12Move) {
+                if (v12Move.category !== "status" && canUseZMove(attacker)) {
+                    attacker.selectedZMove = v12Move;
+                    const v12ZMove = useZMove(attacker);
+                    if (v12ZMove) return v12ZMove;
+                }
+                return v12Move;
+            }
+        } catch (e) { console.warn('[AI V12] move', e); }
+    }
+
     const moves =
         getAIEffectiveMoves(
             attacker,
@@ -14147,6 +14175,71 @@ if (move.name === 'ドラゴンアロー') {
     }
 
     await showMessage(`${attacker.name} の ドラゴンアロー！`);
+
+    let totalHits = 0;
+
+for (let i = 0; i < hits; i++) {
+    if (defender.currentHp <= 0) break;
+
+    const { damage } = calculateDamage(move, attacker, defender);
+
+    const result = await applyDamageWithSurvival(attacker, defender, damage, move, defenderUI);
+
+if (!result) break; // まもる用
+totalHits++;
+if (attacker.currentHp <= 0) {
+    // applyDamageWithSurvival/applyDamage already handles fainting caused by contact effects.
+    if (!result.fainted && await checkFainted(attacker, attacker === playerPokemon)) return true;
+    return true;
+}
+
+if (defender.currentHp <= 0) {
+    if (await checkFainted(defender, defender === playerPokemon, attacker)) return true;
+    return false;
+}
+
+    defender.lastDamageTaken = damage;
+    defender.lastDamageCategory = move.category;
+
+    // 🔥 おうじゃのしるし
+    if (
+        attacker.item?.name === 'おうじゃのしるし' &&
+        move.category !== 'status'
+    ) {
+        if (Math.random() < 0.2) {
+            defender.isFlinched = true;
+        }
+    }
+
+    const isLastHit = i === hits - 1;
+    const delay = isLastHit ? 1 : 1000;
+    await new Promise(r => setTimeout(r, delay));
+}
+
+    await showMessage(`${totalHits}かい あたった！`);
+
+    const isPlayerDefender = defender === playerPokemon;
+
+if (defender.currentHp <= 0) {
+    const isPlayerDefender = defender === playerPokemon;
+    if (await checkFainted(defender, isPlayerDefender)) return true;
+    return false;
+}
+
+    return false;
+}
+if (move.name === 'タキオンカッター') {
+    let hits;
+
+    // スキルリンク
+    if (attacker.ability === 'スキルリンク') {
+        hits = 2;
+    } else {
+        const rand = Math.random();
+        hits = 2;
+    }
+
+    await showMessage(`${attacker.name} の タキオンカッター！`);
 
     let totalHits = 0;
 
@@ -17660,6 +17753,14 @@ function shouldOpponentSwitch() {
         return false;
     }
 
+    // V12: 行動表（自分の技/交代 x 相手の技/交代）から「負けない手」を選び、交代が最善なら交代する。
+    if (difficulty !== "online" && window.AI_V12) {
+        try {
+            const v12Switch = window.AI_V12.shouldSwitch();
+            if (typeof v12Switch === "boolean") return v12Switch;
+        } catch (e) { console.warn('[AI V12] shouldSwitch', e); }
+    }
+
     // ========================================================
     // 現在の対面を評価
     // ========================================================
@@ -17872,6 +17973,15 @@ function shouldOpponentSwitch() {
 // ============================================================
 
 function chooseBestOpponentSwitch() {
+
+    // V12: 交代先も「出した後に負けにくいか」で選ぶ。失敗時は従来ロジック。
+    if (difficulty !== "easy" && difficulty !== "online" && window.AI_V12) {
+        try {
+            const v12Index = window.AI_V12.chooseSwitch();
+            if (Number.isInteger(v12Index) && v12Index >= 0 && v12Index !== opponentActiveIndex &&
+                opponentTeam[v12Index] && opponentTeam[v12Index].currentHp > 0) return v12Index;
+        } catch (e) { console.warn('[AI V12] chooseSwitch', e); }
+    }
 
     const candidates = opponentTeam
         .map((pokemon, index) => ({
@@ -19713,6 +19823,20 @@ if (battleWasInProgress) {
 
 }
 
+// AI（ai-v12.js）へ渡す橋渡し。ゲーム本体はこの関数群の中にあるため、必要なものだけ公開する。
+window.AI_BRIDGE = {
+    getAIDamage: getAIDamage,
+    getAIAccuracy: getAIAccuracy,
+    calculateTypeEffectiveness: calculateTypeEffectiveness,
+    getPokemonSpeed: getPokemonSpeed,
+    hasChoiceItem: hasChoiceItem,
+    createPokemonInstance: createPokemonInstance,
+    pokemonBaseData: pokemonBaseData,
+    customOriginalPokemonBaseData: customOriginalPokemonBaseData,
+    hazards: () => ({ playerStealthRock, opponentStealthRock, playerSpikes, opponentSpikes }),
+    getDifficulty: () => difficulty
+};
+
 // 起動時は必ずオープニング画面から開始
 // ここでも明示的に表示状態を指定して、初回起動時の表示漏れを防ぐ
 openingScreen.style.display = 'block';
@@ -19724,6 +19848,7 @@ showOpeningScreen();
 </script>
 
     <script src="ai.js"></script>
+    <script src="ai-v12.js"></script>
 
 </body>
 </html>
