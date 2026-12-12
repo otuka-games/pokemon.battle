@@ -9392,7 +9392,10 @@ btn.onmouseout = () => {
         img.src = getSpriteUrl(pokemon, back);
         // イエッサン♂はPokeAPIのBWアニメGIF対象外のため、Showdownの専用アニメGIFを使う。
         // 男性フォームのファイル名は indeedee.gif（女性フォームは indeedee-f.gif）。
-        if (id === 'indeedee' && !pokemon.megaEvolved) {
+        // 第9世代のポケモンはPokeAPIにBWアニメGIFが無いため、Showdownの第5世代風アニメGIF(gen5ani)を使う。
+        // 無い場合はonerrorで第5世代の静止ドット絵に戻る。
+        const showdownGen5AniIds = ['indeedee', 'maushold', 'sinistcha', 'grimmsnarl'];
+        if (showdownGen5AniIds.includes(id) && !pokemon.megaEvolved) {
             const staticFallback = img.src;
             // 通常のShowdown GIFではなく、第5世代風ドット絵アニメーションを使用する。
             const aniFolder = back
@@ -9404,7 +9407,7 @@ btn.onmouseout = () => {
                     img.src = staticFallback;
                 }
             };
-            img.src = `https://play.pokemonshowdown.com/sprites/${aniFolder}/indeedee.gif`;
+            img.src = `https://play.pokemonshowdown.com/sprites/${aniFolder}/${id}.gif`;
             return;
         }
         // これら5匹も他のポケモンと同じ第5世代の静止ドット絵を維持する。
