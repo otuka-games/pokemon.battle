@@ -34,7 +34,13 @@
         holdLambda: 0.8,         // 「後で使えるかも」の価値をどれだけ信じるか
         holdScale: 0.22,         // 1対1の勝敗差 → 盤面評価の単位への換算
         useMargin: 0.012,        // 同程度なら温存する（ムダ打ち防止）
-        teraTypeNoise: 0.0
+        teraTypeNoise: 0.0,
+        foeSpecialProb: 0.12,    // 相手がテラス/ダイマを「今ターンに使う」と見込む確率（使える1種類あたり）
+        adapt: true,             // 相手(人間)のこれまでの行動傾向を読みに反映する
+        adaptPrior: 4,           // 傾向を信じ始めるまでの「仮の観測数」。大きいほど慎重
+        protectCap: 0.3,         // 相手が「まもる」を使うと見込む確率の上限（1ターン評価では守るが常に最善に見えてしまうため）
+        priorMix: 0.2,           // 「普通の相手ならこうする」という事前分布を混ぜる割合
+        damageBonus: 0.07        // 評価が同程度なら、与ダメージが大きい攻撃を選ぶための加点（相手の残りHPに対する割合 x この値）
     };
     const TERA_TYPES = ["ノーマル", "ほのお", "みず", "でんき", "くさ", "こおり", "かくとう", "どく", "じめん",
         "ひこう", "エスパー", "むし", "いわ", "ゴースト", "ドラゴン", "あく", "はがね", "フェアリー"];
@@ -540,7 +546,8 @@
         const fi = gs.getPlayerActiveIndex();
         const meObj = myTeam[mi], foeObj = foeTeam[fi];
         const meC = cm(meObj), foeC = cm(foeObj);
-        [meC, foeC].forEach(c => { c.pendingTera = false; c.pendingDynamax = false; c.pendingMega = false; });
+        [meC, foeC].forEach(c => { c.pendingTera = false; c.pendingDynamax = false; c.pendingMega = false; c.selectedMove = null; });
+        observeFoe();
         return {
             me: meC, foe: foeC,
             meIdx: mi, foeIdx: fi,
@@ -792,7 +799,7 @@
         const tera = canTera(me), dyna = canDynamax(me);
         base.forEach(sm => {
             // 直前に使った守る系は連続で失敗するので除外
-            if (PROTECT.has(sm.move.name) && (me.lastMoveName === sm.base.name || me.lastMoveName === sm.move.name)) return;
+            if (PROTECT.has(sm.move.name) && (me.protectUsed || me.lastMoveName === sm.base.name || me.lastMoveName === sm.move.name)) return;
             acts.push({ type: "move", move: sm.move, base: sm.base, special: null });
             if (tera) acts.push({ type: "move", move: sm.move, base: sm.base, special: { tera: true } });
         });
@@ -861,6 +868,7 @@
         ms.forEach(sm => {
             const m = sm.move;
             const k = classify(m);
+            if (k === "protect" && S.foe.protectUsed) return;          // 連続の守るは失敗するので、相手の選択肢から外す
             if (k === "attack" || k === "recover" || k === "setup" || k === "protect") acts.push({ type: "move", move: m, base: sm.base, special: null });
             else if (k === "inflict" && inflictValid(m, S.me, S.myTeam)) acts.push({ type: "move", move: m, base: sm.base, special: null });
         });
@@ -950,23 +958,22 @@
 
     function solve(S, allowSwitch, diff) {
         const mine = myActions(S, allowSwitch);
-        const foes = foeActions(S);
+        const allFoes = foeActions(S);
+        // 相手のテラス/ダイマは「毎ターン確実に来る最悪ケース」にはせず、確率つきの可能性として別枠で扱う
+        const foes = allFoes.filter(b => !b.special);
+        const spFoes = allFoes.filter(b => b.special);
         if (!mine.length) return null;
 
         const H = holdValues(S);
-        const M = mine.map(a => foes.map(b => {
-            let v = cellValue(S, a, b);
-            // 使い切りの資源を今使うなら、その分の「あとで使う価値」を差し引く（相手が使う場合は逆）
-            if (a.special) v -= (a.special.tera ? H.meTera : 0) + (a.special.dyna ? H.meDyna : 0);
-            if (b.special) v += (b.special.tera ? H.foeTera : 0) + (b.special.dyna ? H.foeDyna : 0);
-            return v;
-        }));
-        const q = foeDistribution(M);
+        const myAdj = a => a.special ? (a.special.tera ? H.meTera : 0) + (a.special.dyna ? H.meDyna : 0) : 0;
+        const M = mine.map(a => foes.map(b => cellValue(S, a, b) - myAdj(a)));   // 使い切りの資源を今使うなら、あとで使う価値を差し引く
+        const pSp = Math.min(0.3, CFG.foeSpecialProb * spFoes.length);
+        const q = adaptQ(regularizeQ(foeDistribution(M), foes, S), foes);
         const credible = foes.map((_, j) => j).filter(j => q[j] >= 0.05);
         const cred = credible.length ? credible : foes.map((_, j) => j);
 
         const worstW = diff === "hard" ? CFG.worstWeight : CFG.worstWeight - 0.1;
-        const noise = diff === "hard" ? 0.008 : 0.04;
+        const noise = diff === "hard" ? 0.004 : 0.04;
 
         const rows = mine.map((a, i) => {
             let worst = Infinity, exp = 0;
@@ -975,7 +982,12 @@
             let bonus = 0;
             if (a.type === "move") {
                 const k = classify(a.move);
-                if (k === "hazard") {
+                if (k === "attack") {
+                    // 勝敗が変わらない範囲では評価がほぼ同点になるので、与ダメージの大きい技を優先する
+                    const att = a.special ? (a.special.dyna ? applyDynamax(cm(S.me)) : applyTera(cm(S.me))) : S.me;
+                    const dealt = rawDamage(a.move, att, S.foe) * accuracyOf(a.move);
+                    bonus += CFG.damageBonus * Math.min(1, dealt / Math.max(1, hp(S.foe)));
+                } else if (k === "hazard") {
                     const hz = hazardOn("foe");
                     const already = a.move.name === "ステルスロック" ? hz.rocks : hz.spikes >= 3;
                     if (!already && S.foeBench.length) bonus += Math.min(0.1, 0.04 + 0.03 * S.foeBench.length);
@@ -997,7 +1009,16 @@
                 bonus -= CFG.switchPenalty;
             }
             if (a.special) bonus -= CFG.useMargin;
-            const score = worstW * worst + (1 - worstW) * exp + bonus;
+            let score = worstW * worst + (1 - worstW) * exp + bonus;
+            if (spFoes.length) {
+                // 相手が今ターンにテラス/ダイマを切ってきた場合の一番痛い結果を、確率 pSp で混ぜる
+                let sv = Infinity;
+                spFoes.forEach(b => {
+                    const v = cellValue(S, a, b) - myAdj(a) + (b.special.tera ? H.foeTera : 0) + (b.special.dyna ? H.foeDyna : 0);
+                    if (v < sv) sv = v;
+                });
+                score = (1 - pSp) * score + pSp * (sv + bonus);
+            }
             return { act: a, worst: worst, exp: exp, score: score, noisy: score + (Math.random() - 0.5) * 2 * noise };
         });
         rows.sort((x, y) => y.noisy - x.noisy);
@@ -1024,6 +1045,115 @@
     }
 
     function isEasy(d) { return d === "easy" || d === "かんたん" || d === "online"; }
+
+    /* ---------------------------------------------------------
+       相手(人間)の傾向の学習
+       ・「交代する/守る/攻撃する/その他」の実績から、均衡計算で出した相手の行動分布を補正する
+       ・観測してよいのは「1ターン前までに確定した行動」だけ。
+         このターンの技は、ゲーム側が先にPPを減らしているので、PPの増減は
+         1ターン遅らせて読む（今ターンの行動を覗かない）
+       --------------------------------------------------------- */
+    const PRIOR = { sw: 0.15, prot: 0.10, nonatk: 0.25, atk: 0.50 };
+    let mem = null;
+    function memReset() { mem = { turn: -1, prev1: null, prev2: null, n: 0, sw: 0, prot: 0, nonatk: 0, atk: 0 }; }
+    memReset();
+
+    function ppMap(p) {
+        const o = {};
+        (p && p.moves || []).forEach(m => { o[m.name] = num(m.currentPp, 0); });
+        return o;
+    }
+
+    function observeFoe() {
+        if (!CFG.adapt) return;
+        try {
+            const br = BR();
+            if (!br.getTurn) return;
+            const t = num(br.getTurn(), -1);
+            if (t < 1 || t === mem.turn) return;
+            if (t < mem.turn || t === 1) memReset();
+            const gs = window.GAME_STATE;
+            const idx = gs.getPlayerActiveIndex();
+            const team = gs.getPlayerTeam();
+            const foe = team[idx];
+            const snap = { turn: t, idx: idx, pp: ppMap(foe) };
+            const p1 = mem.prev1, p2 = mem.prev2;
+            if (p1 && t === p1.turn + 1) {
+                // 1ターン前の行動を判定
+                if (idx !== p1.idx) {
+                    const was = team[p1.idx];
+                    if (was && hp(was) > 0) { mem.sw++; mem.n++; }        // 倒れていないのに入れ替わった = 自発的な交代
+                } else if (p2 && p2.turn === p1.turn - 1 && p2.idx === p1.idx) {
+                    let used = null;
+                    (foe.moves || []).forEach(m => { if (num(p1.pp[m.name], 0) < num(p2.pp[m.name], 0)) used = m; });
+                    if (used) {
+                        mem.n++;
+                        if (PROTECT.has(used.name)) mem.prot++;
+                        else if (isDamaging(used)) mem.atk++;
+                        else mem.nonatk++;
+                    }
+                }
+            }
+            mem.prev2 = p1; mem.prev1 = snap; mem.turn = t;
+        } catch (e) { /* 観測に失敗しても判断は続ける */ }
+    }
+
+    function foeCategory(b) {
+        if (b.type === "switch") return "sw";
+        const k = classify(b.move);
+        if (k === "protect") return "prot";
+        if (k === "attack") return "atk";
+        return "nonatk";
+    }
+
+    /** 均衡で出した相手の行動分布 q を整える。
+     *  1ターンだけを見るモデルでは「守る」が常にノーリスクで最善に見え、q が守るに偏って
+     *  こちらの全攻撃が同じ評価になり、技がランダムに選ばれてしまう。そこで
+     *   (1) 守るの確率に上限をつけ、 (2) 強い攻撃ほど選ばれやすい事前分布を混ぜる。 */
+    function regularizeQ(q, foes, S) {
+        const n = q.length;
+        if (n <= 1) return q;
+        const isProt = foes.map(b => b.type === "move" && classify(b.move) === "protect");
+        let pm = 0;
+        q.forEach((v, j) => { if (isProt[j]) pm += v; });
+        let q1 = q.slice();
+        if (pm > CFG.protectCap && pm > 0) {
+            const k = CFG.protectCap / pm;
+            const rest = pm < 0.999 ? (1 - CFG.protectCap) / (1 - pm) : 0;
+            q1 = q.map((v, j) => isProt[j] ? v * k : v * rest);
+            const sum = q1.reduce((a, b) => a + b, 0);
+            if (sum <= 0) q1 = q.map((v, j) => isProt[j] ? 0 : 1);
+        }
+        // 事前分布: 攻撃は与ダメージが大きいほど、他は控えめ
+        const dmg = foes.map(b => {
+            if (b.type !== "move" || classify(b.move) !== "attack") return 0;
+            return rawDamage(b.move, S.foe, S.me) * accuracyOf(b.move);
+        });
+        const mx = Math.max.apply(null, dmg.concat([1]));
+        const prior = foes.map((b, j) => {
+            if (b.type === "switch") return 0.25;
+            const k = classify(b.move);
+            if (k === "attack") return 1 + 2 * (dmg[j] / mx);
+            if (k === "protect") return 0.2;
+            return 0.4;
+        });
+        const ps = prior.reduce((a, b) => a + b, 0);
+        const qs = q1.reduce((a, b) => a + b, 0);
+        return q1.map((v, j) => (1 - CFG.priorMix) * (v / qs) + CFG.priorMix * (prior[j] / ps));
+    }
+
+    /** 均衡で出した相手の行動分布 q を、実際に見てきた傾向で補正する */
+    function adaptQ(q, foes) {
+        if (!CFG.adapt || !mem || mem.n < 1) return q;
+        const k = CFG.adaptPrior, n = mem.n;
+        const w = {};
+        Object.keys(PRIOR).forEach(c => {
+            w[c] = clamp(((mem[c] + k * PRIOR[c]) / (n + k)) / PRIOR[c], 0.25, 2.5);
+        });
+        const adj = q.map((v, j) => v * w[foeCategory(foes[j])]);
+        const sum = adj.reduce((a, b) => a + b, 0);
+        return sum > 0 ? adj.map(v => v / sum) : q;
+    }
 
     let cache = { sig: "", plan: null };
 
