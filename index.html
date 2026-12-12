@@ -6989,9 +6989,17 @@ function getShownName(pokemon){
         currentOpponentItemIndex = 3;
 
         // 相手のテラスタイプは、最終的に選ばれた3匹に対してCPUが決める
-        selectedOpponentTeraTypes = selectedOpponentKeys.map(key =>
+        // V12.1: 相手の3匹との1対1の勝敗が一番伸びるタイプを選ぶ（失敗時は従来のランダム）
+        let v12TeraTypes = null;
+        if (teraRuleEnabled && pendingDifficultyLevel !== 'easy' && window.AI_V12 && typeof window.AI_V12.chooseTeraTypes === 'function') {
+            try {
+                v12TeraTypes = window.AI_V12.chooseTeraTypes(selectedOpponentKeys, selectedOpponentItemNames, selectedPlayerKeys, selectedPlayerItemNames, pendingDifficultyLevel);
+                if (!Array.isArray(v12TeraTypes) || v12TeraTypes.length !== selectedOpponentKeys.length || v12TeraTypes.some(t => !TERA_TYPES.includes(t))) v12TeraTypes = null;
+            } catch (e) { console.warn('[AI V12] tera type select failed', e); v12TeraTypes = null; }
+        }
+        selectedOpponentTeraTypes = selectedOpponentKeys.map((key, i) =>
             teraRuleEnabled
-                ? pickOpponentTeraType(key)
+                ? (v12TeraTypes ? v12TeraTypes[i] : pickOpponentTeraType(key))
                 : ((pokemonBaseData[key]?.types || ['ノーマル'])[0])
         );
 
@@ -10616,8 +10624,17 @@ if (difficulty === "online" && onlineRole === "host") {
 
 // CPUのダイマックス判断は、こだわり系の技固定の判定より先に行う。
 if (dynamaxRuleEnabled && difficulty !== "online" && !opponentSwitched && !opponentPokemon.dynamaxUsed && !opponentPokemon.dynamaxActive) {
-    const aiDynamaxChance = difficulty === 'hard' ? 0.30 : difficulty === 'normal' ? 0.12 : 0;
-    if (Math.random() < aiDynamaxChance) opponentPokemon.pendingDynamax = true;
+    // V12.1: 盤面評価で「今使うのが一番得か」を判断する。判断できない時だけ従来の確率に戻す。
+    let v12Dyna;
+    if (difficulty !== 'easy' && window.AI_V12 && typeof window.AI_V12.shouldDynamax === 'function') {
+        try { v12Dyna = window.AI_V12.shouldDynamax(); } catch (e) { console.warn('[AI V12] dynamax', e); }
+    }
+    if (typeof v12Dyna === 'boolean') {
+        if (v12Dyna) opponentPokemon.pendingDynamax = true;
+    } else {
+        const aiDynamaxChance = difficulty === 'hard' ? 0.30 : difficulty === 'normal' ? 0.12 : 0;
+        if (Math.random() < aiDynamaxChance) opponentPokemon.pendingDynamax = true;
+    }
 }
 
 if (!opponentSwitched && !opponentMove) {
@@ -10632,8 +10649,17 @@ if (!opponentSwitched) {
 }
 if (teraRuleEnabled && difficulty !== "online" && !opponentSwitched && !opponentPokemon.teraUsed && !opponentPokemon.teraActive) {
     // CPUも設定されたテラスタイプで発動する。攻撃強化だけでなく防御目的の発動も可能にする。
-    const aiTeraChance = difficulty === 'hard' ? 0.35 : difficulty === 'normal' ? 0.15 : 0;
-    if (Math.random() < aiTeraChance) opponentPokemon.pendingTera = true;
+    // V12.1: 盤面評価で「今使うのが一番得か」を判断する。判断できない時だけ従来の確率に戻す。
+    let v12Tera;
+    if (difficulty !== 'easy' && window.AI_V12 && typeof window.AI_V12.shouldTera === 'function') {
+        try { v12Tera = window.AI_V12.shouldTera(); } catch (e) { console.warn('[AI V12] tera', e); }
+    }
+    if (typeof v12Tera === 'boolean') {
+        if (v12Tera) opponentPokemon.pendingTera = true;
+    } else {
+        const aiTeraChance = difficulty === 'hard' ? 0.35 : difficulty === 'normal' ? 0.15 : 0;
+        if (Math.random() < aiTeraChance) opponentPokemon.pendingTera = true;
+    }
 }
 if (
     difficulty !== "online" &&
@@ -19834,7 +19860,10 @@ window.AI_BRIDGE = {
     pokemonBaseData: pokemonBaseData,
     customOriginalPokemonBaseData: customOriginalPokemonBaseData,
     hazards: () => ({ playerStealthRock, opponentStealthRock, playerSpikes, opponentSpikes }),
-    getDifficulty: () => difficulty
+    getDifficulty: () => difficulty,
+    // テラスタル/ダイマックスの判断用（ダイ技への変換とルールのON/OFF）
+    makeDynamaxMove: makeDynamaxMove,
+    rules: () => ({ tera: !!teraRuleEnabled, dynamax: !!dynamaxRuleEnabled })
 };
 
 // 起動時は必ずオープニング画面から開始
