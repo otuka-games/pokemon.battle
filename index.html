@@ -8711,6 +8711,23 @@ function determineOpponentItem(pokemon) {
         await syncParadoxFieldBoost(playerPokemon);
         await syncParadoxFieldBoost(opponentPokemon);
     }
+    // メガシンカ後の特性で天候を変えるもの（メガリザードンYのひでり等）。
+    // 場に出たときと同じく、天候と残りターンを設定してメッセージを表示する。
+    const megaWeatherAbilities = {
+        'ひでり': ['sun', 'ひざしが つよくなった！'],
+        'あめふらし': ['rain', 'あめが ふりはじめた！'],
+        'すなおこし': ['sandstorm', 'すなあらしが ふきはじめた！'],
+        'ゆきふらし': ['snow', 'ゆきが ふりはじめた！']
+    };
+    const megaWeather = megaWeatherAbilities[pokemon.ability];
+    if (megaWeather) {
+        weather.type = megaWeather[0];
+        weather.turns = getWeatherRockTurns(pokemon, megaWeather[0]);
+        await showMessage(megaWeather[1]);
+        if (typeof updateWeatherIndicator === 'function') updateWeatherIndicator();
+        await syncParadoxFieldBoost(playerPokemon);
+        await syncParadoxFieldBoost(opponentPokemon);
+    }
     if (pokemon.ability === "ブレインフォース") {
 
     await showMessage(
