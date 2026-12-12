@@ -19861,6 +19861,7 @@ window.AI_BRIDGE = {
     customOriginalPokemonBaseData: customOriginalPokemonBaseData,
     hazards: () => ({ playerStealthRock, opponentStealthRock, playerSpikes, opponentSpikes }),
     getDifficulty: () => difficulty,
+    getTurn: () => currentTurn,
     // テラスタル/ダイマックスの判断用（ダイ技への変換とルールのON/OFF）
     makeDynamaxMove: makeDynamaxMove,
     rules: () => ({ tera: !!teraRuleEnabled, dynamax: !!dynamaxRuleEnabled })
