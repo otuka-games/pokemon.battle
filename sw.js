@@ -1,5 +1,5 @@
 /* PokÃ©mon Battle 3v3 - offline shell cache */
-const CACHE_VERSION = 'pokemon-battle-shell-v5';
+const CACHE_VERSION = 'pokemon-battle-shell-v6';
 const SHELL_URLS = [
   './',
   './index.html',
