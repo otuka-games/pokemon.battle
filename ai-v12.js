@@ -1,5 +1,14 @@
 /* ============================================================
-   AI V12  「負けない手を選ぶ」CPU
+   AI V12 + テラスタル/ダイマックス対応（V12.1）
+   「その時点で一番アドバンテージが大きい行動」を選ぶCPU
+   ------------------------------------------------------------
+   ・追加: 行動候補を「技 x (通常 / テラスタル / ダイマックス)」に拡張し、
+          盤面シミュレーションにテラス(防御タイプ変化・STAB)と
+          ダイマックス(HP2倍・3ターン・ダイ技・ダイウォール・終了時HP半減)を実装。
+          使い切りの資源なので「今使う価値」と「後で使う価値」を比べて
+          一番いいタイミングで発動する（確率のサイコロは使わない）
+   ・追加: テラスタイプは「相手の3匹との1対1の勝敗」で一番伸びるタイプを選ぶ
+   ・方針: CPUは相手のこのターンの予約(pendingTera/pendingDynamax)を見ない
    ------------------------------------------------------------
    ・選出   : 相手6匹を見て、3匹の組み合わせごとに
               「相手のどの3匹が来ても詰まない」かを評価して選ぶ
@@ -21,8 +30,14 @@
         fpIterations: 240,       // 相手の行動予測（仮想プレイ）の反復回数
         maxFoeSwitches: 2,
         maxMySwitches: 2,
-        raceTurns: 12
+        raceTurns: 12,
+        holdLambda: 0.8,         // 「後で使えるかも」の価値をどれだけ信じるか
+        holdScale: 0.22,         // 1対1の勝敗差 → 盤面評価の単位への換算
+        useMargin: 0.012,        // 同程度なら温存する（ムダ打ち防止）
+        teraTypeNoise: 0.0
     };
+    const TERA_TYPES = ["ノーマル", "ほのお", "みず", "でんき", "くさ", "こおり", "かくとう", "どく", "じめん",
+        "ひこう", "エスパー", "むし", "いわ", "ゴースト", "ドラゴン", "あく", "はがね", "フェアリー"];
 
     /** index.html のクロージャ内から渡される橋渡しオブジェクト */
     const BR = function () { return window.AI_BRIDGE || {}; };
@@ -87,9 +102,102 @@
         return s;
     }
 
+    /* ---------------------------------------------------------
+       テラスタル / ダイマックス（シミュレーション用）
+       --------------------------------------------------------- */
+    function rules() {
+        try {
+            const br = BR();
+            if (br.rules) return br.rules() || { tera: false, dynamax: false };
+        } catch (e) { /* ignore */ }
+        return { tera: false, dynamax: false };
+    }
+
+    function canTera(p) {
+        return !!p && rules().tera && !!p.teraType && !p.teraUsed && !p.teraActive;
+    }
+
+    function canDynamax(p) {
+        return !!p && rules().dynamax && !!BR().makeDynamaxMove && !p.dynamaxUsed && !p.dynamaxActive && !p.isRampaging;
+    }
+
+    /** テラスタル: 防御タイプはテラスタイプ単独。元タイプはSTAB用に残る（ゲーム本体と同じ） */
+    function applyTera(p) {
+        if (!Array.isArray(p.originalTypes) || !p.originalTypes.length) p.originalTypes = typesOf(p).slice();
+        p.teraActive = true;
+        p.teraUsed = true;
+        p.types = [p.teraType];
+        return p;
+    }
+
+    /** ダイマックス: HP2倍・3ターン */
+    function applyDynamax(p) {
+        const base = maxHp(p);
+        p.dynamaxActive = true;
+        p.dynamaxUsed = true;
+        p.dynamaxTurns = 3;
+        p.originalMaxHp = base;
+        p.maxHp = base * 2;
+        p.currentHp = Math.min(p.maxHp, hp(p) * 2);
+        return p;
+    }
+
+    function revertDynamax(p) {
+        if (!p || !p.dynamaxActive) return p;
+        const base = num(p.originalMaxHp, 0) > 0 ? num(p.originalMaxHp) : Math.floor(maxHp(p) / 2);
+        p.dynamaxActive = false;
+        p.dynamaxTurns = 0;
+        p.maxHp = base;
+        p.currentHp = hp(p) <= 0 ? 0 : Math.min(base, Math.ceil(hp(p) / 2));
+        return p;
+    }
+
+    function tickDynamax(p) {
+        if (!p || !p.dynamaxActive || !alive(p)) return;
+        p.dynamaxTurns = num(p.dynamaxTurns, 0) - 1;
+        if (p.dynamaxTurns <= 0) revertDynamax(p);
+    }
+
+    /** ダイマックス中の技（通常技→ダイ技、変化技→ダイウォール）。取得できなければ null */
+    function toMaxMove(dynP, move) {
+        try {
+            const c = BR().makeDynamaxMove(dynP, move);
+            return c && c !== move ? c : null;
+        } catch (e) { return null; }
+    }
+
+    /** 今ターンに実際に使う技の一覧（ダイマックス中なら変換後） [{move, base}] */
+    function simMoves(p) {
+        const ms = usableMoves(p);
+        if (!(p && p.dynamaxActive && BR().makeDynamaxMove)) return ms.map(m => ({ move: m, base: m }));
+        const out = [];
+        let guard = false;
+        ms.forEach(m => {
+            const c = toMaxMove(p, m);
+            if (!c) { out.push({ move: m, base: m }); return; }
+            if (c.isMaxGuard) { if (guard) return; guard = true; }
+            out.push({ move: c, base: m });
+        });
+        return out;
+    }
+
+    function teraAttackTypes(a) {
+        const orig = Array.isArray(a.originalTypes) ? a.originalTypes : [];
+        return orig.indexOf(a.teraType) >= 0 ? orig.slice() : orig.concat([a.teraType]);
+    }
+
     function rawDamage(move, a, d) {
         try {
-            return Math.max(0, num(BR().getAIDamage(move, a, d), 0));
+            let atk = a;
+            let fix = 1;
+            if (a && a.teraActive && a.teraType) {
+                // ゲーム本体のAIダメージ予測はテラスタルのSTABを知らないので、ここで補正する
+                atk = Object.assign({}, a, { types: teraAttackTypes(a) });
+                const orig = Array.isArray(a.originalTypes) ? a.originalTypes : [];
+                const mt = [].concat(move && move.type);
+                if (a.ability !== "てきおうりょく" && mt.indexOf(a.teraType) >= 0 && orig.indexOf(a.teraType) >= 0) fix = 2 / 1.5;
+            }
+            return Math.max(0, num(BR().getAIDamage(move, atk, d), 0)) * fix;
         } catch (e) {
             return 0;
         }
@@ -207,9 +315,10 @@
     function attackSet(a, b) {
         const lock = choiceLocked(a);
         const out = [];
-        usableMoves(a).forEach(m => {
+        simMoves(a).forEach(sm => {
+            const m = sm.move;
             if (!isDamaging(m) || SELF_KO.has(m.name)) return;
-            if (lock && m.name !== lock) return;
+            if (lock && sm.base.name !== lock) return;
             let d = rawDamage(m, a, b);
             if (d <= 0) return;
             let acc = accuracyOf(m);
@@ -255,23 +364,46 @@
     }
 
     function race(a, b) {
-        const sa = attackSet(a, b);
-        const sb = attackSet(b, a);
+        let sa = attackSet(a, b);
+        let sb = attackSet(b, a);
         let ah = hp(a), bh = hp(b);
-        const am = maxHp(a), bm = maxHp(b);
+        let am = maxHp(a), bm = maxHp(b);
         const ma = statusMult(a), mb = statusMult(b);
-        const ca = chipPerTurn(a), cb = chipPerTurn(b);
+        let ca = chipPerTurn(a), cb = chipPerTurn(b);
+        // ダイマックスの残りターン（0なら通常）。切れた時にHPが半分に戻る
+        let aDr = a.dynamaxActive ? Math.max(1, num(a.dynamaxTurns, 1)) : 0;
+        let bDr = b.dynamaxActive ? Math.max(1, num(b.dynamaxTurns, 1)) : 0;
 
         const bestA0 = pickAttack(sa, bh), bestB0 = pickAttack(sb, ah);
         const dpA = bestA0 ? bestA0.d * bestA0.acc * ma : 0;
         const dpB = bestB0 ? bestB0.d * bestB0.acc * mb : 0;
-        const healA = canOutheal(a, dpB), healB = canOutheal(b, dpA);
+        let healA = !a.dynamaxActive && canOutheal(a, dpB);
+        let healB = !b.dynamaxActive && canOutheal(b, dpA);
+
+        const out = function (aWins, aL, bL) {
+            return { aWins: aWins, aLeft: aL, bLeft: bL, aDyna: aDr, bDyna: bDr };
+        };
 
         if (!bestA0 && !bestB0 && ca <= 0 && cb <= 0) {
-            return { aWins: null, aLeft: ah / am, bLeft: bh / bm };
+            return out(null, ah / am, bh / bm);
         }
 
         const sA = speedOf(a), sB = speedOf(b);
+
+        const revertA = function () {
+            const r = cm(a); r.currentHp = ah; r.maxHp = am; revertDynamax(r);
+            ah = hp(r); am = maxHp(r);
+            sa = attackSet(r, b); ca = chipPerTurn(r);
+            const d = pickAttack(sb, ah);
+            healA = canOutheal(r, d ? d.d * d.acc * mb : 0);
+        };
+        const revertB = function () {
+            const r = cm(b); r.currentHp = bh; r.maxHp = bm; revertDynamax(r);
+            bh = hp(r); bm = maxHp(r);
+            sb = attackSet(r, a); cb = chipPerTurn(r);
+            const d = pickAttack(sa, bh);
+            healB = canOutheal(r, d ? d.d * d.acc * ma : 0);
+        };
 
         for (let t = 0; t < CFG.raceTurns; t++) {
             const pa = pickAttack(sa, bh), pb = pickAttack(sb, ah);
@@ -291,30 +423,37 @@
 
             if (aFirst) {
                 actA();
-                if (bh <= 0) return { aWins: true, aLeft: clamp(ah / am, 0, 1), bLeft: 0 };
+                if (bh <= 0) return out(true, clamp(ah / am, 0, 1), 0);
                 actB();
             } else {
                 actB();
-                if (ah <= 0) return { aWins: false, aLeft: 0, bLeft: clamp(bh / bm, 0, 1) };
+                if (ah <= 0) return out(false, 0, clamp(bh / bm, 0, 1));
                 actA();
             }
-            if (ah <= 0 && bh <= 0) return { aWins: aFirst, aLeft: aFirst ? 0.05 : 0, bLeft: aFirst ? 0 : 0.05 };
-            if (bh <= 0) return { aWins: true, aLeft: clamp(ah / am, 0, 1), bLeft: 0 };
-            if (ah <= 0) return { aWins: false, aLeft: 0, bLeft: clamp(bh / bm, 0, 1) };
+            if (ah <= 0 && bh <= 0) return out(aFirst, aFirst ? 0.05 : 0, aFirst ? 0 : 0.05);
+            if (bh <= 0) return out(true, clamp(ah / am, 0, 1), 0);
+            if (ah <= 0) return out(false, 0, clamp(bh / bm, 0, 1));
 
             ah = Math.min(am, ah - ca);
             bh = Math.min(bm, bh - cb);
-            if (ah <= 0 && bh <= 0) return { aWins: aFirst, aLeft: 0, bLeft: 0 };
-            if (bh <= 0) return { aWins: true, aLeft: clamp(ah / am, 0, 1), bLeft: 0 };
-            if (ah <= 0) return { aWins: false, aLeft: 0, bLeft: clamp(bh / bm, 0, 1) };
+            if (ah <= 0 && bh <= 0) return out(aFirst, 0, 0);
+            if (bh <= 0) return out(true, clamp(ah / am, 0, 1), 0);
+            if (ah <= 0) return out(false, 0, clamp(bh / bm, 0, 1));
+
+            if (aDr > 0 && --aDr === 0) revertA();
+            if (bDr > 0 && --bDr === 0) revertB();
         }
-        return { aWins: null, aLeft: clamp(ah / am, 0, 1), bLeft: clamp(bh / bm, 0, 1) };
+        return out(null, clamp(ah / am, 0, 1), clamp(bh / bm, 0, 1));
     }
 
     /** 勝った側は残りHPを引き継いで次の相手と戦う（見ている先の長さを揃えるための予測） */
-    function withHpFrac(p, frac) {
+    function withHpFrac(p, frac, dyna) {
         const c = cm(p);
-        c.currentHp = Math.max(1, Math.round(clamp(frac, 0, 1) * maxHp(p)));
+        if (c.dynamaxActive) {
+            if (num(dyna, 0) > 0) c.dynamaxTurns = num(dyna);
+            else revertDynamax(c);                       // 勝負の途中でダイマックスが切れている
+        }
+        c.currentHp = Math.max(1, Math.round(clamp(frac, 0, 1) * maxHp(c)));
         return c;
     }
 
@@ -330,7 +469,7 @@
             const R = race(a, b);
             if (R.aWins === null) break;                       // 決着つかず（受け合い）
             if (R.aWins) {
-                a = withHpFrac(a, R.aLeft);
+                a = withHpFrac(a, R.aLeft, R.aDyna);
                 bAlive = false;
                 if (!bf.length) break;
                 const nb = bestBench(bf, a, "foe");              // 相手は一番有利な控えを出す
@@ -340,7 +479,7 @@
                 if (!alive(b)) { b = null; break; }
                 bAlive = true;
             } else {
-                b = withHpFrac(b, R.bLeft);
+                b = withHpFrac(b, R.bLeft, R.bDyna);
                 aAlive = false;
                 if (!bm.length) break;
                 const nb = bestBench(bm, b, "me");
@@ -400,8 +539,10 @@
         const mi = gs.getOpponentActiveIndex();
         const fi = gs.getPlayerActiveIndex();
         const meObj = myTeam[mi], foeObj = foeTeam[fi];
+        const meC = cm(meObj), foeC = cm(foeObj);
+        [meC, foeC].forEach(c => { c.pendingTera = false; c.pendingDynamax = false; c.pendingMega = false; });
         return {
-            me: cm(meObj), foe: cm(foeObj),
+            me: meC, foe: foeC,
             meIdx: mi, foeIdx: fi,
             myTeam: myTeam, foeTeam: foeTeam,
             myBench: myTeam.map((p, i) => ({ p: p, i: i })).filter(o => o.i !== mi && alive(o.p)),
@@ -426,6 +567,22 @@
     /* ---------------------------------------------------------
        1ターンの解決（決定的な1パターン）
        --------------------------------------------------------- */
+    /** ダイマックス技の追加効果のうち能力変化のもの（天候・フィールドは未対応） */
+    const MAX_EFFECT = {
+        "ノーマル": ["foe", "speed", -1], "かくとう": ["self", "attack", 1], "どく": ["self", "spAttack", 1],
+        "じめん": ["self", "spDefense", 1], "ひこう": ["self", "speed", 1], "はがね": ["self", "defense", 1],
+        "むし": ["foe", "spAttack", -1], "ゴースト": ["foe", "defense", -1], "ドラゴン": ["foe", "attack", -1],
+        "あく": ["foe", "spDefense", -1]
+    };
+
+    function applyMaxEffect(move, att, def) {
+        const e = MAX_EFFECT[[].concat(move.type)[0]];
+        if (!e) return;
+        const t = e[0] === "self" ? att : def;
+        if (!t || !t.statStages || !alive(t)) return;
+        t.statStages[e[1]] = clamp(num(t.statStages[e[1]]) + e[2], -6, 6);
+    }
+
     function execMove(att, def, move, side, hit, ctx, bench, S) {
         if (!alive(att) || !move) return;
         const other = side === "me" ? "foe" : "me";
@@ -476,6 +633,7 @@
             });
         }
         if (PIVOT.has(move.name)) ctx.pivot[side] = true;
+        if (move.isDynamaxMove && d > 0) applyMaxEffect(move, att, def);
     }
 
     function endTurnChip(p) {
@@ -501,6 +659,16 @@
             const o = benchFoe[k];
             benchFoe.splice(k, 1, { p: S.foe, i: S.foeIdx });
             foe = enterMon(o.p, "foe", me);
+        }
+
+        // テラスタル/ダイマックスは技の前に発動する（ダイマックス→テラスタルの順）
+        if (a.type === "move" && a.special) {
+            if (a.special.dyna) applyDynamax(me);
+            if (a.special.tera) applyTera(me);
+        }
+        if (b.type === "move" && b.special) {
+            if (b.special.dyna) applyDynamax(foe);
+            if (b.special.tera) applyTera(foe);
         }
 
         const mvA = a.type === "move" ? a.move : null;
@@ -539,6 +707,8 @@
 
         endTurnChip(me);
         endTurnChip(foe);
+        tickDynamax(me);
+        tickDynamax(foe);
         return finalValue(me, foe, benchMe, benchFoe);
     }
 
@@ -611,16 +781,66 @@
     /* ---------------------------------------------------------
        行動候補
        --------------------------------------------------------- */
-    function myActions(S, allowSwitch) {
+    /** 自分の技の候補。テラスタル/ダイマックスが使えるなら「技 x 発動」も候補にする */
+    function myMoveActs(S) {
+        const me = S.me;
         const acts = [];
-        const lock = choiceLocked(S.me);
-        const moves = usableMoves(S.me).filter(m => !lock || m.name === lock);
-        const useMoves = moves.length ? moves : usableMoves(S.me);
-        useMoves.forEach(m => {
+        const lock = choiceLocked(me);
+        const all = simMoves(me);
+        let base = all.filter(sm => !lock || sm.base.name === lock);
+        if (!base.length) base = all;
+        const tera = canTera(me), dyna = canDynamax(me);
+        base.forEach(sm => {
             // 直前に使った守る系は連続で失敗するので除外
-            if (PROTECT.has(m.name) && S.me.lastMoveName === m.name) return;
-            acts.push({ type: "move", move: m });
+            if (PROTECT.has(sm.move.name) && (me.lastMoveName === sm.base.name || me.lastMoveName === sm.move.name)) return;
+            acts.push({ type: "move", move: sm.move, base: sm.base, special: null });
+            if (tera) acts.push({ type: "move", move: sm.move, base: sm.base, special: { tera: true } });
         });
+        if (dyna) {
+            // ダイマックスするとこだわりの技固定は解ける。変化技はダイウォールになる
+            const tmp = applyDynamax(cm(me));
+            let guard = false;
+            usableMoves(me).forEach(m => {
+                const c = toMaxMove(tmp, m);
+                if (!c) return;
+                if (c.isMaxGuard) { if (guard) return; guard = true; }
+                acts.push({ type: "move", move: c, base: m, special: { dyna: true } });
+            });
+        }
+        return acts;
+    }
+
+    /** 相手が今ターンにテラスタル/ダイマックスしてくる場合の、最も痛い攻撃 */
+    function foeSpecialActs(S) {
+        const f = S.foe, acts = [];
+        const atk = usableMoves(f).filter(m => isDamaging(m) && !SELF_KO.has(m.name));
+        if (!atk.length) return acts;
+        const lock = choiceLocked(f);
+        const bestOf = function (p, list, conv) {
+            let best = null, bv = -1;
+            list.forEach(m => {
+                const mv = conv ? conv(m) : m;
+                if (!mv || !isDamaging(mv)) return;
+                const v = rawDamage(mv, p, S.me) * accuracyOf(mv);
+                if (v > bv) { bv = v; best = { move: mv, base: m }; }
+            });
+            return best;
+        };
+        if (canTera(f)) {
+            const t = applyTera(cm(f));
+            const b = bestOf(t, lock ? atk.filter(m => m.name === lock) : atk, null);
+            if (b) acts.push({ type: "move", move: b.move, base: b.base, special: { tera: true } });
+        }
+        if (canDynamax(f)) {
+            const d = applyDynamax(cm(f));
+            const b = bestOf(d, atk, m => toMaxMove(d, m));
+            if (b) acts.push({ type: "move", move: b.move, base: b.base, special: { dyna: true } });
+        }
+        return acts;
+    }
+
+    function myActions(S, allowSwitch) {
+        const acts = myMoveActs(S);
         if (allowSwitch && S.myBench.length) {
             const scored = S.myBench.map(o => {
                 const c = enterMon(o.p, "me", cm(S.foe));
@@ -636,14 +856,16 @@
     function foeActions(S) {
         const acts = [];
         const lock = choiceLocked(S.foe);
-        let ms = usableMoves(S.foe);
-        if (lock) ms = ms.filter(m => m.name === lock);
-        ms.forEach(m => {
+        let ms = simMoves(S.foe);
+        if (lock) ms = ms.filter(sm => sm.base.name === lock);
+        ms.forEach(sm => {
+            const m = sm.move;
             const k = classify(m);
-            if (k === "attack" || k === "recover" || k === "setup" || k === "protect") acts.push({ type: "move", move: m });
-            else if (k === "inflict" && inflictValid(m, S.me, S.myTeam)) acts.push({ type: "move", move: m });
+            if (k === "attack" || k === "recover" || k === "setup" || k === "protect") acts.push({ type: "move", move: m, base: sm.base, special: null });
+            else if (k === "inflict" && inflictValid(m, S.me, S.myTeam)) acts.push({ type: "move", move: m, base: sm.base, special: null });
         });
-        if (!acts.length) acts.push({ type: "move", move: { name: "（なにもしない）", category: "status" } });
+        if (!acts.length) acts.push({ type: "move", move: { name: "（なにもしない）", category: "status" }, special: null });
+        foeSpecialActs(S).forEach(a => acts.push(a));
 
         // 相手が不利な時は交代も警戒する
         if (S.foeBench.length) {
@@ -659,6 +881,49 @@
             }
         }
         return acts;
+    }
+
+    /* ---------------------------------------------------------
+       テラスタル/ダイマックスは1試合1回の使い切り。
+       「今使う価値」が「あとで使えば得られる価値」を上回る時だけ発動する。
+       あとで使う価値 = 控えを含む他の対面で、発動によって増える1対1の勝ちやすさの最大値
+       --------------------------------------------------------- */
+    function holdValue(S, side, kind) {
+        const mineTeam = side === "me" ? S.myTeam : S.foeTeam;
+        const oppTeam = side === "me" ? S.foeTeam : S.myTeam;
+        const curP = side === "me" ? S.meIdx : S.foeIdx;
+        const curQ = side === "me" ? S.foeIdx : S.meIdx;
+        let best = 0;
+        mineTeam.forEach((p, i) => {
+            if (!alive(p)) return;
+            if (kind === "tera" ? !canTera(p) : !canDynamax(p)) return;
+            oppTeam.forEach((q, j) => {
+                if (!alive(q) || (i === curP && j === curQ)) return;   // 今の対面は「今使う」側で評価済み
+                const qc = cm(q);
+                const pe = i === curP ? cm(p) : enterMon(p, side, qc);
+                if (!alive(pe)) return;
+                const base = matchup(pe, qc);
+                const sp = kind === "tera" ? applyTera(cm(pe)) : applyDynamax(cm(pe));
+                const g = matchup(sp, qc) - base;
+                if (g > best) best = g;
+            });
+        });
+        return CFG.holdLambda * CFG.holdScale * best;
+    }
+
+    function holdValues(S) {
+        const H = { meTera: 0, meDyna: 0, foeTera: 0, foeDyna: 0 };
+        if (canTera(S.me)) H.meTera = holdValue(S, "me", "tera");
+        if (canDynamax(S.me)) H.meDyna = holdValue(S, "me", "dyna");
+        if (canTera(S.foe)) H.foeTera = holdValue(S, "foe", "tera");
+        if (canDynamax(S.foe)) H.foeDyna = holdValue(S, "foe", "dyna");
+        return H;
+    }
+
+    function actLabel(S, a) {
+        if (a.type !== "move") return "交代:" + (S.myTeam[a.index] || {}).name;
+        const sp = a.special ? (a.special.tera ? "[テラス]" : "[ダイマ]") : "";
+        return sp + (a.base ? a.base.name : a.move.name);
     }
 
     /* ---------------------------------------------------------
@@ -688,7 +953,14 @@
         const foes = foeActions(S);
         if (!mine.length) return null;
 
-        const M = mine.map(a => foes.map(b => cellValue(S, a, b)));
+        const H = holdValues(S);
+        const M = mine.map(a => foes.map(b => {
+            let v = cellValue(S, a, b);
+            // 使い切りの資源を今使うなら、その分の「あとで使う価値」を差し引く（相手が使う場合は逆）
+            if (a.special) v -= (a.special.tera ? H.meTera : 0) + (a.special.dyna ? H.meDyna : 0);
+            if (b.special) v += (b.special.tera ? H.foeTera : 0) + (b.special.dyna ? H.foeDyna : 0);
+            return v;
+        }));
         const q = foeDistribution(M);
         const credible = foes.map((_, j) => j).filter(j => q[j] >= 0.05);
         const cred = credible.length ? credible : foes.map((_, j) => j);
@@ -724,13 +996,14 @@
             } else {
                 bonus -= CFG.switchPenalty;
             }
+            if (a.special) bonus -= CFG.useMargin;
             const score = worstW * worst + (1 - worstW) * exp + bonus;
             return { act: a, worst: worst, exp: exp, score: score, noisy: score + (Math.random() - 0.5) * 2 * noise };
         });
         rows.sort((x, y) => y.noisy - x.noisy);
         if (CFG.debug) {
             console.table(rows.map(r => ({
-                action: r.act.type === "move" ? r.act.move.name : "交代:" + (S.myTeam[r.act.index] || {}).name,
+                action: actLabel(S, r.act),
                 worst: r.worst.toFixed(3), expected: r.exp.toFixed(3), score: r.score.toFixed(3)
             })));
         }
@@ -757,7 +1030,9 @@
     function signature() {
         const gs = window.GAME_STATE;
         const p = gs.getPlayerTeam(), o = gs.getOpponentTeam();
+        const flag = x => (x.teraActive ? 1 : 0) + "" + (x.teraUsed ? 1 : 0) + (x.dynamaxActive ? 1 : 0) + (x.dynamaxUsed ? 1 : 0) + num(x.dynamaxTurns, 0);
         return [gs.getPlayerActiveIndex(), gs.getOpponentActiveIndex(),
+        p.map(flag).join(","), o.map(flag).join(","),
         p.map(x => hp(x) + ":" + (x.status || "")).join(","),
         o.map(x => hp(x) + ":" + (x.status || "") + ":" + (x.choiceLockedMove || "")).join(","),
         JSON.stringify(((gs.getPlayerPokemon() || {}).statStages) || {}),
@@ -773,8 +1048,18 @@
             const res = solve(S, true, diffKey());
             if (res) plan = { S: S, res: res, act: res.best.act };
         }
-        cache = { sig: sig, plan: plan };
+        cache = { sig: sig, plan: plan, fb: undefined };
         return plan;
+    }
+
+    /** このターンに「技を出す」場合の行動（交代が最善でも、交代できない時のために技だけで解いた結果を持つ） */
+    function currentMoveAct(S, d) {
+        const plan = getPlan();
+        if (plan && plan.act.type === "move") return plan.act;
+        if (cache.fb !== undefined) return cache.fb;
+        const res = solve(S, false, d);
+        cache.fb = res && res.best.act.type === "move" ? res.best.act : null;
+        return cache.fb;
     }
 
     function apiGetMove() {
@@ -787,20 +1072,37 @@
             const S = makeState();
             if (!alive(S.me) || !alive(S.foe)) return null;
             // 交代しない前提で技だけを選ぶ（交代の判断は apiShouldSwitch 側）
-            const plan = getPlan();
-            let act = plan && plan.act;
-            if (!act || act.type !== "move") {
-                const res = solve(S, false, d);
-                act = res && res.best.act;
-            }
+            const act = currentMoveAct(S, d);
             if (act && act.type === "move") {
-                const real = cur.moves.find(m => m.name === act.move.name);
+                // ダイマックス技などに変換済みの場合は、元の技を返す（変換はゲーム側が行う）
+                const baseName = (act.base || act.move).name;
+                const real = cur.moves.find(m => m.name === baseName);
                 if (real) return real;
             }
         } catch (e) {
             console.error("[AI V12] move error", e);
         }
         return null;
+    }
+
+    /** 今ターンにテラスタル/ダイマックスするか。true/false、判断できない時は undefined（従来ロジックへ） */
+    function apiSpecial(kind) {
+        if (!bridgeReady()) return undefined;
+        const d = diffKey();
+        if (isEasy(d)) return undefined;
+        try {
+            const cur = window.GAME_STATE.getOpponentPokemon();
+            if (!cur) return undefined;
+            if (cur.isRampaging) return false;
+            const S = makeState();
+            if (!alive(S.me) || !alive(S.foe)) return undefined;
+            const act = currentMoveAct(S, d);
+            if (!act) return false;
+            return !!(act.special && act.special[kind]);
+        } catch (e) {
+            console.error("[AI V12] special error", e);
+        }
+        return undefined;
     }
 
     function apiShouldSwitch() {
@@ -931,6 +1233,51 @@
         return scored[0].S;
     }
 
+    /* =========================================================
+       テラスタイプの決定（選出後、相手の3匹が分かっている時点）
+       ---------------------------------------------------------
+       18タイプそれぞれについて、相手の3匹との1対1の勝敗を
+       「テラスタルしなかった場合」と比べ、一番伸びるタイプを選ぶ。
+         ・どれか1匹に対して決定的に有利になる（最大の伸び）
+         ・全体でも崩れにくい（平均の伸び・平均の強さ）
+       ========================================================= */
+    function chooseTeraTypesV12(cpuKeys, cpuItems, playerKeys, playerItems, diff) {
+        if (!(bridgeReady() && BR().createPokemonInstance && BR().pokemonBaseData)) return null;
+        const foes = (playerKeys || []).map((k, i) => makeInstance(k, playerItems && playerItems[i], false));
+        if (!foes.length || foes.some(x => !x)) return null;
+        const noise = diff === "hard" ? 0 : 0.03;
+        const picks = [];
+        for (let idx = 0; idx < cpuKeys.length; idx++) {
+            const m = makeInstance(cpuKeys[idx], cpuItems && cpuItems[idx], true);
+            if (!m) return null;
+            const orig = typesOf(m).slice();
+            const moveTypes = new Set();
+            (m.moves || []).forEach(mv => { if (isDamaging(mv)) [].concat(mv.type).forEach(t => moveTypes.add(t)); });
+            const base = foes.map(f => matchup(m, f));
+            let bestT = null, bestS = -Infinity;
+            const table = [];
+            TERA_TYPES.forEach(t => {
+                const mt = cm(m);
+                mt.teraType = t;
+                applyTera(mt);
+                const tv = foes.map(f => matchup(mt, f));
+                const gains = tv.map((v, j) => v - base[j]);
+                const maxG = Math.max.apply(null, gains);
+                const meanG = gains.reduce((a, b) => a + b, 0) / gains.length;
+                const meanV = tv.reduce((a, b) => a + b, 0) / tv.length;
+                let sc = 0.5 * maxG + 0.3 * meanG + 0.2 * meanV;
+                if (moveTypes.has(t)) sc += 0.04;          // そのタイプの技があればSTABが乗る
+                if (orig.indexOf(t) >= 0) sc += 0.02;      // 元タイプなら火力2倍補正
+                sc += (Math.random() - 0.5) * 2 * noise;
+                table.push({ t: t, sc: sc });
+                if (sc > bestS) { bestS = sc; bestT = t; }
+            });
+            if (CFG.debug) console.log("[AI V12] tera", cpuKeys[idx], table.sort((x, y) => y.sc - x.sc).slice(0, 4).map(x => x.t + ":" + x.sc.toFixed(2)).join(" "));
+            picks.push(bestT || orig[0] || "ノーマル");
+        }
+        return picks;
+    }
+
     window.AI_V12 = {
         ready: true,
         config: CFG,
@@ -938,10 +1285,18 @@
         shouldSwitch: apiShouldSwitch,
         chooseSwitch: apiChooseSwitch,
         chooseTeam: cpuChooseTeamIndicesV12,
+        chooseTeraTypes: chooseTeraTypesV12,
+        shouldTera: function () { return apiSpecial("tera"); },
+        shouldDynamax: function () { return apiSpecial("dyna"); },
+        version: "12.1-tera-dynamax",
         solve: function () { return solve(makeState(), true, diffKey()); },
         debugOn: function () { CFG.debug = true; },
         debugOff: function () { CFG.debug = false; }
     };
+
+    if (window.__AI_V12_TEST__) {
+        window.AI_V12._test = { attackSet: attackSet, simMoves: simMoves, pickAttack: pickAttack, speedOf: speedOf, race: race, matchup: matchup, applyTera: applyTera, applyDynamax: applyDynamax, revertDynamax: revertDynamax, tickDynamax: tickDynamax, cm: cm, holdValue: holdValue, makeState: makeState, resolveTurn: resolveTurn };
+    }
 
     console.log("[AI V12] loaded");
 })();
