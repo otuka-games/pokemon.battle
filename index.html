@@ -16657,6 +16657,13 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
             await showMessage(`${defender.name} には こうかが ないようだ…`);
             return;
         }
+        // まもる・キングシールド：相手を対象にする変化技（あくび・おにび等）を防ぐ
+        if (defender && attacker !== defender && defender.isProtected &&
+            (PRANKSTER_TARGETED.includes(move.name) || move.apiTarget === 'selected-pokemon') &&
+            !ignoresProtectAbility(attacker)) {
+            await showMessage(`${defender.name} は こうげきから みをまもった！`);
+            return;
+        }
         if (move.accuracy < 101 && Math.random() * 100 >= move.accuracy) {
             await showMessage(`しかし うまくきまらなかった！`); return;
         }
