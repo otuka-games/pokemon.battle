@@ -10421,13 +10421,24 @@ updateStatDisplay(
             resolve => setTimeout(resolve, 700)
         );
 
-        const gameOver =
-            await handleAttack(
-                opponentPokemon,
-                playerPokemon,
-                opponentMove,
-                false
-            );
+        let gameOver = false;
+        if (opponentMove.name === "まもる" || opponentMove.name === "キングシールド") {
+            // 相手(プレイヤー)が交代したターンのまもるは失敗扱い（成功判定にしない）
+            await showMessage(`あいての ${opponentPokemon.name} の ${opponentMove.name}！`);
+            await showMessage(`しかし うまく きまらなかった！`);
+            opponentPokemon.isProtected = false;
+            opponentPokemon.isKingShield = false;
+            opponentPokemon.isMaxGuard = false;
+            opponentPokemon.protectUsed = false;
+        } else {
+            gameOver =
+                await handleAttack(
+                    opponentPokemon,
+                    playerPokemon,
+                    opponentMove,
+                    false
+                );
+        }
 
         if (gameOver) {
             isBattleInProgress = false;
@@ -10816,6 +10827,7 @@ if (
 }
 
 if (
+    !opponentSwitched &&
     opponentPokemon.item?.name === "せんせいのツメ" &&
     Math.random() < 0.2
 ) {
@@ -10939,6 +10951,20 @@ if (opponentSwitched) {
         await new Promise(
             resolve => setTimeout(resolve, 700)
         );
+
+    } else if (playerMove.name === "まもる" || playerMove.name === "キングシールド") {
+
+        // 相手が交代したターンのまもるは失敗扱い（成功判定にしない）
+        await showMessage(
+            `${playerPokemon.name} の ${playerMove.name}！`
+        );
+        await showMessage(
+            `しかし うまく きまらなかった！`
+        );
+        playerPokemon.isProtected = false;
+        playerPokemon.isKingShield = false;
+        playerPokemon.isMaxGuard = false;
+        playerPokemon.protectUsed = false;
 
     } else {
 
