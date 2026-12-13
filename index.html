@@ -10397,6 +10397,16 @@ updateStatDisplay(
         opponentPokemon.currentHp > 0
     ) {
 
+        // 交代されたターンでも、相手はメガシンカしてから攻撃する
+        if (
+            canMegaEvolve(opponentPokemon) &&
+            !opponentPokemon.megaEvolved &&
+            (difficulty !== "online" || (onlineRole === "host" && onlineRemoteAction?.useMega))
+        ) {
+            await megaEvolve(opponentPokemon, false);
+            opponentPokemon.pendingMega = false;
+        }
+
         opponentPokemon.selectedMove =
             opponentMove;
 
