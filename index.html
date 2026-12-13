@@ -16451,7 +16451,7 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
         if (pokemon && pokemon.ability === 'さいせいりょく' && pokemon.currentHp > 0) {
             pokemon.currentHp = Math.min(pokemon.maxHp, pokemon.currentHp + Math.floor(pokemon.maxHp / 3));
         }
-        if (pokemon) { pokemon.saltCured = false; pokemon.disabledMove = null; pokemon.flashFireBoost = false; }
+        if (pokemon) { pokemon.saltCured = false; pokemon.disabledMove = null; pokemon.flashFireBoost = false; pokemon.cursed = false; pokemon.yawnTurns = 0; }
     }
 
     async function applySpikesOnEntry(pokemon) {
