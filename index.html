@@ -15479,7 +15479,7 @@ if (defender.hasSubstitute && !move.isSound) {
 
 for(let hit = 0; hit < hitCount; hit++){
 
-    const currentDamage =
+    let currentDamage =
         hit === 0
         ? finalDamage
         : Math.max(1, Math.floor(finalDamage * 0.5));
@@ -15496,6 +15496,33 @@ for(let hit = 0; hit < hitCount; hit++){
     
     const hpBeforeHit = defender.currentHp;
 
+    // きあいのタスキ・がんじょう等：HPを0にしてからHP1に戻すのではなく、
+    // 先にダメージを「HP-1」に抑えてHP1で止める。
+    let preSurvivalMessage = '';
+    if (hpBeforeHit > 0 && currentDamage >= hpBeforeHit) {
+        const ignoreSashPre = attacker.item?.name === 'げいげきスコープ';
+        const atFull = hpBeforeHit === defender.maxHp;
+        if (defender.item?.name === 'きあいのタスキ' && !defender.item.used && atFull && !ignoreSashPre) {
+            currentDamage = hpBeforeHit - 1;
+            defender.item.used = true;
+            preSurvivalMessage = `${defender.name} は きあいのタスキで もちこたえた！`;
+        } else if (defender.ability === 'がんじょう' && atFull) {
+            currentDamage = hpBeforeHit - 1;
+            preSurvivalMessage = `${defender.name} は がんじょうで もちこたえた！`;
+        } else if (defender.ability === 'きずなへんげ' && atFull) {
+            currentDamage = hpBeforeHit - 1;
+            preSurvivalMessage = `${defender.name} は きずなのちからで もちこたえた！`;
+        } else if (defender.ability === 'かれないはな' && atFull) {
+            currentDamage = hpBeforeHit - 1;
+            preSurvivalMessage = `${defender.name} は まだかれない！`;
+        } else if (defender.ability === 'トレーニング' && atFull) {
+            currentDamage = hpBeforeHit - 1;
+            preSurvivalMessage = `${defender.name}モードです`;
+        } else if (defender.item?.name === 'きあいのハチマキ' && Math.random() < 0.1) {
+            currentDamage = hpBeforeHit - 1;
+            preSurvivalMessage = `${defender.name} は きあいのハチマキで もちこたえた！`;
+        }
+    }
 
     defender.currentHp = Math.max(
         0,
@@ -15509,6 +15536,10 @@ for(let hit = 0; hit < hitCount; hit++){
         shakeSprite(defenderUI.sprite, currentDamage);
         vibrateOnHit();
         onlineSendShake(defenderUI === player);
+    }
+    if (preSurvivalMessage) {
+        await showMessage(preSurvivalMessage);
+        updateHpBars();
     }
     if (!move?.isDynamaxMove && currentDamage > 0) {
         await applyKnockOffEffect(attacker, defender, move, currentDamage, false);
