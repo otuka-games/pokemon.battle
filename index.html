@@ -10999,6 +10999,9 @@ if (opponentSwitched) {
         return;
     }
 
+    // ダイマックス中はひるまない
+    if (second.pokemon.dynamaxActive) second.pokemon.isFlinched = false;
+
     if (
         second.pokemon.currentHp > 0 &&
         (second.pokemon === playerPokemon || second.pokemon === opponentPokemon) &&
