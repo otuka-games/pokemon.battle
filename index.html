@@ -9846,7 +9846,16 @@ function setupTooltips() {
                 D:${shownPokemon.baseSpDefense}
                 S:${shownPokemon.baseSpeed}
             </p>
-        `;
+        ` + (() => {
+            // これまでに相手が使った技（残りPP/最大PP）
+            const names = pokemon.revealedMoveNames || [];
+            if (!names.length) return '';
+            const rows = names.map(n => {
+                const m = (pokemon.moves || []).find(x => x && x.name === n);
+                return m ? `<p class="text-xs">${n} (${m.currentPp}/${m.pp})</p>` : '';
+            }).join('');
+            return `<p class="mt-1 text-xs font-bold">使った技</p>${rows}`;
+        })();
 
         opponent.tooltip.classList.remove("hidden");
     };
@@ -13660,6 +13669,14 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         if (itemHookDepth > 0) return await handleAttackCore(attacker, defender, move, isFirstAttacker);
         if (await blockIfMoveDisabled(attacker, move)) return false;
         if (attacker) attacker.stellarCurrentMove = null;
+        // 使った技を記録（相手ポケモンのホバー表示用）
+        if (attacker && move) {
+            const realName = move.originalMoveName || move.name;
+            if (realName && realName !== 'わるあがき' && Array.isArray(attacker.moves) && attacker.moves.some(m => m && m.name === realName)) {
+                attacker.revealedMoveNames = attacker.revealedMoveNames || [];
+                if (!attacker.revealedMoveNames.includes(realName)) attacker.revealedMoveNames.push(realName);
+            }
+        }
         itemHookDepth++;
         const hpBefore = defender ? defender.currentHp : 0;
         const abilityStatusBefore = { a: attacker ? (attacker.status ?? null) : null, d: defender ? (defender.status ?? null) : null };
