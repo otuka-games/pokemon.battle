@@ -3907,6 +3907,7 @@ let isBattleInProgress = false;
     }
     function getItemIconUrl(itemName) {
         // タイプ別Zクリスタルは専用アイコンを使用する。
+        if (itemName === 'メガストーン') return 'mega-stone.png';
         if (Z_CRYSTAL_SLUGS[itemName]) return `${POKEAPI_SPRITE_ROOT}items/${Z_CRYSTAL_SLUGS[itemName]}--bag.png`;
         const slug = ITEM_SPRITE_SLUGS[itemName];
         return slug ? `${POKEAPI_SPRITE_ROOT}items/${slug}.png` : null;
