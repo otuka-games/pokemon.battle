@@ -3235,6 +3235,11 @@ function onlineGuestSendSwitch(index) {
     // ただし瀕死後の強制交代では、この端末が選択権を持つので送信可能。
     const forcedSwitch = !!document.getElementById('switch-selection-container');
     if (onlineWaitingForRemote && !forcedSwitch) return;
+    // かげふみ：自発的な交代はできない
+    if (!forcedSwitch && isTrappedByShadowTag(playerPokemon, opponentPokemon)) {
+        showMessage(`${playerPokemon.name} は かげを ふまれていて\nにげられない！`);
+        return;
+    }
 
     onlineWaitingForRemote = true;
     // 強制交代（瀕死・とんぼがえり）は同じターン内の選択なので、行動済みにはしない。
@@ -10669,7 +10674,11 @@ if (difficulty === "online" && onlineRole === "host") {
         return;
     }
 
-    if (remoteAction.actionType === 'switch') {
+    if (remoteAction.actionType === 'switch' && isTrappedByShadowTag(opponentPokemon, playerPokemon)) {
+        // かげふみで交代できない：交代は無効にして、技を使ったことにする
+        await showMessage(`あいての ${opponentPokemon.name} は\nかげを ふまれていて にげられない！`);
+        opponentMove = getOpponentMove();
+    } else if (remoteAction.actionType === 'switch') {
         opponentSwitched = await executeOpponentAISwitch(remoteAction.index);
     } else if (remoteAction.actionType === 'move') {
         const remoteMove = opponentPokemon.moves[remoteAction.moveIndex];
@@ -13290,7 +13299,24 @@ function chooseHumanLikeAIMove(
 // AI：実際に使う技
 // ============================================================
 
+// のろわれボディで封じられた技をCPUが選ばないようにする
 function getOpponentMove() {
+    const picked = getOpponentMoveCore();
+    const atk = opponentPokemon;
+    const dm = atk?.disabledMove;
+    if (!picked || !dm || dm.turns <= 0 || picked.name !== dm.name) return picked;
+    const target = atk.moves.find(m => m.name === dm.name);
+    let alt = null;
+    if (target) {
+        const savedPp = target.currentPp;
+        target.currentPp = 0;
+        try { alt = getOpponentMoveCore(); } catch (e) { alt = null; } finally { target.currentPp = savedPp; }
+    }
+    if (alt && alt.name !== dm.name) return alt;
+    return atk.moves.find(m => m.name !== dm.name && m.currentPp > 0) || picked;
+}
+
+function getOpponentMoveCore() {
 
     const attacker =
         opponentPokemon;
@@ -16790,7 +16816,7 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
                     break;
                 }
                 attacker.statStages.attack = Math.min(6, attacker.statStages.attack + 1); attacker.statStages.defense = Math.min(6, attacker.statStages.defense + 1); attacker.statStages.speed = Math.max(-6, attacker.statStages.speed - 1); message = `${attacker.name} の すばやさが さがり こうげきと ぼうぎょが あがった！`; break;
-            case 'おにび': if (!defender.hasSubstitute && canInflictSecondaryStatus(defender, 'burn')) { defender.status = 'burn'; message = `あいて の ${defender.name} は やけどを おった！`; } else { message = `しかし うまくきまらなかった！`; } break;
+            case 'おにび': if (!defender.hasSubstitute && defender.ability === 'もらいび') { defender.flashFireBoost = true; message = `${defender.name} の もらいび！\nほのおわざの いりょくが あがった！`; } else if (!defender.hasSubstitute && canInflictSecondaryStatus(defender, 'burn')) { defender.status = 'burn'; message = `あいて の ${defender.name} は やけどを おった！`; } else { message = `しかし うまくきまらなかった！`; } break;
             case 'さいみんじゅつ': if (!defender.hasSubstitute && canInflictSecondaryStatus(defender, 'sleep')) { defender.status = 'sleep'; defender.statusTurns = Math.floor(Math.random() * 3) + 2; message = `あいて の ${defender.name} は ねむってしまった！`; } else { message = `しかし うまくきまらなかった！`; } break;
             case 'Zさいみんじゅつ': if (!defender.hasSubstitute && canInflictSecondaryStatus(defender, 'sleep')) { defender.status = 'sleep'; defender.statusTurns = Math.floor(Math.random() * 3) + 2; message = `あいて の ${defender.name} は ねむった！`; } else { message = `しかし うまくきまらなかった！`; } break;
             case 'どくどく': if (!defender.hasSubstitute && canInflictSecondaryStatus(defender, 'toxic')) { defender.status = 'toxic'; defender.toxicCounter = 1; message = `あいて の ${defender.name} は もうどくを あびた！`; } else { message = `しかし うまくきまらなかった！`; } break;
