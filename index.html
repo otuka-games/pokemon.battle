@@ -2579,7 +2579,7 @@ const ratingDisplay = document.getElementById("rating-display");
 function updateBattleNameLabel(pokemon, nameEl, shownName = null) {
     if (!pokemon || !nameEl) return;
     nameEl.textContent = shownName || getShownName(pokemon);
-    if (pokemon.teraActive) {
+    if (pokemon.teraActive || pokemon.stellarActive) {
         const badge = document.createElement('span');
         badge.className = 'status-badge tera-status-badge';
         badge.style.display = 'inline-block';
@@ -2756,6 +2756,7 @@ let playerActiveIndex = 0;
 let opponentActiveIndex = 0;
 
 const TERA_TYPES = ['ノーマル','ほのお','みず','でんき','くさ','こおり','かくとう','どく','じめん','ひこう','エスパー','むし','いわ','ゴースト','ドラゴン','あく','はがね','フェアリー'];
+const TERA_TYPES_WITH_STELLAR = [...TERA_TYPES, 'ステラ'];
 
 let selectedPlayerKeys = [];
 let selectedPlayerItemNames = [];
@@ -2828,7 +2829,7 @@ function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations
         pokemon.pendingMega = false;
         pokemon.megaEvolved = false;
         pokemon.originalTypes = Array.isArray(pokemon.types) ? [...pokemon.types] : [pokemon.types].filter(Boolean);
-        pokemon.teraType = (teraTypes[index] && TERA_TYPES.includes(teraTypes[index])) ? teraTypes[index] : (pokemon.originalTypes[0] || 'ノーマル');
+        pokemon.teraType = (teraTypes[index] && TERA_TYPES_WITH_STELLAR.includes(teraTypes[index])) ? teraTypes[index] : (pokemon.originalTypes[0] || 'ノーマル');
         pokemon.teraActive = false;
         pokemon.teraUsed = false;
         pokemon.pendingTera = false;
@@ -3202,7 +3203,7 @@ function onlineGuestSendZMove(moveIndex) {
     if (onlineRole !== 'guest' || onlineWaitingForRemote || !playerPokemon) return;
 
     const move = playerPokemon.moves[moveIndex];
-    if (!move || !canUseZMove(playerPokemon)) return;
+    if (!move || !canUseZMove(playerPokemon) || move.type !== getZCrystalType(playerPokemon)) return;
     if (isChoiceMoveLocked(playerPokemon, move)) {
         messageText.textContent = `${playerPokemon.name} は ${playerPokemon.choiceLockedMove} しか だせない！`;
         return;
@@ -3895,13 +3896,18 @@ let isBattleInProgress = false;
         'リリバのみ': 'babiri-berry',
         'ロゼルのみ': 'roseli-berry'
     };
+    // ===== タイプ別Zクリスタル =====
+    const Z_CRYSTAL_TYPES = {'ノーマルZ': 'ノーマル', 'ほのおZ': 'ほのお', 'みずZ': 'みず', 'でんきZ': 'でんき', 'くさZ': 'くさ', 'こおりZ': 'こおり', 'かくとうZ': 'かくとう', 'どくZ': 'どく', 'じめんZ': 'じめん', 'ひこうZ': 'ひこう', 'エスパーZ': 'エスパー', 'むしZ': 'むし', 'いわZ': 'いわ', 'ゴーストZ': 'ゴースト', 'ドラゴンZ': 'ドラゴン', 'あくZ': 'あく', 'はがねZ': 'はがね', 'フェアリーZ': 'フェアリー'};
+    const Z_CRYSTAL_SLUGS = {'ノーマルZ': 'normalium-z', 'ほのおZ': 'firium-z', 'みずZ': 'waterium-z', 'でんきZ': 'electrium-z', 'くさZ': 'grassium-z', 'こおりZ': 'icium-z', 'かくとうZ': 'fightinium-z', 'どくZ': 'poisonium-z', 'じめんZ': 'groundium-z', 'ひこうZ': 'flyinium-z', 'エスパーZ': 'psychium-z', 'むしZ': 'buginium-z', 'いわZ': 'rockium-z', 'ゴーストZ': 'ghostium-z', 'ドラゴンZ': 'dragonium-z', 'あくZ': 'darkinium-z', 'はがねZ': 'steelium-z', 'フェアリーZ': 'fairium-z'};
+    const Z_CRYSTAL_ITEM_ENTRIES = Object.fromEntries(Object.keys(Z_CRYSTAL_TYPES).map(n => [n, { name: n, description: `${Z_CRYSTAL_TYPES[n]}タイプのわざを Zワザにできる。` }]));
+    function getZCrystalType(pokemon) { return Z_CRYSTAL_TYPES[pokemon?.item?.name] || null; }
     function getTypeIconUrl(type) {
         const id = TYPE_API_IDS[type];
         return id ? `${POKEAPI_SPRITE_ROOT}types/generation-viii/sword-shield/${id}.png` : null;
     }
     function getItemIconUrl(itemName) {
-        // ZクリスタルはNormalium Zの専用アイコンを使用する。
-        if (itemName === 'Zクリスタル') return 'https://img.pokemondb.net/sprites/items/normalium-z.png';
+        // タイプ別Zクリスタルは専用アイコンを使用する。
+        if (Z_CRYSTAL_SLUGS[itemName]) return `${POKEAPI_SPRITE_ROOT}items/${Z_CRYSTAL_SLUGS[itemName]}.png`;
         const slug = ITEM_SPRITE_SLUGS[itemName];
         return slug ? `${POKEAPI_SPRITE_ROOT}items/${slug}.png` : null;
     }
@@ -3959,7 +3965,7 @@ let isBattleInProgress = false;
         'きあいのハチマキ': { name: 'きあいのハチマキ', description: '10%でHP1耐える。'},
         'かえんだま': { name: 'かえんだま', description: '持たせると、やけど状態になる。'},
         'どくどくだま': { name: 'どくどくだま', description: 'ターン終了時にもうどく状態になる。'},
-        'Zクリスタル': { name: 'Zクリスタル', description: 'Z技が使える。'},
+        ...Z_CRYSTAL_ITEM_ENTRIES,
         'ブーストエナジー': { name: 'ブーストエナジー', description: 'こだいかっせい・クォークチャージを発動。'},
         'メガストーン': { name: 'メガストーン', description: 'メガシンカできる。'},
         'たつじんのおび': { name: 'たつじんのおび', description: '効果ばつぐんの技の威力が1.2倍。'},
@@ -4265,7 +4271,7 @@ let isBattleInProgress = false;
         'きあいのタスキ': ['survive'], 'きあいのハチマキ': ['survive'], 'ふうせん': ['survive'], 'おんみつマント': ['survive'],
         'かえんだま': ['special'], 'どくどくだま': ['special'], 'しろいハーブ': ['special'], 'ブーストエナジー': ['special'],
         'じゃくてんほけん': ['special'], 'レッドカード': ['special'], 'だっしゅつパック': ['special'],
-        'メガストーン': ['mega'], 'Zクリスタル': ['mega'],
+        'メガストーン': ['mega'], ...Object.fromEntries(Object.keys(Z_CRYSTAL_TYPES).map(n => [n, ['mega']])),
         'ひかりのねんど': ['field'], 'あついいわ': ['field'], 'しめったいわ': ['field'], 'さらさらいわ': ['field'], 'つめたいいわ': ['field'],
         'なにも持たせない': ['other']
     };
@@ -6453,9 +6459,13 @@ function getAncientBoostStat(pokemon) {
 
 // ===== 使用可能判定 =====
 function canUseZMove(pokemon) {
+    const crystalType = getZCrystalType(pokemon);
     return (
+        !!pokemon &&
         !pokemon.usedZMove &&
-        pokemon.item?.name === "Zクリスタル"
+        !!crystalType &&
+        Array.isArray(pokemon.moves) &&
+        pokemon.moves.some(m => m && m.type === crystalType && m.category !== undefined)
     );
 }
 
@@ -6528,7 +6538,8 @@ function useZMove(pokemon){
 
     if(
         pokemon.usedZMove ||
-        !pokemon.selectedZMove
+        !pokemon.selectedZMove ||
+        pokemon.selectedZMove.type !== getZCrystalType(pokemon)
     ) return null;
 
     pokemon.usedZMove=true;
@@ -7585,7 +7596,7 @@ function handleOpponentItemSelect(itemName) {
         progress.textContent = `${currentTeraSelectionIndex + 1} / 3匹目`;
         grid.innerHTML = '';
         const originalType = (base.types && base.types[0]) || 'ノーマル';
-        TERA_TYPES.forEach(type => {
+        TERA_TYPES_WITH_STELLAR.forEach(type => {
             const card = document.createElement('button');
             card.type = 'button';
             card.className = `nes-container bg-white p-3 text-center cursor-pointer item-card w-28 ${type === originalType ? 'ring-2 ring-cyan-500' : ''}`;
@@ -7670,7 +7681,7 @@ function startGame(difficultyLevel) {
         pokemon.usedZMove = false;
         pokemon.pendingMega = false;
         pokemon.megaEvolved = false;
-        if (selectedPlayerTeraTypes[index] && TERA_TYPES.includes(selectedPlayerTeraTypes[index])) pokemon.teraType = selectedPlayerTeraTypes[index];
+        if (selectedPlayerTeraTypes[index] && TERA_TYPES_WITH_STELLAR.includes(selectedPlayerTeraTypes[index])) pokemon.teraType = selectedPlayerTeraTypes[index];
 
         applyIllusion(pokemon);
         initZData(pokemon);
@@ -7707,7 +7718,7 @@ function startGame(difficultyLevel) {
         pokemon.usedZMove = false;
         pokemon.pendingMega = false;
         pokemon.megaEvolved = false;
-        if (selectedOpponentTeraTypes[index] && TERA_TYPES.includes(selectedOpponentTeraTypes[index])) pokemon.teraType = selectedOpponentTeraTypes[index];
+        if (selectedOpponentTeraTypes[index] && TERA_TYPES_WITH_STELLAR.includes(selectedOpponentTeraTypes[index])) pokemon.teraType = selectedOpponentTeraTypes[index];
 
         applyIllusion(pokemon);
         initZData(pokemon);
@@ -7905,8 +7916,8 @@ function determineOpponentItem(pokemon) {
             "オボンの実",
             "たべのこし",
             "たべのこし",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ノーマルZ",
+            "じめんZ",
             "たいきゅうチョッキ",
         ],
         "ガルーラ": [
@@ -7916,8 +7927,8 @@ function determineOpponentItem(pokemon) {
             "たべのこし",
             "こだわりメガネ",
             "ものしりメガネ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ノーマルZ",
+            "でんきZ",
             "たいきゅうチョッキ",
             "しんかのきせき",
         ],
@@ -7926,8 +7937,8 @@ function determineOpponentItem(pokemon) {
             "こだわりメガネ",
             "ものしりメガネ",
             "せんせいのツメ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ノーマルZ",
+            "かくとうZ",
             "きあいのハチマキ",
         ],
         "ルカリオ": [
@@ -7940,24 +7951,24 @@ function determineOpponentItem(pokemon) {
             "こだわりメガネ",
             "ものしりメガネ",
             "せんせいのツメ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "かくとうZ",
+            "はがねZ",
             "きあいのハチマキ",
         ],
         "水ウーラオス": [
             "こだわりハチマキ",
             "ちからのハチマキ",
             "こだわりスカーフ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "かくとうZ",
+            "こおりZ",
             "きあいのタスキ",
         ],
         "悪ウーラオス": [
             "こだわりハチマキ",
             "ちからのハチマキ",
             "こだわりスカーフ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "かくとうZ",
+            "あくZ",
             "きあいのタスキ",
         ],
         "ガラルヤドラン": [
@@ -7965,7 +7976,7 @@ function determineOpponentItem(pokemon) {
             "せんせいのツメ",
             "たいきゅうチョッキ",
             "せんせいのツメ",
-            'Zクリスタル',
+            "どくZ",
             "きあいのハチマキ",
         ],
         "化ランドロス": [
@@ -7974,8 +7985,8 @@ function determineOpponentItem(pokemon) {
             "きあいのタスキ",
             "たいきゅうチョッキ",
             "せんせいのツメ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "じめんZ",
+            "どくZ",
             "きあいのハチマキ",
         ],
         "霊ランドロス": [
@@ -7984,7 +7995,7 @@ function determineOpponentItem(pokemon) {
             "たいきゅうチョッキ",
             "こだわりスカーフ",
             'たべのこし',
-            'Zクリスタル',
+            "じめんZ",
             "きあいのハチマキ",
         ],
         "アーマーガア": [
@@ -7993,7 +8004,7 @@ function determineOpponentItem(pokemon) {
             "たいきゅうチョッキ",
             "せんせいのツメ",
             'たべのこし',
-            'Zクリスタル',
+            "かくとうZ",
             "きあいのハチマキ",
         ],
         "ガチグマ": [
@@ -8003,7 +8014,7 @@ function determineOpponentItem(pokemon) {
             "かえんだま",
             "たいきゅうチョッキ",
             "せんせいのツメ",
-            'Zクリスタル',
+            "じめんZ",
             "きあいのハチマキ",
         ],
         "ガチグマ（アカツキ）": [
@@ -8014,7 +8025,7 @@ function determineOpponentItem(pokemon) {
             "たいきゅうチョッキ",
             "きあいのタスキ",
             "たべのこし",
-            'Zクリスタル',
+            "ゴーストZ",
         ],
         "ハッサム": [
             "メガストーン",
@@ -8026,7 +8037,7 @@ function determineOpponentItem(pokemon) {
             "ちからのハチマキ",
             "きあいのタスキ",
             "せんせいのツメ",
-            'Zクリスタル',
+            "かくとうZ",
             "きあいのハチマキ",
         ],
         "ウルガモス": [
@@ -8034,7 +8045,7 @@ function determineOpponentItem(pokemon) {
             "たべのこし",
             "たいきゅうチョッキ",
             "せんせいのツメ",
-            'Zクリスタル',
+            "ほのおZ",
             "きあいのハチマキ",
         ],
         "グソクムシャ": [
@@ -8043,16 +8054,16 @@ function determineOpponentItem(pokemon) {
             "こだわりハチマキ",
             "ちからのハチマキ",
             "たいきゅうチョッキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "むしZ",
+            "はがねZ",
             "せんせいのツメ",
             "きあいのハチマキ",
         ],
         "フェローチェ": [
             "きあいのタスキ",
             "きあいのハチマキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "かくとうZ",
+            "ノーマルZ",
             "こだわりハチマキ",
             "ちからのハチマキ",
         ],
@@ -8064,8 +8075,8 @@ function determineOpponentItem(pokemon) {
             "メガストーン",
             "たいきゅうチョッキ",
             "せんせいのツメ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "いわZ",
+            "あくZ",
             "きあいのハチマキ",
         ],
         "サメハダー": [
@@ -8088,39 +8099,39 @@ function determineOpponentItem(pokemon) {
             "きあいのタスキ",
             "こだわりメガネ",
             "ものしりメガネ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "どくZ",
+            "ゴーストZ",
             "きあいのハチマキ",
         ],
         "ハバタクカミ": [
             "きあいのタスキ",
             "こだわりメガネ",
             "ものしりメガネ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "フェアリーZ",
+            "ゴーストZ",
             "きあいのハチマキ",
         ],
         "イーユイ": [
             "きあいのタスキ",
             "こだわりメガネ",
             "ものしりメガネ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ほのおZ",
+            "あくZ",
             "きあいのハチマキ",
             "こだわりスカーフ",
         ],
         "カミツルギ": [
             "きあいのタスキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ノーマルZ",
+            "くさZ",
             "こだわりハチマキ",
             "ちからのハチマキ",
             "きあいのハチマキ",
         ],
         "パオジアン": [
             "きあいのタスキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "こおりZ",
+            "あくZ",
             "こだわりハチマキ",
             "ちからのハチマキ",
             "きあいのハチマキ",
@@ -8137,8 +8148,8 @@ function determineOpponentItem(pokemon) {
             "メガストーン",
             "こだわりハチマキ",
             "ちからのハチマキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "エスパーZ",
+            "じめんZ",
             "たいきゅうチョッキ",
             "せんせいのツメ",
             "きあいのハチマキ",
@@ -8147,24 +8158,24 @@ function determineOpponentItem(pokemon) {
             "こだわりハチマキ",
             "ちからのハチマキ",
             "たべのこし",
-            'Zクリスタル',
-            'Zクリスタル',
+            "はがねZ",
+            "かくとうZ",
             "たいきゅうチョッキ",
         ],
         "メルメタル": [
             "こだわりハチマキ",
             "ちからのハチマキ",
             "たべのこし",
-            'Zクリスタル',
-            'Zクリスタル',
+            "はがねZ",
+            "はがねZ",
             "たいきゅうチョッキ",
         ],
         "ブリジュラス": [
             "こだわりメガネ",
             "ものしりメガネ",
             "しろいハーブ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ドラゴンZ",
+            "はがねZ",
             "せんせいのツメ",
             "きあいのハチマキ",
         ],
@@ -8176,8 +8187,8 @@ function determineOpponentItem(pokemon) {
             "ちからのハチマキ",
             "たいきゅうチョッキ",
             "たいきゅうチョッキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ほのおZ",
+            "いわZ",
             "こだわりスカーフ",
             "たべのこし",
             "せんせいのツメ",
@@ -8187,8 +8198,8 @@ function determineOpponentItem(pokemon) {
             "きあいのタスキ",
             "メガストーン",
             "メガストーン",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ほのおZ",
+            "かくとうZ",
         ],
         "ヒードラン": [
             "メガストーン",
@@ -8196,7 +8207,7 @@ function determineOpponentItem(pokemon) {
             "ものしりメガネ",
             "たいきゅうチョッキ",
             "オボンの実",
-            'Zクリスタル',
+            "ほのおZ",
             "たべのこし",
             "せんせいのツメ",
             "きあいのハチマキ",
@@ -8208,7 +8219,7 @@ function determineOpponentItem(pokemon) {
             "オボンの実",
             "たべのこし",
             "せんせいのツメ",
-            'Zクリスタル',
+            "はがねZ",
             "きあいのハチマキ",
         ],
         "スターミー": [
@@ -8220,8 +8231,8 @@ function determineOpponentItem(pokemon) {
             "メガストーン",
             "メガストーン",
             "せんせいのツメ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "みずZ",
+            "ドラゴンZ",
             "きあいのハチマキ",
         ],
         "スイクン": [
@@ -8231,7 +8242,7 @@ function determineOpponentItem(pokemon) {
             "ものしりメガネ",
             "たいきゅうチョッキ",
             "せんせいのツメ",
-            'Zクリスタル',
+            "みずZ",
             "きあいのハチマキ",
         ],
         "ゲッコウガ": [
@@ -8240,8 +8251,8 @@ function determineOpponentItem(pokemon) {
             "きあいのタスキ",
             "こだわりメガネ",
             "ものしりメガネ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "あくZ",
+            "どくZ",
             "こだわりスカーフ",
         ],
         "アシレーヌ": [
@@ -8250,16 +8261,16 @@ function determineOpponentItem(pokemon) {
             "こだわりメガネ",
             "ものしりメガネ",
             "たいきゅうチョッキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "フェアリーZ",
+            "みずZ",
             "せんせいのツメ",
             "きあいのハチマキ",
         ],
         "イダイトウ": [
             "きあいのタスキ",
             "こだわりスカーフ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "みずZ",
+            "ゴーストZ",
             "こだわりハチマキ",
             "ちからのハチマキ",
         ],
@@ -8268,16 +8279,16 @@ function determineOpponentItem(pokemon) {
             "こだわりメガネ",
             "ものしりメガネ",
             "せんせいのツメ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "でんきZ",
+            "ゴーストZ",
             "きあいのハチマキ",
         ],
         "タケルライコ": [
             "せんせいのツメ",
             "こだわりメガネ",
             "ものしりメガネ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ドラゴンZ",
+            "でんきZ",
             "たいきゅうチョッキ",
             "きあいのハチマキ",
         ],
@@ -8286,14 +8297,14 @@ function determineOpponentItem(pokemon) {
             "メガストーン",
             "メガストーン",
             "オボンの実",
-            'Zクリスタル',
+            "どくZ",
             "たいきゅうチョッキ",
         ],
         "ナットレイ": [
             "オボンの実",
             "たべのこし",
             "ゴツゴツメット",
-            'Zクリスタル',
+            "はがねZ",
             "たいきゅうチョッキ",
         ],
         "マスカーニャ": [
@@ -8301,24 +8312,24 @@ function determineOpponentItem(pokemon) {
             "こだわりハチマキ",
             "ちからのハチマキ",
             "せんせいのツメ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "くさZ",
+            "あくZ",
             "きあいのハチマキ",
         ],
         "ブリザポス": [
             "せんせいのツメ",
             "こだわりハチマキ",
             "ちからのハチマキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "こおりZ",
+            "かくとうZ",
             "たいきゅうチョッキ",
             "きあいのハチマキ",
         ],
         "デオキシス": [
             "きあいのタスキ",
             "きあいのハチマキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "エスパーZ",
+            "エスパーZ",
             "こだわりハチマキ",
             "ちからのハチマキ",
         ],
@@ -8326,15 +8337,15 @@ function determineOpponentItem(pokemon) {
             "たべのこし",
             "たいきゅうチョッキ",
             "オボンの実",
-            'Zクリスタル',
+            "フェアリーZ",
             "たべのこし",
             "せんせいのツメ",
             "きあいのハチマキ",
         ],
         "カプ・テテフ": [
             "きあいのタスキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "フェアリーZ",
+            "エスパーZ",
             "こだわりメガネ",
             "ものしりメガネ",
             "せんせいのツメ",
@@ -8346,8 +8357,8 @@ function determineOpponentItem(pokemon) {
             "ちからのハチマキ",
             "たいきゅうチョッキ",
             "せんせいのツメ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ドラゴンZ",
+            "じめんZ",
             "きあいのハチマキ",
         ],
         "ガブリアス": [
@@ -8356,8 +8367,8 @@ function determineOpponentItem(pokemon) {
             "こだわりハチマキ",
             "ちからのハチマキ",
             "せんせいのツメ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ドラゴンZ",
+            "じめんZ",
             "きあいのハチマキ",
         ],
         "ボーマンダ": [
@@ -8367,8 +8378,8 @@ function determineOpponentItem(pokemon) {
             "メガストーン",
             "メガストーン",
             "きあいのタスキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ノーマルZ",
+            "じめんZ",
             "せんせいのツメ",
             "きあいのハチマキ",
         ],
@@ -8377,8 +8388,8 @@ function determineOpponentItem(pokemon) {
             "メガストーン",
             "たいきゅうチョッキ",
             "たべのこし",
-            'Zクリスタル',
-            'Zクリスタル',
+            "エスパーZ",
+            "かくとうZ",
             "オボンの実",
         ], 
         "ラティオス": [
@@ -8386,8 +8397,8 @@ function determineOpponentItem(pokemon) {
             "メガストーン",
             "メガストーン",
             "きあいのタスキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ドラゴンZ",
+            "エスパーZ",
             "こだわりメガネ",
             "ものしりメガネ",
         ],
@@ -8395,8 +8406,8 @@ function determineOpponentItem(pokemon) {
             "こだわりハチマキ",
             "ちからのハチマキ",
             "きあいのタスキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ゴーストZ",
+            "ドラゴンZ",
             "せんせいのツメ",
             "きあいのハチマキ",
         ],
@@ -8404,8 +8415,8 @@ function determineOpponentItem(pokemon) {
             "こだわりハチマキ",
             "ちからのハチマキ",
             "きあいのタスキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ドラゴンZ",
+            "あくZ",
             "せんせいのツメ",
             "きあいのハチマキ",
         ],
@@ -8414,8 +8425,8 @@ function determineOpponentItem(pokemon) {
             "こだわりメガネ",
             "ものしりメガネ",
             "こだわりスカーフ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "ドラゴンZ",
+            "あくZ",
             "せんせいのツメ",
             "きあいのハチマキ",
         ],
@@ -8424,8 +8435,8 @@ function determineOpponentItem(pokemon) {
             "せんせいのツメ",
             "こだわりハチマキ",
             "ちからのハチマキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "あくZ",
+            "はがねZ",
             "たいきゅうチョッキ",
             "きあいのハチマキ",
         ],
@@ -8433,8 +8444,8 @@ function determineOpponentItem(pokemon) {
             "こだわりハチマキ",
             "ちからのハチマキ",
             "きあいのタスキ",
-            'Zクリスタル',
-            'Zクリスタル',
+            "フェアリーZ",
+            "ゴーストZ",
             "せんせいのツメ",
             "きあいのハチマキ",
         ],
@@ -8445,15 +8456,15 @@ function determineOpponentItem(pokemon) {
             "こだわりメガネ",
             "ものしりメガネ",
             "たいきゅうチョッキ",,
-            'Zクリスタル',
-            'Zクリスタル',
+            "でんきZ",
+            "ほのおZ",
             "こだわりスカーフ",
             "せんせいのツメ",
             "きあいのハチマキ",
         ],
         "キノガッサ": [
             "きあいのタスキ",
-            'Zクリスタル',
+            "かくとうZ",
             "こだわりスカーフ",
             "せんせいのツメ",
             "きあいのハチマキ",
@@ -8481,7 +8492,7 @@ function determineOpponentItem(pokemon) {
             'きあいのハチマキ',
             'きあいのタスキ',
             'せんせいのツメ',
-            'Zクリスタル',
+            "フェアリーZ",
             "たいきゅうチョッキ",
         ],
         "オニゴーリ": [
@@ -8502,7 +8513,7 @@ function determineOpponentItem(pokemon) {
             "こだわりスカーフ",
             'きあいのハチマキ',
             'せんせいのツメ',
-            'Zクリスタル',
+            "みずZ",
             "たいきゅうチョッキ",
         ],
         "ヒートロトム": [
@@ -8511,7 +8522,7 @@ function determineOpponentItem(pokemon) {
             "こだわりスカーフ",
             'きあいのハチマキ',
             'せんせいのツメ',
-            'Zクリスタル',
+            "ほのおZ",
             "たいきゅうチョッキ",
         ],
                 "ジャローダ": [
@@ -8520,7 +8531,7 @@ function determineOpponentItem(pokemon) {
             "こだわりスカーフ",
             'きあいのハチマキ',
             'せんせいのツメ',
-            'Zクリスタル',
+            "くさZ",
             "こだわりメガネ",
             "ものしりメガネ",
         ],
@@ -8531,7 +8542,7 @@ function determineOpponentItem(pokemon) {
             "ちからのハチマキ",
             'きあいのハチマキ',
             'せんせいのツメ',
-            'Zクリスタル',
+            "くさZ",
         ],
         "エースバーン": [
             "きあいのタスキ",
@@ -8539,7 +8550,7 @@ function determineOpponentItem(pokemon) {
             "ちからのハチマキ",
             'きあいのハチマキ',
             'せんせいのツメ',
-            'Zクリスタル',
+            "ほのおZ",
         ],
         "アーマーガア": [
             "オボンの実",
@@ -8547,7 +8558,7 @@ function determineOpponentItem(pokemon) {
             "たべのこし",
             'きあいのハチマキ',
             'せんせいのツメ',
-            'Zクリスタル',
+            "かくとうZ",
         ],
         "ペリッパー": ["しめったいわ","しめったいわ","オボンの実","たべのこし","きあいのタスキ","こだわりメガネ","ものしりメガネ"],
         "コータス": ["あついいわ","あついいわ","オボンの実","たべのこし","きあいのタスキ","ものしりメガネ"],
@@ -8662,14 +8673,17 @@ function determineOpponentItem(pokemon) {
     }
     async function teraEvolve(pokemon, isPlayer) {
         if (!teraRuleEnabled || !pokemon || pokemon.teraUsed || pokemon.teraActive) return false;
-        const allowedTypes = ['ノーマル','ほのお','みず','でんき','くさ','こおり','かくとう','どく','じめん','ひこう','エスパー','むし','いわ','ゴースト','ドラゴン','あく','はがね','フェアリー'];
+        const allowedTypes = TERA_TYPES_WITH_STELLAR;
         if (!allowedTypes.includes(pokemon.teraType)) {
             pokemon.teraType = (pokemon.originalTypes || pokemon.types || ['ノーマル'])[0] || 'ノーマル';
         }
         if (!Array.isArray(pokemon.originalTypes) || !pokemon.originalTypes.length) {
             pokemon.originalTypes = Array.isArray(pokemon.types) ? [...pokemon.types] : [pokemon.types].filter(Boolean);
         }
-        pokemon.teraActive = true;
+        const isStellar = pokemon.teraType === 'ステラ';
+        // ステラ：タイプは変わらない（防御タイプは元のまま）。teraActiveは立てず、stellarActiveで管理する。
+        if (isStellar) { pokemon.stellarActive = true; pokemon.stellarBoostedTypes = []; pokemon.stellarCurrentMove = null; }
+        else pokemon.teraActive = true;
         pokemon.pendingTera = false;
         await playBattleTransformationEffect('tera', pokemon);
         // テラスタルは1試合に片側1回。チーム全員に使用済みフラグを同期する。
@@ -8679,10 +8693,11 @@ function determineOpponentItem(pokemon) {
         });
         pokemon.teraUsed = true;
         // 防御タイプはテラスタイプ単独になる。元タイプはSTAB計算用に保持する。
-        pokemon.types = [pokemon.teraType];
+        if (!isStellar) pokemon.types = [pokemon.teraType];
         if (isPlayer) updateMoves();
         updateHpBars();
-        await showMessage(`${getShownName(pokemon)} は テラスタルした！ ${pokemon.teraType}タイプに へんかした！`);
+        if (isStellar) await showMessage(`${getShownName(pokemon)} は テラスタルした！ ステラの かがやきを まとった！`);
+        else await showMessage(`${getShownName(pokemon)} は テラスタルした！ ${pokemon.teraType}タイプに へんかした！`);
         return true;
     }
 
@@ -9293,6 +9308,9 @@ if (canUseZMove(playerPokemon)) {
                 move.category !== "special" &&
                 move.category !== "status"
             ) return;
+
+            // タイプ別Zクリスタル：持っているZクリスタルと同じタイプの技だけZワザにできる
+            if (move.type !== getZCrystalType(playerPokemon)) return;
 
             const btn = document.createElement("button");
 
@@ -10726,7 +10744,7 @@ if (difficulty === "online" && onlineRole === "host") {
             opponentPokemon.pendingMega = true;
         }
         if (teraRuleEnabled && remoteAction.useTera && !opponentPokemon.teraUsed && !opponentPokemon.teraActive) {
-            const validTeraTypes = ['ノーマル','ほのお','みず','でんき','くさ','こおり','かくとう','どく','じめん','ひこう','エスパー','むし','いわ','ゴースト','ドラゴン','あく','はがね','フェアリー'];
+            const validTeraTypes = TERA_TYPES_WITH_STELLAR;
             if (validTeraTypes.includes(remoteAction.teraType)) opponentPokemon.teraType = remoteAction.teraType;
             opponentPokemon.pendingTera = true;
         }
@@ -13338,7 +13356,7 @@ function getOpponentMoveCore() {
         try {
             const v12Move = window.AI_V12.getMove();
             if (v12Move) {
-                if (v12Move.category !== "status" && canUseZMove(attacker)) {
+                if (v12Move.category !== "status" && canUseZMove(attacker) && v12Move.type === getZCrystalType(attacker)) {
                     attacker.selectedZMove = v12Move;
                     const v12ZMove = useZMove(attacker);
                     if (v12ZMove) return v12ZMove;
@@ -13441,7 +13459,8 @@ function getOpponentMoveCore() {
     if (
         chosenMove &&
         chosenMove.category !== "status" &&
-        canUseZMove(attacker)
+        canUseZMove(attacker) &&
+        chosenMove.type === getZCrystalType(attacker)
     ) {
         attacker.selectedZMove = chosenMove;
         const zMove = useZMove(attacker);
@@ -13474,7 +13493,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
     );
     const itemName = typeof defender?.item === 'string' ? defender.item : defender?.item?.name;
     if (!isKnockOff || damage <= 0 || hitSubstitute || !itemName) return false;
-    if (['メガストーン', 'Zクリスタル'].includes(itemName)) return false;
+    if (itemName === 'メガストーン' || Z_CRYSTAL_TYPES[itemName]) return false;
 
     // 持ち物の削除とメッセージ表示を同じ場所で実行する。
     defender.item = null;
@@ -13640,6 +13659,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
     async function handleAttack(attacker, defender, move, isFirstAttacker) {
         if (itemHookDepth > 0) return await handleAttackCore(attacker, defender, move, isFirstAttacker);
         if (await blockIfMoveDisabled(attacker, move)) return false;
+        if (attacker) attacker.stellarCurrentMove = null;
         itemHookDepth++;
         const hpBefore = defender ? defender.currentHp : 0;
         const abilityStatusBefore = { a: attacker ? (attacker.status ?? null) : null, d: defender ? (defender.status ?? null) : null };
@@ -19171,6 +19191,17 @@ if (defender.ability === 'きよめのしお' && attackTypes.includes('ゴース
         if (isCrit) damage = Math.floor(damage * 1.5);
         damage = Math.floor(damage * (85 + Math.floor(Math.random() * 16)) / 100);
 
+        // ステラ：各タイプ1回目の技が強化される（元タイプ一致は2倍、それ以外は1.2倍）
+        let stellarBoostType = null;
+        if (attacker.stellarActive) {
+            attacker.stellarBoostedTypes = attacker.stellarBoostedTypes || [];
+            const stellarT = attackTypes[0];
+            if (stellarT && (!attacker.stellarBoostedTypes.includes(stellarT) || attacker.stellarCurrentMove === move)) {
+                stellarBoostType = stellarT;
+                if (!attacker.stellarBoostedTypes.includes(stellarT)) attacker.stellarBoostedTypes.push(stellarT);
+                attacker.stellarCurrentMove = move;
+            }
+        }
         const originalAttackerTypes = attacker.teraActive && Array.isArray(attacker.originalTypes)
             ? attacker.originalTypes
             : (Array.isArray(attacker.types) ? attacker.types : [attacker.types].filter(Boolean));
@@ -19187,8 +19218,12 @@ if (defender.ability === 'きよめのしお' && attackTypes.includes('ゴース
             } else if (hasTeraStab) {
                 stabMultiplier = 1.5;
             }
+            if (stellarBoostType && hasOriginalStab) {
+                stabMultiplier = attacker.ability === 'てきおうりょく' ? 2.25 : 2;
+            }
             damage = Math.floor(damage * stabMultiplier);
         }
+        if (stellarBoostType && !hasOriginalStab) damage = Math.floor(damage * 1.2);
 
        // 攻撃タイプが複数ある技は各タイプの相性を掛け合わせる。
 // フリーズドライは、こおり技に対するみずタイプの耐性を弱点に置き換える。
