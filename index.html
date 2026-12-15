@@ -67,6 +67,8 @@
             opacity: 0;
             transform: translateY(50px);
         }
+        /* 自分のポケモンが倒れたとき、スプライトがHPカードの手前に落ちないよう、カードを前面に出す */
+        #player-area > .nes-container { position: relative; z-index: 2; }
         #screen-overlay {
             position: absolute;
             top: 0;
@@ -8095,6 +8097,18 @@ if (nature) {
 }
         return pokemon;
     }
+    // 相手の詳細パッチ用：使った技を使った順に記録する（PPは表示時に最新値を読む）
+    function recordUsedMove(pokemon, move) {
+        if (!pokemon || !move || !move.name || move.name === 'わるあがき') return;
+        if (!Array.isArray(pokemon.usedMoveNames)) pokemon.usedMoveNames = [];
+        if (!pokemon.usedMoveNames.includes(move.name)) pokemon.usedMoveNames.push(move.name);
+    }
+    function getUsedMoveLines(pokemon) {
+        return (pokemon.usedMoveNames || []).map(name => {
+            const m = (pokemon.moves || []).find(mv => mv && mv.name === name);
+            return m ? `${m.name}(${m.currentPp ?? m.pp}/${m.pp})` : null;
+        }).filter(Boolean);
+    }
     function updateStatDisplay(pokemon, element) {
     let text = '';
 
@@ -11246,6 +11260,7 @@ function setupTooltips() {
             <p class="text-xs">タイプ：${(shownPokemon.types || []).join('、')}</p>
             <p class="text-xs">特性：${shownPokemon.ability || '？？？'}</p>
             <p class="text-xs">S32振り時の素早さ：${s32Speed}</p>
+            ${(() => { const used = getUsedMoveLines(pokemon); return used.length ? buildMoveListHtml(used, '使った技：') : ''; })()}
             </div>
         `;
 
@@ -11258,7 +11273,7 @@ function setupTooltips() {
 }
 
 // 技名を「〇〇(10/10),〇〇(10/10)」の形で、1行に2つずつ並べる
-function buildMoveListHtml(lines) {
+function buildMoveListHtml(lines, label = '技名：') {
     const rows = [];
     for (let i = 0; i < lines.length; i += 2) {
         rows.push(lines.slice(i, i + 2)
@@ -11266,7 +11281,7 @@ function buildMoveListHtml(lines) {
             .join('、'));
     }
     const body = rows.map(t => `<div>${t}</div>`).join('');
-    return `<div class="text-xs" style="display:flex;text-align:left;"><span style="white-space:nowrap;">技名：</span><span>${body}</span></div>`;
+    return `<div class="text-xs" style="display:flex;text-align:left;"><span style="white-space:nowrap;">${label}</span><span>${body}</span></div>`;
 }
 
 function getTooltipContent(pokemon) {
@@ -11822,6 +11837,7 @@ updateStatDisplay(
             opponentMove.name !== "わるあがき"
         ) {
             opponentMove.currentPp--;
+            recordUsedMove(opponentPokemon, opponentMove);
             applyPressureExtraPp(opponentPokemon, playerPokemon, opponentMove);
         }
 
@@ -12223,6 +12239,7 @@ if (
     opponentMove.name !== 'わるあがき'
 ) {
     opponentMove.currentPp--;
+    recordUsedMove(opponentPokemon, opponentMove);
             applyPressureExtraPp(opponentPokemon, playerPokemon, opponentMove);
 }
 
@@ -12480,6 +12497,7 @@ if (second.pokemon.encoreTurns > 0 && second.pokemon.encoreMove && second.move &
         await showMessage(`${getShownName(second.pokemon)} は アンコールで ${forcedMove.name} しか だせない！`);
         if (typeof second.move.currentPp === 'number') second.move.currentPp++;
         forcedMove.currentPp--;
+        if (second.pokemon === opponentPokemon) recordUsedMove(opponentPokemon, forcedMove);
         second.move = forcedMove;
     }
 }
