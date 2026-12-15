@@ -794,6 +794,13 @@
             width:38px; height:38px; object-fit:contain; image-rendering:pixelated;
         }
         .pokemon-selection-preview .preview-empty { color:#7890aa; font-size:.78rem; }
+        .item-build-panel { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:0 auto 14px; max-width:900px; text-align:left; }
+        .item-build-panel .build-card { flex:1 1 240px; max-width:290px; padding:8px 10px; border:1px solid #d6e6fa; border-radius:8px; background:#fff; color:#24476c; text-align:left; }
+        .item-build-panel .build-card.is-current { border:2px solid #3b82f6; background:#eef5ff; }
+        .item-build-panel .build-card p { margin:0; }
+        body.dark-mode .item-build-panel .build-card { background:#1f2a3a !important; color:#e5edf8 !important; border-color:#3a4d68 !important; }
+        body.dark-mode .item-build-panel .build-card.is-current { background:#24364f !important; border-color:#6aa6ff !important; }
+        body.dark-mode .item-build-panel .build-card * { color:#e5edf8 !important; }
         .pokemon-card {
             border:1px solid #d2e2f5 !important; border-radius:10px !important;
             box-shadow:none !important; transition:border-color .15s,background .15s;
@@ -1243,7 +1250,7 @@ body.smartphone-mode #opponent-item-selection-grid .item-card p.text-xs { font-s
         <div class="vs-msg"><div class="vs-msg-inner" id="vs-msg-text"></div></div>
     </div>
 </div>
-<div id="selection-tooltip" class="fixed hidden nes-container bg-white/95 p-2 text-xs z-[100] w-auto pointer-events-none"></div>
+<div id="selection-tooltip" class="fixed hidden nes-container bg-white/95 p-2 text-xs z-[100] w-auto pointer-events-none" style="text-align:left;"></div>
     <div id="move-tooltip" class="absolute hidden nes-container bg-white/95 p-2 text-xs z-50 w-auto pointer-events-none"></div>
 
 
@@ -1462,6 +1469,7 @@ ON</button>
        <div id="item-selection-screen" class="hidden p-4">
             <h2 id="item-selection-title" class="text-center text-lg md:text-2xl mb-4 text-outline">もちものを えらんでくれ！</h2>
             <div id="player-item-selection-preview" class="pokemon-selection-preview" aria-live="polite"></div>
+            <div id="player-item-build-panel" class="item-build-panel"></div>
             <div id="item-selection-grid" class="flex flex-wrap justify-center items-center gap-4"></div>
             <div class="text-center mt-4">
                 <button id="confirm-player-items-button" class="btn-primary border-2 border-gray-800 font-bold py-2 px-4 rounded shadow-md" disabled>3匹分の持ち物を決定</button>
@@ -8591,6 +8599,30 @@ function selectRandomPlayerPokemon() {
         root.appendChild(slot);
     }
 
+    // 持ち物を選びながら型（実数値・技）が見えるよう、3匹分の詳細を表示する（自分側のみ）
+    if (isPlayer) {
+        const panel = document.getElementById('player-item-build-panel');
+        if (panel) {
+            panel.innerHTML = '';
+            for (let i = 0; i < getPickCount(); i++) {
+                const base = pokemonBaseData[keys[i]];
+                if (!base) continue;
+                const itemLabel = names[i] || 'なし';
+                let shown = base;
+                try {
+                    if (itemLabel === 'メガストーン' && getMegaVariantList(base.name)) {
+                        shown = { ...applyMegaVariantSet(base, selectedPlayerMegaVariants[keys[i]]), megaVariant: selectedPlayerMegaVariants[keys[i]] };
+                    }
+                } catch (e) { shown = base; }
+                const card = document.createElement('div');
+                card.className = 'build-card' + (i === names.length ? ' is-current' : '');
+                card.innerHTML = getTooltipContent({ ...shown, item: { name: itemLabel } })
+                    + `<p class="text-xs">持ち物：${itemLabel}</p>`;
+                panel.appendChild(card);
+            }
+        }
+    }
+
     // 次に持ち物を決めるポケモンがオーガポンのときだけ、お面を候補に出す（選択済みのお面は外せるよう残す）
     const nextPokemon = pokemonBaseData[keys[names.length]];
     grid.querySelectorAll('.item-card').forEach(card => {
@@ -11192,18 +11224,13 @@ function setupTooltips() {
         // 相手のS32振り（無補正）時の素早さ実数値（Lv.50・個体値31）
         const s32Speed = Math.floor((2 * shownPokemon.baseSpeed + 31) * 50 / 100) + 5 + 32;
 
-        // これまでに相手が使った技（残りPP/最大PP）
-        const usedNames = pokemon.revealedMoveNames || [];
-        const usedMovesText = usedNames.map(n => {
-            const m = (pokemon.moves || []).find(x => x && x.name === n);
-            return m ? `${n}(${m.currentPp}/${m.pp})` : '';
-        }).filter(Boolean).join('、');
-
         opponent.tooltip.innerHTML = `
+            <div style="text-align:left;">
             <p class="font-bold text-xs">ポケモン名：${shownPokemon.name}</p>
             <p class="text-xs">タイプ：${(shownPokemon.types || []).join('、')}</p>
+            <p class="text-xs">特性：${shownPokemon.ability || '？？？'}</p>
             <p class="text-xs">S32振り時の素早さ：${s32Speed}</p>
-            <p class="text-xs">技名：${usedMovesText || '？？？'}</p>
+            </div>
         `;
 
         opponent.tooltip.classList.remove("hidden");
@@ -11212,6 +11239,12 @@ function setupTooltips() {
     opponentContainer.onmouseout = () => {
         opponent.tooltip.classList.add("hidden");
     };
+}
+
+// 技名を「技名：〇〇(10/10)」の形で、2つ目以降は同じ位置に揃えて1行ずつ出す
+function buildMoveListHtml(lines) {
+    const body = lines.map(t => `<div>${t}</div>`).join('');
+    return `<div class="text-xs" style="display:flex;text-align:left;"><span style="white-space:nowrap;">技名：</span><span>${body}</span></div>`;
 }
 
 function getTooltipContent(pokemon) {
@@ -11226,17 +11259,19 @@ function getTooltipContent(pokemon) {
 
     const typesText = (shownPokemon.types || []).join('、');
 
-    const movesText = (shownPokemon.moves || [])
+    const moveLines = (shownPokemon.moves || [])
         .filter(move => move)
-        .map(move => `${move.name}(${move.currentPp ?? move.pp}/${move.pp})`)
-        .join('、');
+        .map(move => `${move.name}(${move.currentPp ?? move.pp}/${move.pp})`);
 
     return `
+        <div style="text-align:left;">
         <p class="font-bold text-xs">ポケモン名：${shownPokemon.name}</p>
         <p class="text-xs">タイプ：${typesText}</p>
-        <p class="text-xs">実数値：H${st.maxHp}A${st.attack}B${st.defense}C${st.spAttack}D${st.spDefense}S${st.speed}</p>
-        <p class="text-xs">技名：${movesText}</p>
+        <p class="text-xs">特性：${shownPokemon.ability || '？？？'}</p>
+        <p class="text-xs">実数値：H${st.maxHp}、A${st.attack}、B${st.defense}、C${st.spAttack}、D${st.spDefense}、S${st.speed}</p>
+        ${buildMoveListHtml(moveLines)}
         ${(() => { try { const m = MEGA_DATA[shownPokemon.name]; const itemName = shownPokemon.item?.name; if (!m || !(itemName === m.stone || (m.ashForm && itemName === m.ashForm.stone))) return ''; const mf = getMegaFormData(shownPokemon); if (!mf) return ''; return buildMegaStatBlockHtml(mf); } catch (e) { return ''; } })()}
+        </div>
     `;
 }
 
