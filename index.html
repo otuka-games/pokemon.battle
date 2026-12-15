@@ -3120,11 +3120,13 @@ document.getElementById("reset-no-button");
     function getShareableProfile() {
         return profileIsSet() ? { name: playerProfile.name, dex: playerProfile.dex, shiny: playerProfile.shiny } : undefined;
     }
-    // GIF（Pokémon Showdown）→ 読み込めなければ静止画（PokeAPI）の順に試す。色違い対応。
+    // 第5世代のGIF → 無ければ通常のGIF → 無ければ静止画（PokeAPI）の順に試す。色違い対応。
+    // （第5世代のGIFは図鑑No.649まで。それ以降のポケモンは通常のGIFになる）
     function dexSpriteUrls(dex, shiny) {
         const d = DEX_BY_N.get(dex);
         if (!d) return [];
         return [
+            `https://play.pokemonshowdown.com/sprites/gen5ani${shiny ? '-shiny' : ''}/${d.id}.gif`,
             `https://play.pokemonshowdown.com/sprites/ani${shiny ? '-shiny' : ''}/${d.id}.gif`,
             `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${shiny ? 'shiny/' : ''}${dex}.png`
         ];
