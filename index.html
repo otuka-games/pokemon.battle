@@ -2821,6 +2821,7 @@ function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations
         pokemon.megaEvolved = false;
         pokemon.originalTypes = Array.isArray(pokemon.types) ? [...pokemon.types] : [pokemon.types].filter(Boolean);
         pokemon.teraType = (teraTypes[index] && TERA_TYPES_WITH_STELLAR.includes(teraTypes[index])) ? teraTypes[index] : (pokemon.originalTypes[0] || 'ノーマル');
+        if (pokemon.fixedTeraType) pokemon.teraType = pokemon.fixedTeraType; // オーガポンはお面のタイプ固定
         pokemon.teraActive = false;
         pokemon.teraUsed = false;
         pokemon.pendingTera = false;
@@ -4412,6 +4413,13 @@ function applyOgerponMaskForm(base, itemName) {
 // お面はオーガポン専用：他のポケモンの持ち物候補には出さない
 function isOgerponMaskItemForbidden(itemName, pokemon) {
     return OGERPON_MASK_ITEM_NAMES.includes(itemName) && !(pokemon && pokemon.name === OGERPON_BASE_NAME);
+}
+// オーガポンのテラスタイプは持っているお面で固定：みどり=くさ / かまど=ほのお / いど=みず / いしずえ=いわ
+// オーガポン以外、またはお面でなければ null を返す（通常のテラスタイプ選択）
+function getOgerponFixedTeraType(base, itemName) {
+    if (!base || base.name !== OGERPON_BASE_NAME) return null;
+    const form = OGERPON_MASK_FORMS[itemName];
+    return (form && form.fixedTeraType) || base.fixedTeraType || 'くさ';
 }
 
 const pokemonBaseData = {
@@ -7064,9 +7072,10 @@ function getShownName(pokemon){
             } catch (e) { console.warn('[AI V12] tera type select failed', e); v12TeraTypes = null; }
         }
         selectedOpponentTeraTypes = selectedOpponentKeys.map((key, i) =>
-            teraRuleEnabled
+            getOgerponFixedTeraType(pokemonBaseData[key], selectedOpponentItemNames[i])
+            || (teraRuleEnabled
                 ? (v12TeraTypes ? v12TeraTypes[i] : pickOpponentTeraType(key))
-                : ((pokemonBaseData[key]?.types || ['ノーマル'])[0])
+                : ((pokemonBaseData[key]?.types || ['ノーマル'])[0]))
         );
 
         teamPreviewScreen.style.display = 'none';
@@ -7599,6 +7608,15 @@ function handleOpponentItemSelect(itemName) {
         const side = currentTeraSelectionSide;
         const keys = side === 'player' ? selectedPlayerKeys : selectedOpponentKeys;
         const target = side === 'player' ? selectedPlayerTeraTypes : selectedOpponentTeraTypes;
+        const itemNames = side === 'player' ? selectedPlayerItemNames : selectedOpponentItemNames;
+        // オーガポンはお面でテラスタイプ固定なので、選択画面を飛ばして自動で割り当てる
+        while (currentTeraSelectionIndex < keys.length) {
+            const fixed = getOgerponFixedTeraType(pokemonBaseData[keys[currentTeraSelectionIndex]], itemNames[currentTeraSelectionIndex]);
+            if (!fixed) break;
+            target.push(fixed);
+            currentTeraSelectionIndex++;
+        }
+        if (currentTeraSelectionIndex >= keys.length) { finishTeraSelection(side); return; }
         const key = keys[currentTeraSelectionIndex];
         const base = pokemonBaseData[key];
         const screen = document.getElementById('tera-selection-screen');
@@ -7702,6 +7720,7 @@ function startGame(difficultyLevel) {
         pokemon.pendingMega = false;
         pokemon.megaEvolved = false;
         if (selectedPlayerTeraTypes[index] && TERA_TYPES_WITH_STELLAR.includes(selectedPlayerTeraTypes[index])) pokemon.teraType = selectedPlayerTeraTypes[index];
+        if (pokemon.fixedTeraType) pokemon.teraType = pokemon.fixedTeraType; // オーガポンはお面のタイプ固定
 
         applyIllusion(pokemon);
         initZData(pokemon);
@@ -7740,6 +7759,7 @@ function startGame(difficultyLevel) {
         pokemon.pendingMega = false;
         pokemon.megaEvolved = false;
         if (selectedOpponentTeraTypes[index] && TERA_TYPES_WITH_STELLAR.includes(selectedOpponentTeraTypes[index])) pokemon.teraType = selectedOpponentTeraTypes[index];
+        if (pokemon.fixedTeraType) pokemon.teraType = pokemon.fixedTeraType; // オーガポンはお面のタイプ固定
 
         applyIllusion(pokemon);
         initZData(pokemon);
@@ -10802,7 +10822,7 @@ if (difficulty === "online" && onlineRole === "host") {
         }
         if (teraRuleEnabled && remoteAction.useTera && !opponentPokemon.teraUsed && !opponentPokemon.teraActive) {
             const validTeraTypes = TERA_TYPES_WITH_STELLAR;
-            if (validTeraTypes.includes(remoteAction.teraType)) opponentPokemon.teraType = remoteAction.teraType;
+            if (validTeraTypes.includes(remoteAction.teraType) && !opponentPokemon.fixedTeraType) opponentPokemon.teraType = remoteAction.teraType; // オーガポンは固定
             opponentPokemon.pendingTera = true;
         }
     }
