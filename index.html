@@ -1584,7 +1584,7 @@ ON</button>
 
                 </div>
                 <div class="relative pokemon-sprite-stage">
-                    <div id="opponent-tooltip" class="absolute top-full mt-2 hidden nes-container bg-white/95 p-2 text-xs z-10 w-48 text-center left-1/2 -translate-x-1/2"></div>
+                    <div id="opponent-tooltip" class="absolute top-full mt-2 hidden nes-container bg-white/95 p-2 text-xs z-10 left-1/2 -translate-x-1/2" style="text-align:left;width:max-content;max-width:min(24rem,90vw);white-space:normal;"></div>
                     <img id="opponent-sprite" src="" alt="Opponent Pokemon">
                 </div>
             </div>
@@ -1592,7 +1592,7 @@ ON</button>
 <div id="player-area" class="battle-ui-shift absolute bottom-32 sm:bottom-36 left-12 w-2/5 max-w-[300px] flex flex-col items-center">
 
     <div class="relative pokemon-sprite-stage" style="top:10px;">
-        <div id="player-tooltip" class="absolute bottom-full mb-2 hidden nes-container bg-white/95 p-2 text-xs z-10 w-48 text-center left-1/2 -translate-x-1/2"></div>
+        <div id="player-tooltip" class="absolute bottom-full mb-2 hidden nes-container bg-white/95 p-2 text-xs z-10 left-1/2 -translate-x-1/2" style="text-align:left;width:max-content;max-width:min(24rem,90vw);white-space:normal;"></div>
         <img id="player-sprite" src="" alt="Player Pokemon">
     </div>
 
@@ -11189,40 +11189,22 @@ function setupTooltips() {
         const shownPokemon =
             pokemon.disguiseData || pokemon;
 
+        // 相手のS32振り（無補正）時の素早さ実数値（Lv.50・個体値31）
+        const s32Speed = Math.floor((2 * shownPokemon.baseSpeed + 31) * 50 / 100) + 5 + 32;
+
+        // これまでに相手が使った技（残りPP/最大PP）
+        const usedNames = pokemon.revealedMoveNames || [];
+        const usedMovesText = usedNames.map(n => {
+            const m = (pokemon.moves || []).find(x => x && x.name === n);
+            return m ? `${n}(${m.currentPp}/${m.pp})` : '';
+        }).filter(Boolean).join('、');
+
         opponent.tooltip.innerHTML = `
-            <p class="font-bold text-xs">
-                ${shownPokemon.name}
-            </p>
-
-            <p class="text-xs">
-                タイプ: ${shownPokemon.types.join(' / ')}
-            </p>
-
-            <p class="text-xs">
-                とくせい: ${shownPokemon.ability}
-            </p>
-
-            <p class="mt-1 text-xs">
-                H:${shownPokemon.baseHp}
-                A:${shownPokemon.baseAttack}
-                B:${shownPokemon.baseDefense}
-            </p>
-
-            <p class="text-xs">
-                C:${shownPokemon.baseSpAttack}
-                D:${shownPokemon.baseSpDefense}
-                S:${shownPokemon.baseSpeed}
-            </p>
-        ` + (() => {
-            // これまでに相手が使った技（残りPP/最大PP）
-            const names = pokemon.revealedMoveNames || [];
-            if (!names.length) return '';
-            const rows = names.map(n => {
-                const m = (pokemon.moves || []).find(x => x && x.name === n);
-                return m ? `<p class="text-xs">${n} (${m.currentPp}/${m.pp})</p>` : '';
-            }).join('');
-            return `<p class="mt-1 text-xs font-bold">使った技</p>${rows}`;
-        })();
+            <p class="font-bold text-xs">ポケモン名：${shownPokemon.name}</p>
+            <p class="text-xs">タイプ：${(shownPokemon.types || []).join('、')}</p>
+            <p class="text-xs">S32振り時の素早さ：${s32Speed}</p>
+            <p class="text-xs">技名：${usedMovesText || '？？？'}</p>
+        `;
 
         opponent.tooltip.classList.remove("hidden");
     };
@@ -11237,53 +11219,23 @@ function getTooltipContent(pokemon) {
     const shownPokemon =
         pokemon.disguiseData || pokemon;
 
-    const evs = shownPokemon.evs || {
-        hp: 0,
-        atk: 0,
-        def: 0,
-        spa: 0,
-        spd: 0,
-        spe: 0
-    };
+    // 実数値（対戦中は計算済みの値、見せ合い画面など未計算の場合はここで計算）
+    const st = (shownPokemon.maxHp && shownPokemon.attack)
+        ? shownPokemon
+        : calculateStats(shownPokemon);
 
-    let movesText = '';
+    const typesText = (shownPokemon.types || []).join('、');
 
-    (shownPokemon.moves || []).forEach(move => {
-        movesText += `<p class="text-xs">- ${move.name}</p>`;
-    });
+    const movesText = (shownPokemon.moves || [])
+        .filter(move => move)
+        .map(move => `${move.name}(${move.currentPp ?? move.pp}/${move.pp})`)
+        .join('、');
 
     return `
-        <p class="font-bold text-xs">${shownPokemon.name}</p>
-        <p class="text-xs">タイプ: ${shownPokemon.types.join(' / ')}</p>
-        <p class="text-xs">とくせい: ${shownPokemon.ability}</p>
-        <p class="text-xs">せいかく: ${shownPokemon.nature}</p>
-        <p class="text-xs">もちもの: ${shownPokemon.item?.name || 'なし'}</p>
-
-        <p class="mt-1 text-xs">種族値:</p>
-        <p class="text-xs">
-            H:${shownPokemon.baseHp}
-            A:${shownPokemon.baseAttack}
-            B:${shownPokemon.baseDefense}
-        </p>
-
-        <p class="text-xs">
-            C:${shownPokemon.baseSpAttack}
-            D:${shownPokemon.baseSpDefense}
-            S:${shownPokemon.baseSpeed}
-        </p>
-
-        <p class="mt-1 font-bold text-xs">能力ポイント</p>
-        <p class="text-xs">
-            H:${evs.hp}
-            A:${evs.atk}
-            B:${evs.def}<br>
-            C:${evs.spa}
-            D:${evs.spd}
-            S:${evs.spe}
-        </p>
-
-        <p class="mt-1 font-bold text-xs">おぼえるわざ</p>
-        ${movesText}
+        <p class="font-bold text-xs">ポケモン名：${shownPokemon.name}</p>
+        <p class="text-xs">タイプ：${typesText}</p>
+        <p class="text-xs">実数値：H${st.maxHp}A${st.attack}B${st.defense}C${st.spAttack}D${st.spDefense}S${st.speed}</p>
+        <p class="text-xs">技名：${movesText}</p>
         ${(() => { try { const m = MEGA_DATA[shownPokemon.name]; const itemName = shownPokemon.item?.name; if (!m || !(itemName === m.stone || (m.ashForm && itemName === m.ashForm.stone))) return ''; const mf = getMegaFormData(shownPokemon); if (!mf) return ''; return buildMegaStatBlockHtml(mf); } catch (e) { return ''; } })()}
     `;
 }
