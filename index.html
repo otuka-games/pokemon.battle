@@ -11263,7 +11263,7 @@ function buildMoveListHtml(lines) {
     for (let i = 0; i < lines.length; i += 2) {
         rows.push(lines.slice(i, i + 2)
             .map(t => `<span style="white-space:nowrap;">${t}</span>`)
-            .join(','));
+            .join('、'));
     }
     const body = rows.map(t => `<div>${t}</div>`).join('');
     return `<div class="text-xs" style="display:flex;text-align:left;"><span style="white-space:nowrap;">技名：</span><span>${body}</span></div>`;
