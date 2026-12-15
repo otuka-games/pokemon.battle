@@ -3958,7 +3958,7 @@ const surrenderConfirmModal = document.getElementById('surrender-confirm-modal')
             img.alt = '';
             img.style.cssText = 'width:56px;height:56px;object-fit:contain;image-rendering:pixelated;' +
                 (!appeared ? 'filter:brightness(.35);' : (isFainted ? 'filter:grayscale(1);opacity:.6;' : ''));
-            if (data) { try { img.src = getSpriteUrl({ id: data.id, _shinySoundPlayed: true }); } catch (e) {} }
+            if (data) { try { setPokemonSprite(img, { id: data.id, _shinySoundPlayed: true }); } catch (e) {} }  // 静止画で始めて、取得でき次第GIFに切り替わる
             const name = document.createElement('div');
             name.style.cssText = 'font-size:11px;line-height:1.5;font-weight:900;text-align:center;';
             name.textContent = data ? data.name : '？';
@@ -10133,7 +10133,7 @@ function determineOpponentItem(pokemon) {
         'ゆきふらし': ['snow', 'ゆきが ふりはじめた！']
     };
     const megaWeather = megaWeatherAbilities[pokemon.ability];
-    if (megaWeather) {
+    if (megaWeather && weather.type !== megaWeather[0]) {
         weather.type = megaWeather[0];
         weather.turns = getWeatherRockTurns(pokemon, megaWeather[0]);
         await showMessage(megaWeather[1]);
@@ -10319,18 +10319,18 @@ async function applyDynamaxMoveEffect(attacker, defender, move) {
     };
     switch (type) {
         case 'ノーマル': await lowerTarget('speed'); break;
-        case 'ほのお': weather = { type: 'sun', turns: getWeatherRockTurns(attacker, 'sun') }; await showMessage('ひざしが つよくなった！'); break;
-        case 'みず': weather = { type: 'rain', turns: getWeatherRockTurns(attacker, 'rain') }; await showMessage('あめが ふりはじめた！'); break;
+        case 'ほのお': if (weather.type !== 'sun') { weather = { type: 'sun', turns: getWeatherRockTurns(attacker, 'sun') }; await showMessage('ひざしが つよくなった！'); } break;
+        case 'みず': if (weather.type !== 'rain') { weather = { type: 'rain', turns: getWeatherRockTurns(attacker, 'rain') }; await showMessage('あめが ふりはじめた！'); } break;
         case 'でんき': field = { type: 'electric', turns: 5 }; await showMessage('あしもとに 電気が かけめぐる！'); break;
         case 'くさ': field = { type: 'grass', turns: 5 }; await showMessage('あしもとに くさが おいしげった！'); break;
-        case 'こおり': weather = { type: 'snow', turns: getWeatherRockTurns(attacker, 'snow') }; await showMessage('ゆきが ふりはじめた！'); break;
+        case 'こおり': if (weather.type !== 'snow') { weather = { type: 'snow', turns: getWeatherRockTurns(attacker, 'snow') }; await showMessage('ゆきが ふりはじめた！'); } break;
         case 'かくとう': await raiseTeam('attack'); break;
         case 'どく': await raiseTeam('spAttack'); break;
         case 'じめん': await raiseTeam('spDefense'); break;
         case 'ひこう': await raiseTeam('speed'); break;
         case 'エスパー': field = { type: 'psyco', turns: 5 }; await showMessage('あしもとが ふしぎなかんじに なった！'); break;
         case 'むし': await lowerTarget('spAttack'); break;
-        case 'いわ': weather = { type: 'sandstorm', turns: getWeatherRockTurns(attacker, 'sandstorm') }; await showMessage('すなあらしが ふきはじめた！'); break;
+        case 'いわ': if (weather.type !== 'sandstorm') { weather = { type: 'sandstorm', turns: getWeatherRockTurns(attacker, 'sandstorm') }; await showMessage('すなあらしが ふきはじめた！'); } break;
         case 'ゴースト': await lowerTarget('defense'); break;
         case 'ドラゴン': await lowerTarget('attack'); break;
         case 'あく': await lowerTarget('spDefense'); break;
@@ -21514,25 +21514,25 @@ isBattleInProgress = false;
         await showMessage(`${ancientBoostStatLabels[boostedStat] || "能力"}が上がった！`);
     };
 
-    if (playerEntered && playerPokemon.ability === "すなおこし" || opponentEntered && opponentPokemon.ability === "すなおこし") {
+    if ((playerEntered && playerPokemon.ability === "すなおこし" || opponentEntered && opponentPokemon.ability === "すなおこし") && weather.type !== 'sandstorm') {
         weather.type = 'sandstorm';
         weather.turns = getWeatherRockTurns((opponentEntered && opponentPokemon.ability === "すなおこし") ? opponentPokemon : playerPokemon, 'sandstorm');
         await showMessage('すなあらしが ふきはじめた！');
     }
 
-    if (playerEntered && playerPokemon.ability === "ゆきふらし" || opponentEntered && opponentPokemon.ability === "ゆきふらし") {
+    if ((playerEntered && playerPokemon.ability === "ゆきふらし" || opponentEntered && opponentPokemon.ability === "ゆきふらし") && weather.type !== 'snow') {
         weather.type = 'snow';
         weather.turns = getWeatherRockTurns((opponentEntered && opponentPokemon.ability === "ゆきふらし") ? opponentPokemon : playerPokemon, 'snow');
         await showMessage('ゆきが ふりはじめた！');
     }
 
-    if (playerEntered && playerPokemon.ability === "あめふらし" || opponentEntered && opponentPokemon.ability === "あめふらし") {
+    if ((playerEntered && playerPokemon.ability === "あめふらし" || opponentEntered && opponentPokemon.ability === "あめふらし") && weather.type !== 'rain') {
         weather.type = 'rain';
         weather.turns = getWeatherRockTurns((opponentEntered && opponentPokemon.ability === "あめふらし") ? opponentPokemon : playerPokemon, 'rain');
         await showMessage('あめが ふりはじめた！');
     }
 
-    if (playerEntered && playerPokemon.ability === "ひでり" || opponentEntered && opponentPokemon.ability === "ひでり") {
+    if ((playerEntered && playerPokemon.ability === "ひでり" || opponentEntered && opponentPokemon.ability === "ひでり") && weather.type !== 'sun') {
         weather.type = 'sun';
         weather.turns = getWeatherRockTurns((opponentEntered && opponentPokemon.ability === "ひでり") ? opponentPokemon : playerPokemon, 'sun');
         await showMessage('ひざしが つよくなった！');
