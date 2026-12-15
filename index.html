@@ -7261,6 +7261,17 @@ function selectRandomPlayerPokemon() {
     const confirmButton = isPlayer ? confirmPlayerItemsButton : confirmOpponentItemsButton;
     if (!root || !grid) return;
 
+    // お面はオーガポン専用：持たせる順番がずれてオーガ以外にお面が回った場合は外す
+    for (let i = 0; i < names.length; i++) {
+        if (isOgerponMaskItemForbidden(names[i], pokemonBaseData[keys[i]])) { names.splice(i, 1); i = -1; }
+    }
+    if (!document.getElementById('ogerpon-mask-lock-style')) {
+        const st = document.createElement('style');
+        st.id = 'ogerpon-mask-lock-style';
+        st.textContent = '.ogerpon-mask-locked{display:none !important;}';
+        document.head.appendChild(st);
+    }
+
     root.innerHTML = '';
     const heading = document.createElement('strong');
     heading.textContent = `持ち物 ${names.length}/${getPickCount()}`;
@@ -7296,9 +7307,12 @@ function selectRandomPlayerPokemon() {
         root.appendChild(slot);
     }
 
+    // 次に持ち物を決めるポケモンがオーガポンのときだけ、お面を候補に出す（選択済みのお面は外せるよう残す）
+    const nextPokemon = pokemonBaseData[keys[names.length]];
     grid.querySelectorAll('.item-card').forEach(card => {
         const itemName = card.dataset.itemName;
         const selected = names.includes(itemName);
+        card.classList.toggle('ogerpon-mask-locked', !selected && isOgerponMaskItemForbidden(itemName, nextPokemon));
         const takenByOther = names.includes(itemName) && !selected;
         card.classList.toggle('is-selected', selected);
         const countLabel = card.querySelector('p');
@@ -7328,7 +7342,6 @@ function showItemSelection() {
 
     for (const key in items) {
         const item = items[key];
-        if (isOgerponMaskItemForbidden(item.name, currentPokemon)) continue;
         const card = document.createElement('button');
         card.type = 'button';
         card.dataset.itemName = item.name;
@@ -7376,6 +7389,7 @@ function handlePlayerItemSelect(itemName) {
         return;
     }
     const selectedIndex = selectedPlayerItemNames.indexOf(itemName);
+    if (selectedIndex < 0 && isOgerponMaskItemForbidden(itemName, pokemonBaseData[selectedPlayerKeys[selectedPlayerItemNames.length]])) return;
     if (selectedIndex >= 0) {
         selectedPlayerItemNames.splice(selectedIndex, 1);
     } else {
@@ -7500,7 +7514,6 @@ function selectRandomOpponentAndItem() {
 
     for (const key in items) {
         const item = items[key];
-        if (isOgerponMaskItemForbidden(item.name, currentPokemon)) continue;
         const card = document.createElement('button');
         card.type = 'button';
         card.dataset.itemName = item.name;
@@ -7548,6 +7561,7 @@ function handleOpponentItemSelect(itemName) {
         return;
     }
     const selectedIndex = selectedOpponentItemNames.indexOf(itemName);
+    if (selectedIndex < 0 && isOgerponMaskItemForbidden(itemName, pokemonBaseData[selectedOpponentKeys[selectedOpponentItemNames.length]])) return;
     if (selectedIndex >= 0) {
         selectedOpponentItemNames.splice(selectedIndex, 1);
     } else {
