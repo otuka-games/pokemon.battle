@@ -4739,7 +4739,8 @@ function onlineTryStartHostBattle() {
 
     // 送信と開始を同じ箇所で管理し、選出順による取りこぼしを防ぐ。
     onlineBattleStarted = true;
-    startGame('online');
+    // 待機画面のあとにVS演出を出し、終わってから対戦を始める
+    playVsIntro(() => { if (onlineMode) startGame('online'); });
 }
 
 function handleOnlineData(data) {
@@ -4840,7 +4841,8 @@ function handleOnlineData(data) {
         dynamaxRuleEnabled = data.team.dynamaxRuleEnabled !== false;
         updateTeraRuleToggleButton();
         updateDynamaxRuleToggleButton();
-        onlineStartGuestBattle(data.team);
+        onlineStartGuestBattle(data.team);   // 対戦画面は裏で準備しておき、
+        playVsIntro(() => {});               // 待機画面のあとにVS演出を上に重ねる
         return;
     }
     if (data.type === 'battle-ready' && onlineRole === 'host') {
@@ -8949,11 +8951,10 @@ function handleOpponentItemSelect(itemName) {
         const screen = document.getElementById('tera-selection-screen');
         if (screen) screen.style.display = 'none';
         if (side === 'player') {
-            // テラスタイプを選んだあとにVS演出を入れてから先へ進む
-            playVsIntro(() => {
-                if (onlineMode) { onlineSubmitLocalTeam(); return; }
-                startGame(pendingDifficultyLevel);
-            });
+            // 対人戦は「選出を待っています」の画面が終わって対戦が始まる直前にVS演出を入れる（下の onlineTryStartHostBattle / battle-start）
+            if (onlineMode) { onlineSubmitLocalTeam(); return; }
+            // CPU戦：テラスタイプを選んだあとにVS演出を入れてから先へ進む
+            playVsIntro(() => startGame(pendingDifficultyLevel));
             return;
         }
         startGame(pendingDifficultyLevel);
