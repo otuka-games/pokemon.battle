@@ -5782,9 +5782,9 @@ const pokemonBaseData = {
         Golisopod: { name: "グソクムシャ", id: "golisopod", types: ["むし", "みず"], baseHp: 75, baseAttack: 125, baseDefense: 140, baseSpAttack: 60, baseSpDefense: 90, baseSpeed: 40, ability: "ききかいひ", evs: { hp: 32, atk: 32, def: 0, spa: 0, spd: 2, spe: 0 }, ai: "aggressive", nature: "いじっぱり", moves: [{ name: "であいがしら", power: 90, pp: 16, type: "むし", category: "physical", accuracy: 100, priority: 2, isContact: true }, { name: "きゅうけつ", power: 80, pp: 16, type: "むし", category: "physical", accuracy: 100, isContact: true }, { name: "アイアンヘッド", type: "はがね", category: "physical", power: 80, pp: 24, accuracy: 100, isContact: true, secondary: {chance: 30, effect: 'flinch'} }, { name: "ふいうち", power: 70, pp: 8, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true }] },
         mimikyu: { name: "ミミッキュ", id: "mimikyu" , types: ["ゴースト","フェアリー"],baseHp: 55, baseAttack: 90, baseDefense: 80, baseSpAttack: 50, baseSpDefense: 105, baseSpeed: 96, ability: "ばけのかわ",evs: { hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32 },ai:"aggressive",nature: "いじっぱり", moves:[{ name: "じゃれつく", power: 90, pp: 16, type: "フェアリー" , category: "physical", accuracy: 90, isContact: true, secondary: { chance: 10, effect: 'stat', stat: 'attack', stage: -1 } },{name: "シャドークロー", type: "ゴースト", category: "physical", power: 70, pp: 24, accuracy: 100, isContact: true, critPriority:1 },{ name: "かげうち", power: 40, pp: 48, type: "ゴースト", category: "physical", accuracy: 100, priority: 1, isContact: true},{ name: "つるぎのまい", type: "ノーマル", pp: 32, category: "status", accuracy: 100 }]},
         TapuLele: { name: "カプ・テテフ", id: "tapulele" , types: ["エスパー","フェアリー"],baseHp: 70, baseAttack: 85, baseDefense: 75, baseSpAttack: 130, baseSpDefense: 115, baseSpeed: 95, ability: "サイコメイカー",evs: { hp: 2, atk: 0, def: 0, spa: 32, spd: 0, spe: 32 }, ai:"aggressive",nature: "ひかえめ", moves:[{ name: "サイコキネシス", power: 90, pp: 16, type: "エスパー", category: "special", accuracy: 100,secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 }  },{ name: "ムーンフォース", power: 95, pp: 24, type: "フェアリー", category: "special", accuracy: 100,secondary: { chance: 30, effect: 'stat', stat: 'spAttack', stage: -1 }  },{ name: "めざめるパワー炎", power: 60, pp: 24, type: "ほのお", category: "special", accuracy: 100 },{ name: "めいそう", type: "エスパー", pp: 32, category: "status", accuracy: 101 }]},
-        Pheromosa: { name: "フェローチェ", id: "pheromosa", types: ["むし", "かくとう"], baseHp: 71, baseAttack: 137, baseDefense: 37, baseSpAttack: 137, baseSpDefense: 37, baseSpeed: 151, ability: "ビーストブースト",evs: { hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32 },ai:"aggressive", nature: "いじっぱり",moves: [{ name: "インファイト", power: 120, pp: 8, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} }, { name: "とびかかる", isContact: true, power: 80, pp: 24, type: "むし", category: "physical", accuracy: 100,secondary: { chance: 100, effect: 'stat', stat: 'attack', stage: -1 } },{ name: "ギガインパクト", isContact: true, power: 150, pp: 8, type: "ノーマル", category: "physical", accuracy: 90, self: { stats: [{effect: 'stat', stat: 'attack', stage: -3 }]} }, { name: "フェイント", power: 30, pp: 16, type: "ノーマル", category: "physical", accuracy: 100, priority: 2 }]}, 
+        Pheromosa: { name: "フェローチェ", id: "pheromosa", types: ["むし", "かくとう"], baseHp: 71, baseAttack: 137, baseDefense: 37, baseSpAttack: 137, baseSpDefense: 37, baseSpeed: 151, ability: "ビーストブースト",evs: { hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32 },ai:"aggressive", nature: "いじっぱり",moves: [{ name: "インファイト", power: 120, pp: 8, type: "かくとう", category: "physical", accuracy: 100, isContact: true, self: { stats: [{effect: 'stat', stat: 'spDefense', stage: -1}, {stat: 'defense', stage: -1}]} }, { name: "とびかかる", isContact: true, power: 80, pp: 24, type: "むし", category: "physical", accuracy: 100,secondary: { chance: 100, effect: 'stat', stat: 'attack', stage: -1 } },{ name: "ギガインパクト", isContact: true, power: 150, pp: 8, type: "ノーマル", category: "physical", accuracy: 90, recharge: true }, { name: "フェイント", power: 30, pp: 16, type: "ノーマル", category: "physical", accuracy: 100, priority: 2 }]}, 
         Celesteela: { name: "テッカグヤ",id: "celesteela",types: ["はがね","ひこう"],baseHp: 97,baseAttack: 101,baseDefense: 103,baseSpAttack: 107,baseSpDefense: 101,baseSpeed: 61,ability: "ビーストブースト",nature: "ようき",evs: { hp: 32, atk: 0, def: 0, spa: 0, spd: 2, spe: 32 },ai:"defensive",moves: [{ name: "ヘビーボンバー", power: 100, pp: 16, type: "はがね", category: "physical", accuracy: 100, isContact: true },{ name: "やどりぎのタネ",pp: 16, type: "くさ", category: "status", accuracy: 90 },{ name: "まもる", pp: 16, type: "ノーマル", category: "status", accuracy: 101, priority: 4 },{ name: "みがわり",pp: 16, type: "ノーマル", category: "status", accuracy: 101 }]},
-        kartana: { name: "カミツルギ", id: "kartana" , types: ["くさ","はがね"],baseHp: 59, baseAttack: 181, baseDefense: 131, baseSpAttack: 59, baseSpDefense: 31, baseSpeed: 109, ability: "ビーストブースト",evs: { hp: 0, atk: 32, def: 2, spa: 0, spd: 0, spe: 32 },ai:"aggressive", nature: "いじっぱり",moves:[{ name: "ギガインパクト", isContact: true, power: 150, pp: 8, type: "ノーマル", category: "physical", accuracy: 90, self: { stats: [{effect: 'stat', stat: 'attack', stage: -3 }]} },{ name: "スマートホーン", isContact: true, power: 70, pp: 16, type: "はがね", category: "physical", accuracy: 101 },{ name: "リーフブレード", isContact: true, power: 90, pp: 24, type: "くさ", category: "physical", accuracy: 100, critPriority:1 }, { name: "つるぎのまい", type: "ノーマル", pp: 32, category: "status", accuracy: 100 }]},
+        kartana: { name: "カミツルギ", id: "kartana" , types: ["くさ","はがね"],baseHp: 59, baseAttack: 181, baseDefense: 131, baseSpAttack: 59, baseSpDefense: 31, baseSpeed: 109, ability: "ビーストブースト",evs: { hp: 0, atk: 32, def: 2, spa: 0, spd: 0, spe: 32 },ai:"aggressive", nature: "いじっぱり",moves:[{ name: "ギガインパクト", isContact: true, power: 150, pp: 8, type: "ノーマル", category: "physical", accuracy: 90, recharge: true },{ name: "スマートホーン", isContact: true, power: 70, pp: 16, type: "はがね", category: "physical", accuracy: 101 },{ name: "リーフブレード", isContact: true, power: 90, pp: 24, type: "くさ", category: "physical", accuracy: 100, critPriority:1 }, { name: "つるぎのまい", type: "ノーマル", pp: 32, category: "status", accuracy: 100 }]},
         Rillaboom: { name: "ゴリランダー", id: "rillaboom", types: ["くさ"], baseHp: 100, baseAttack: 125, baseDefense: 90, baseSpAttack: 60, baseSpDefense: 70, baseSpeed: 85, ability: "グラスメイカー", evs: { hp: 32, atk: 32, def: 2, spa: 0, spd: 0, spe: 0 }, ai: "aggressive", nature: "いじっぱり", moves: [{ name: "グラススライダー", isContact: true, power: 55, pp: 32, type: "くさ", category: "physical", accuracy: 100 },  { name: "ウッドハンマー", power: 120, pp: 24, type: "くさ", category: "physical", accuracy: 100, isContact: true },{ name: "とんぼがえり", power: 70, pp: 32, type: "むし", category: "physical", accuracy: 100, isContact: true }, { name: "つるぎのまい", type: "ノーマル", pp: 32, category: "status", accuracy: 100 }] },
         Cinderace: { name: "エースバーン", id: "cinderace", types: ["ほのお"], baseHp: 80, baseAttack: 116, baseDefense: 75, baseSpAttack: 65, baseSpDefense: 75, baseSpeed: 119, ability: "リベロ", evs: { hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32 }, ai: "aggressive", nature: "ようき", moves: [{ name: "かえんボール", power: 120, pp: 8, type: "ほのお", category: "physical", accuracy: 90, secondary: { chance: 10, effect: 'status', status: 'burn' } }, { name: "とびひざげり", power: 130, pp: 16, type: "かくとう", category: "physical", accuracy: 90, isContact: true }, { name: "ふいうち", power: 70, pp: 8, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true }, { name: "とんぼがえり", power: 70, pp: 32, type: "むし", category: "physical", accuracy: 100, isContact: true }] },
         Corviknight: { name: "アーマーガア", id: "corviknight" , types: ["はがね","ひこう"],baseHp: 98, baseAttack: 87, baseDefense: 105, baseSpAttack: 53, baseSpDefense: 85, baseSpeed: 67, ability: "プレッシャー", evs: { hp: 32, atk: 0, def: 32, spa: 0, spd: 2, spe: 0 },  ai: "aggressive",nature:"わんぱく",moves:[{ name: "ボディプレス", power: 80, pp: 16, type: "かくとう", category: "physical", accuracy: 100, isContact:true },{ name: "とんぼがえり", power: 70, pp: 32, type: "むし", category: "physical", accuracy: 100, isContact: true },{ name: "てっぺき", type: "はがね", pp: 24, category: "status", accuracy: 101 },{ name: "はねやすめ", type: "ひこう", pp: 8, category: "status", accuracy: 101 }]},
@@ -8097,14 +8097,9 @@ if (nature) {
 }
         return pokemon;
     }
-    // 相手の詳細パッチ用：使った技を使った順に記録する（PPは表示時に最新値を読む）
-    function recordUsedMove(pokemon, move) {
-        if (!pokemon || !move || !move.name || move.name === 'わるあがき') return;
-        if (!Array.isArray(pokemon.usedMoveNames)) pokemon.usedMoveNames = [];
-        if (!pokemon.usedMoveNames.includes(move.name)) pokemon.usedMoveNames.push(move.name);
-    }
+    // 相手の詳細パッチ用：使った技（handleAttack が使った順に revealedMoveNames へ記録する）
     function getUsedMoveLines(pokemon) {
-        return (pokemon.usedMoveNames || []).map(name => {
+        return (pokemon.revealedMoveNames || []).map(name => {
             const m = (pokemon.moves || []).find(mv => mv && mv.name === name);
             return m ? `${m.name}(${m.currentPp ?? m.pp}/${m.pp})` : null;
         }).filter(Boolean);
@@ -11159,6 +11154,7 @@ let effectiveness =
         case 'ぶちかまし': return '攻撃後に 自分の ぼうぎょ と とくぼうが 1段階 さがる。';
         case 'りゅうせいぐん': return '攻撃後に 自分の とくこうが 2段階 さがる。';
         case 'はかいこうせん': return '攻撃後に 自分の とくこうが 3段階 さがる。';
+        case 'ギガインパクト': return '攻撃後、次のターンは 反動で 動けない。';
         case 'トライアタック': return '30%の確率で やけど まひ こおり 状態にする。';
         case 'フレアドライブ': return '与えた ダメージの 1/3を 自分も うける。';
         case 'ブレイブバード': return '与えた ダメージの 1/3を 自分も うける。';
@@ -11278,7 +11274,7 @@ function buildMoveListHtml(lines, label = '技名：') {
     for (let i = 0; i < lines.length; i += 2) {
         rows.push(lines.slice(i, i + 2)
             .map(t => `<span style="white-space:nowrap;">${t}</span>`)
-            .join('、'));
+            .join(','));
     }
     const body = rows.map(t => `<div>${t}</div>`).join('');
     return `<div class="text-xs" style="display:flex;text-align:left;"><span style="white-space:nowrap;">${label}</span><span>${body}</span></div>`;
@@ -11388,7 +11384,7 @@ async function executeUTurnSwitch(newIndex) {
     oldPokemon.seeded = false;
     oldPokemon.seedSource = null;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
-oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null;
+oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null;
 
 await showMessage(
     `${getShownName(oldPokemon)} を ひっこめた！`
@@ -11705,7 +11701,7 @@ oldPokemon.seeded = false;
 oldPokemon.seedSource = null;
 if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
 // こだわり系アイテムの技固定は、交代した時点で解除する。
-oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null;
+oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null;
 
 await showMessage(
     `${getShownName(oldPokemon)} を ひっこめた！`
@@ -11837,7 +11833,6 @@ updateStatDisplay(
             opponentMove.name !== "わるあがき"
         ) {
             opponentMove.currentPp--;
-            recordUsedMove(opponentPokemon, opponentMove);
             applyPressureExtraPp(opponentPokemon, playerPokemon, opponentMove);
         }
 
@@ -11939,7 +11934,7 @@ async function executeOpponentAISwitch(newIndex) {
     oldPokemon.seeded = false;
     oldPokemon.seedSource = null;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, false);
-    oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null;
+    oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null;
 
 await showMessage(
     `あいて は ${getShownName(oldPokemon)} を ひっこめた！`
@@ -12239,7 +12234,6 @@ if (
     opponentMove.name !== 'わるあがき'
 ) {
     opponentMove.currentPp--;
-    recordUsedMove(opponentPokemon, opponentMove);
             applyPressureExtraPp(opponentPokemon, playerPokemon, opponentMove);
 }
 
@@ -12497,7 +12491,6 @@ if (second.pokemon.encoreTurns > 0 && second.pokemon.encoreMove && second.move &
         await showMessage(`${getShownName(second.pokemon)} は アンコールで ${forcedMove.name} しか だせない！`);
         if (typeof second.move.currentPp === 'number') second.move.currentPp++;
         forcedMove.currentPp--;
-        if (second.pokemon === opponentPokemon) recordUsedMove(opponentPokemon, forcedMove);
         second.move = forcedMove;
     }
 }
@@ -15092,6 +15085,13 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
 
     async function handleAttack(attacker, defender, move, isFirstAttacker) {
         if (itemHookDepth > 0) return await handleAttackCore(attacker, defender, move, isFirstAttacker);
+        // ギガインパクトの反動：次のターンは動けない（選んだ技のPPは消費しない）
+        if (attacker && attacker.rechargeTurn === currentTurn) {
+            attacker.rechargeTurn = null;
+            if (move && typeof move.currentPp === 'number' && typeof move.pp === 'number' && move.currentPp < move.pp) move.currentPp++;
+            await showMessage(`${getShownName(attacker)} は 反動で 動けない！`);
+            return false;
+        }
         if (await blockIfMoveDisabled(attacker, move)) return false;
         if (attacker) attacker.stellarCurrentMove = null;
         // 使った技を記録（相手ポケモンのホバー表示用）
@@ -17341,6 +17341,9 @@ if (
 // 技を使ったことによる自分の能力変化
 // みがわりに当たった場合でも発動する
 // ========================================================
+if (finalDamage > 0 && move.recharge) {
+    attacker.rechargeTurn = currentTurn + 1;
+}
 if (finalDamage > 0 && move.self && move.self.stats) {
     let messages = [];
 
@@ -19282,6 +19285,12 @@ updateStatDisplay(
                 : 'h-24 sm:h-32 md:h-40'
         } object-contain transition-all duration-1000`;
 
+    // 倒したあとに出てきた相手にも、ステルスロック・まきびしのダメージを入れる。
+    // 出てきたポケモンがここで倒れた場合は、交代処理（または勝敗）まで内側の checkFainted が済ませている。
+    if (await applyStealthRockOnEntry(opponentPokemon)) {
+        return battleEndProcessed;
+    }
+
     await handleAbilityEffectsOnEntry("opponent");
 
 updateStatDisplay(
@@ -19475,7 +19484,7 @@ async function executeForcedSwitch(newIndex) {
         playerPokemon.seeded = false;
         playerPokemon.seedSource = null;
         playerPokemon.choiceLockedMove = null;
-        playerPokemon.encoreTurns = 0; playerPokemon.encoreMove = null; playerPokemon.lastUsedMoveName = null;
+        playerPokemon.encoreTurns = 0; playerPokemon.encoreMove = null; playerPokemon.lastUsedMoveName = null; playerPokemon.rechargeTurn = null;
     }
     playerActiveIndex = newIndex;
 
