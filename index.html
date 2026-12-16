@@ -799,13 +799,41 @@
             width:38px; height:38px; object-fit:contain; image-rendering:pixelated;
         }
         .pokemon-selection-preview .preview-empty { color:#7890aa; font-size:.78rem; }
+        .battle-item-badge { display:inline-block; margin-left:5px; padding:2px 5px; border-radius:4px; background:#b45309; color:#fff; font-size:.58rem; font-weight:bold; line-height:1.4; white-space:nowrap; vertical-align:middle; }
         .item-build-panel { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:0 auto 14px; max-width:900px; text-align:left; }
-        .item-build-panel .build-card { flex:1 1 240px; max-width:290px; padding:8px 10px; border:1px solid #d6e6fa; border-radius:8px; background:#fff; color:#24476c; text-align:left; }
+        .item-build-panel .build-card { flex:1 1 300px; max-width:380px; font-size:.85rem; line-height:1.45; padding:8px 10px; border:1px solid #d6e6fa; border-radius:8px; background:#fff; color:#24476c; text-align:left; }
         .item-build-panel .build-card.is-current { border:2px solid #3b82f6; background:#eef5ff; }
         .item-build-panel .build-card p { margin:0; }
         body.dark-mode .item-build-panel .build-card { background:#1f2a3a !important; color:#e5edf8 !important; border-color:#3a4d68 !important; }
         body.dark-mode .item-build-panel .build-card.is-current { background:#24364f !important; border-color:#6aa6ff !important; }
         body.dark-mode .item-build-panel .build-card * { color:#e5edf8 !important; }
+        /* 見やすい情報カード */
+        .ibc-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+        .ibc-head img { width:56px; height:56px; object-fit:contain; image-rendering:pixelated; flex:none; background:#f1f6fd; border-radius:8px; }
+        .ibc-name { font-size:1rem; font-weight:800; }
+        .ibc-types { display:flex; gap:4px; flex-wrap:wrap; margin-top:2px; }
+        .ibc-type { display:inline-block; padding:0 7px; border-radius:999px; font-size:.7rem; font-weight:700; line-height:1.5; }
+        .ibc-now { margin-left:auto; flex:none; font-size:.68rem; font-weight:800; color:#fff; background:#3b82f6; border-radius:999px; padding:1px 8px; }
+        .ibc-rows { display:grid; grid-template-columns:auto 1fr; gap:2px 8px; margin:4px 0; }
+        .ibc-label { font-size:.72rem; font-weight:700; color:#5c7592; white-space:nowrap; }
+        .ibc-item { font-weight:800; color:#b45309; }
+        .ibc-stats { display:grid; grid-template-columns:repeat(6,1fr); gap:3px; margin:6px 0; text-align:center; }
+        .ibc-stat { background:#f1f6fd; border-radius:6px; padding:2px 0; }
+        .ibc-stat b { display:block; font-size:.66rem; color:#5c7592; }
+        .ibc-stat span { font-size:.9rem; font-weight:800; }
+        .ibc-stat.up span { color:#dc2626; } .ibc-stat.down span { color:#2563eb; }
+        .ibc-moves { display:grid; grid-template-columns:1fr 1fr; gap:3px 6px; margin-top:4px; }
+        .ibc-move { display:flex; align-items:center; gap:4px; padding:2px 6px; border:1px solid #d6e6fa; border-radius:6px; font-size:.78rem; min-width:0; }
+        .ibc-move .ibc-type { font-size:.6rem; padding:0 5px; flex:none; }
+        .ibc-move-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        body.dark-mode .item-build-panel .build-card .ibc-stat, body.dark-mode .item-build-panel .build-card .ibc-head img { background:#2b3b52 !important; }
+        body.dark-mode .item-build-panel .build-card .ibc-label { color:#9db4d0 !important; }
+        body.dark-mode .item-build-panel .build-card .ibc-item { color:#fbbf24 !important; }
+        body.dark-mode .item-build-panel .build-card .ibc-stat.up span { color:#f87171 !important; }
+        body.dark-mode .item-build-panel .build-card .ibc-stat.down span { color:#60a5fa !important; }
+        body.dark-mode .item-build-panel .build-card .ibc-move { border-color:#3a4d68 !important; }
+        body.dark-mode .item-build-panel .build-card .ibc-type.text-white, body.dark-mode .item-build-panel .build-card .ibc-now { color:#fff !important; }
+        body.dark-mode .item-build-panel .build-card .ibc-type.text-black { color:#000 !important; }
         .pokemon-card {
             border:1px solid #d2e2f5 !important; border-radius:10px !important;
             box-shadow:none !important; transition:border-color .15s,background .15s;
@@ -1482,7 +1510,10 @@ ON</button>
        <div id="item-selection-screen" class="hidden p-4">
             <h2 id="item-selection-title" class="text-center text-lg md:text-2xl mb-4 text-outline">もちものを えらんでくれ！</h2>
             <div id="player-item-selection-preview" class="pokemon-selection-preview" aria-live="polite"></div>
-            <div id="player-item-build-panel" class="item-build-panel"></div>
+            <div class="text-center mb-2">
+                <button id="item-build-toggle-button" type="button" class="btn-primary border-2 border-gray-800 font-bold py-1 px-3 rounded shadow-md text-sm" aria-expanded="false" aria-controls="player-item-build-panel">味方ポケモンの情報を見る</button>
+            </div>
+            <div id="player-item-build-panel" class="item-build-panel" style="display:none;"></div>
             <div id="item-selection-grid" class="flex flex-wrap justify-center items-center gap-4"></div>
             <div class="text-center mt-4">
                 <button id="confirm-player-items-button" class="btn-primary border-2 border-gray-800 font-bold py-2 px-4 rounded shadow-md" disabled>3匹分の持ち物を決定</button>
@@ -2036,16 +2067,8 @@ document.addEventListener('DOMContentLoaded', () => {
     confirmPlayerItemsButton?.addEventListener('click', () => {
         if (selectedPlayerItemNames.length !== getPickCount()) return;
         currentPlayerItemIndex = 3;
-        if (onlineMode) {
-            onlineLocalItemsReady = true;
-            onlineLocalPartySent = true;
-            // 相手には6匹の顔ぶれだけを見せる（持ち物は最終の3匹確定まで送らない）
-            onlineSend({type:'party', keys:[...selectedPlayerKeys], profile: getShareableProfile()});
-            onlineShowWaiting('6匹の選出が完了しました。相手の選出を待っています…');
-            onlineTryShowPreview();
-            return;
-        }
-        showOpponentSelection();
+        // 持ち物を決めたら、6匹分のテラスタイプをここで決める（見せ合いで3匹が決まったら、その3匹分を引き継ぐ）
+        startSixTeraSelection(() => proceedAfterPlayerLoadout());
     });
     confirmOpponentItemsButton?.addEventListener('click', () => {
         if (selectedOpponentItemNames.length !== getPickCount()) return;
@@ -3437,6 +3460,7 @@ document.getElementById("reset-no-button");
         selectedOpponentKeys = [];
         selectedOpponentItemNames = [];
         selectedOpponentTeraTypes = [];
+        teraSelectionStage = 'final'; sixTeraDoneCallback = null;
         currentPlayerItemIndex = 0;
         currentOpponentItemIndex = 0;
         selectedPlayerKey = undefined;
@@ -3795,15 +3819,7 @@ document.getElementById("reset-no-button");
         selectedPlayerMegaVariants = {};
         party.forEach(slot => { if (slot.itemName === 'メガストーン' && slot.megaVariant) selectedPlayerMegaVariants[slot.pokemonKey] = slot.megaVariant; });
         currentPlayerItemIndex = getPickCount();
-        if (onlineMode) {
-            onlineLocalItemsReady = true;
-            onlineLocalPartySent = true;
-            onlineSend({type:'party', keys:[...selectedPlayerKeys], profile: getShareableProfile()});
-            onlineShowWaiting('登録パーティーを送信しました。相手の選出を待っています…');
-            onlineTryShowPreview();
-        } else {
-            showOpponentSelection();
-        }
+        startSixTeraSelection(() => proceedAfterPlayerLoadout('登録パーティーを送信しました。相手の選出を待っています…'));
     });
     // 登録データの参照はポケモン・持ち物データの初期化後、選択画面を開くときに行う。
 
@@ -3885,6 +3901,20 @@ function updateBattleNameLabel(pokemon, nameEl, shownName = null) {
         badge.style.whiteSpace = 'nowrap';
         badge.textContent = pokemon.teraType || '';
         nameEl.appendChild(badge);
+    }
+    // 持ち物バッジ：自分のポケモンは常に表示。相手は持ち物を使って判明したときだけ表示する。
+    {
+        const it = pokemon.item;
+        const isOwnSide = (typeof player !== 'undefined' && player && nameEl === player.nameEl);
+        let itemText = null;
+        if (isOwnSide) itemText = it && it.name ? (it.used ? `${it.name}(消費済)` : it.name) : 'なし';
+        else if (it && it.name && it.used) itemText = `${it.name}(消費済)`;
+        if (itemText) {
+            const itemBadge = document.createElement('span');
+            itemBadge.className = 'status-badge battle-item-badge';
+            itemBadge.textContent = `もちもの:${itemText}`;
+            nameEl.appendChild(itemBadge);
+        }
     }
     if (pokemon.dynamaxActive) {
         const badge = document.createElement('span');
@@ -8260,7 +8290,7 @@ function getShownName(pokemon){
             if (isPlayer) {
                 const item = document.createElement('span');
                 item.className = 'tp-item';
-                item.textContent = selectedPlayerItemNames[idx] || '';
+                item.textContent = (selectedPlayerItemNames[idx] || '') + (teraRuleEnabled && selectedPlayerTeraTypes[idx] ? ` / テラス:${selectedPlayerTeraTypes[idx]}` : '');
                 card.appendChild(item);
                 const order = tpSelected.indexOf(idx);
                 if (order >= 0) {
@@ -8358,12 +8388,15 @@ function getShownName(pokemon){
         if (onlineMode) {
             // 対人戦：自分の3匹だけを確定し、テラスタイプ選択→従来の team 送信へ進む
             const pkO = selectedPlayerKeys, piO = selectedPlayerItemNames;
+            // テラスタイプは持ち物決定後に6匹分決めてあるので、選んだ3匹分を引き継ぐ
+            selectedPlayerTeraTypes = pickTeraTypesForSelection(pkO, selectedPlayerTeraTypes, pIdx);
             selectedPlayerKeys = pIdx.map(i => pkO[i]);
             selectedPlayerItemNames = pIdx.map(i => piO[i]);
             currentPlayerItemIndex = 3;
             teamPreviewScreen.style.display = 'none';
             onlineTeraSelectionStarted = true;
-            beginTeraSelection('player');
+            teraSelectionStage = 'final';
+            finishTeraSelection('player');
             return;
         }
 
@@ -8372,6 +8405,8 @@ function getShownName(pokemon){
         const pk = selectedPlayerKeys, pi = selectedPlayerItemNames;
         const ck = selectedOpponentKeys, ci = selectedOpponentItemNames;
         opponentPartyKeys = [...ck];
+        // テラスタイプは持ち物決定後に6匹分決めてあるので、選んだ3匹分を引き継ぐ
+        selectedPlayerTeraTypes = pickTeraTypesForSelection(pk, selectedPlayerTeraTypes, pIdx);
         selectedPlayerKeys = pIdx.map(i => pk[i]);
         selectedPlayerItemNames = pIdx.map(i => pi[i]);
         selectedOpponentKeys = cIdx.map(i => ck[i]);
@@ -8396,8 +8431,9 @@ function getShownName(pokemon){
         );
 
         teamPreviewScreen.style.display = 'none';
-        // 自分のテラスタイプ選択（ルールOFFなら自動でスキップされ、そのままバトル開始）
-        beginTeraSelection('player');
+        // 自分のテラスタイプは選択済み。そのままVS演出→バトル開始へ進む。
+        teraSelectionStage = 'final';
+        finishTeraSelection('player');
     }
 
     function showPlayerSelection() {
@@ -8569,6 +8605,43 @@ function selectRandomPlayerPokemon() {
     showItemSelection();
 }
     
+    // 持ち物選択中に見る味方ポケモンの情報カード（名前・タイプ・特性・性格・持ち物・実数値・技を整理して表示）
+    function buildItemSelectCardHtml(shown, itemLabel, isCurrent) {
+        const st = calculateStats(shown);
+        const chip = (t) => `<span class="ibc-type ${(typeof typeColors !== 'undefined' && typeColors[t]) || 'bg-gray-200 text-black'}">${t}</span>`;
+        let sprite = '';
+        try { sprite = getSpriteUrl({ id: shown.id }); } catch (e) {}
+        const nat = (typeof natures !== 'undefined' && natures[shown.nature]) || {};
+        const stats = [['H', 'maxHp'], ['A', 'attack'], ['B', 'defense'], ['C', 'spAttack'], ['D', 'spDefense'], ['S', 'speed']]
+            .map(([label, key]) => `<div class="ibc-stat${nat.up === key ? ' up' : ''}${nat.down === key ? ' down' : ''}"><b>${label}</b><span>${st[key]}</span></div>`).join('');
+        const moves = (shown.moves || []).filter(Boolean)
+            .map(m => `<div class="ibc-move">${m.type ? chip(m.type) : ''}<span class="ibc-move-name">${m.name}</span></div>`).join('');
+        let mega = '';
+        try {
+            const m = MEGA_DATA[shown.name];
+            if (m && (itemLabel === m.stone || (m.ashForm && itemLabel === m.ashForm.stone))) {
+                const mf = getMegaFormData({ ...shown, item: { name: itemLabel } });
+                if (mf) mega = buildMegaStatBlockHtml(mf);
+            }
+        } catch (e) {}
+        return `
+            <div class="ibc-head">
+                ${sprite ? `<img src="${sprite}" alt="" onerror="this.style.display='none'">` : ''}
+                <div><div class="ibc-name">${shown.name}</div><div class="ibc-types">${(shown.types || []).map(chip).join('')}</div></div>
+                ${isCurrent ? '<span class="ibc-now">いま選ぶ</span>' : ''}
+            </div>
+            <div class="ibc-rows">
+                <span class="ibc-label">もちもの</span><span class="ibc-item">${itemLabel}</span>
+                <span class="ibc-label">とくせい</span><span>${shown.ability || '？？？'}</span>
+                <span class="ibc-label">せいかく</span><span>${shown.nature || '？？？'}</span>
+            </div>
+            <div class="ibc-stats">${stats}</div>
+            <div class="ibc-moves">${moves}</div>
+            ${mega}`;
+    }
+    // 持ち物選択画面の「味方ポケモンの情報」パネルの表示状態（前回の状態を記憶。初期は非表示）
+    let itemBuildPanelVisible = false;
+    try { itemBuildPanelVisible = safeStorage.getItem('itemBuildPanelVisible') === 'true'; } catch (e) {}
     function updateItemSelectionPreview(side) {
     const isPlayer = side === 'player';
     const keys = isPlayer ? selectedPlayerKeys : selectedOpponentKeys;
@@ -8627,7 +8700,18 @@ function selectRandomPlayerPokemon() {
     // 持ち物を選びながら型（実数値・技）が見えるよう、3匹分の詳細を表示する（自分側のみ）
     if (isPlayer) {
         const panel = document.getElementById('player-item-build-panel');
-        if (panel) {
+        const toggleBtn = document.getElementById('item-build-toggle-button');
+        if (toggleBtn) {
+            toggleBtn.textContent = itemBuildPanelVisible ? '味方ポケモンの情報を隠す' : '味方ポケモンの情報を見る';
+            toggleBtn.setAttribute('aria-expanded', String(itemBuildPanelVisible));
+            toggleBtn.onclick = () => {
+                itemBuildPanelVisible = !itemBuildPanelVisible;
+                try { safeStorage.setItem('itemBuildPanelVisible', String(itemBuildPanelVisible)); } catch (e) {}
+                updateItemSelectionPreview('player');
+            };
+        }
+        if (panel) panel.style.display = itemBuildPanelVisible ? 'flex' : 'none';
+        if (panel && itemBuildPanelVisible) {
             panel.innerHTML = '';
             for (let i = 0; i < getPickCount(); i++) {
                 const base = pokemonBaseData[keys[i]];
@@ -8641,8 +8725,7 @@ function selectRandomPlayerPokemon() {
                 } catch (e) { shown = base; }
                 const card = document.createElement('div');
                 card.className = 'build-card' + (i === names.length ? ' is-current' : '');
-                card.innerHTML = getTooltipContent({ ...shown, item: { name: itemLabel } })
-                    + `<p class="text-xs">持ち物：${itemLabel}</p>`;
+                card.innerHTML = buildItemSelectCardHtml(shown, itemLabel, i === names.length);
                 panel.appendChild(card);
             }
         }
@@ -8944,6 +9027,35 @@ function handleOpponentItemSelect(itemName) {
         return list[Math.floor(Math.random() * list.length)];
     }
 
+    // ---- 6匹分のテラスタイプ選択（持ち物決定の直後）----
+    let teraSelectionStage = 'final';      // 'six' = 持ち物のあとの6匹分 / 'final' = それ以外
+    let sixTeraDoneCallback = null;
+    function startSixTeraSelection(done) {
+        teraSelectionStage = 'six';
+        sixTeraDoneCallback = done;
+        beginTeraSelection('player');
+    }
+    // 6匹の持ち物・テラスタイプが決まったあとの進行（従来の持ち物決定ボタンの動作）
+    function proceedAfterPlayerLoadout(waitMessage) {
+        if (onlineMode) {
+            onlineLocalItemsReady = true;
+            onlineLocalPartySent = true;
+            // 相手には6匹の顔ぶれだけを見せる（持ち物・テラスタイプは最終の3匹確定まで送らない）
+            onlineSend({type:'party', keys:[...selectedPlayerKeys], profile: getShareableProfile()});
+            onlineShowWaiting(waitMessage || '6匹の選出が完了しました。相手の選出を待っています…');
+            onlineTryShowPreview();
+            return;
+        }
+        showOpponentSelection();
+    }
+    // 見せ合いで選んだ3匹（元の6匹中のindex）に対応するテラスタイプだけを残す
+    function pickTeraTypesForSelection(allKeys, allTeraTypes, indices) {
+        return indices.map(i => {
+            const t = allTeraTypes[i];
+            return (t && TERA_TYPES_WITH_STELLAR.includes(t)) ? t : ((pokemonBaseData[allKeys[i]]?.types || ['ノーマル'])[0]);
+        });
+    }
+
     function beginTeraSelection(side) {
         currentTeraSelectionSide = side;
         currentTeraSelectionIndex = 0;
@@ -8985,7 +9097,7 @@ function handleOpponentItemSelect(itemName) {
             screen.style.display = 'block';
         }
         title.textContent = `${side === 'player' ? '自分' : '相手'}：${base.name}の テラスタイプを えらんでくれ！`;
-        progress.textContent = `${currentTeraSelectionIndex + 1} / 3匹目`;
+        progress.textContent = `${currentTeraSelectionIndex + 1} / ${keys.length}匹目` + (itemNames[currentTeraSelectionIndex] ? `　もちもの：${itemNames[currentTeraSelectionIndex]}` : '');
         grid.innerHTML = '';
         const originalType = (base.types && base.types[0]) || 'ノーマル';
         TERA_TYPES_WITH_STELLAR.forEach(type => {
@@ -8997,7 +9109,7 @@ function handleOpponentItemSelect(itemName) {
             card.onclick = () => {
                 target.push(type);
                 currentTeraSelectionIndex++;
-                if (currentTeraSelectionIndex < 3) showTeraSelection();
+                if (currentTeraSelectionIndex < keys.length) showTeraSelection();
                 else finishTeraSelection(side);
             };
             grid.appendChild(card);
@@ -9007,6 +9119,14 @@ function handleOpponentItemSelect(itemName) {
     function finishTeraSelection(side) {
         const screen = document.getElementById('tera-selection-screen');
         if (screen) screen.style.display = 'none';
+        // 持ち物のあとの6匹分のテラスタイプ選択が終わったら、持ち物決定後の進行へ戻る
+        if (side === 'player' && teraSelectionStage === 'six') {
+            teraSelectionStage = 'final';
+            const cb = sixTeraDoneCallback;
+            sixTeraDoneCallback = null;
+            if (typeof cb === 'function') cb();
+            return;
+        }
         if (side === 'player') {
             // 対人戦は「選出を待っています」の画面が終わって対戦が始まる直前にVS演出を入れる（下の onlineTryStartHostBattle / battle-start）
             if (onlineMode) { onlineSubmitLocalTeam(); return; }
@@ -11255,6 +11375,7 @@ function setupTooltips() {
             <p class="font-bold text-xs">ポケモン名：${shownPokemon.name}</p>
             <p class="text-xs">タイプ：${(shownPokemon.types || []).join('、')}</p>
             <p class="text-xs">特性：${shownPokemon.ability || '？？？'}</p>
+            ${pokemon.item && pokemon.item.name && pokemon.item.used ? `<p class="text-xs">もちもの：${pokemon.item.name}（消費済）</p>` : ''}
             <p class="text-xs">S32振り時の素早さ：${s32Speed}</p>
             ${(() => { const used = getUsedMoveLines(pokemon); return used.length ? buildMoveListHtml(used, '使った技：') : ''; })()}
             </div>
@@ -11301,6 +11422,7 @@ function getTooltipContent(pokemon) {
         <p class="font-bold text-xs">ポケモン名：${shownPokemon.name}</p>
         <p class="text-xs">タイプ：${typesText}</p>
         <p class="text-xs">特性：${shownPokemon.ability || '？？？'}</p>
+        ${shownPokemon.item && shownPokemon.item.name ? `<p class="text-xs">もちもの：${shownPokemon.item.name}${shownPokemon.item.used ? '（消費済）' : ''}</p>` : (shownPokemon.item === null ? '<p class="text-xs">もちもの：なし</p>' : '')}
         <p class="text-xs">実数値：H${st.maxHp}、A${st.attack}、B${st.defense}、C${st.spAttack}、D${st.spDefense}、S${st.speed}</p>
         ${buildMoveListHtml(moveLines)}
         ${(() => { try { const m = MEGA_DATA[shownPokemon.name]; const itemName = shownPokemon.item?.name; if (!m || !(itemName === m.stone || (m.ashForm && itemName === m.ashForm.stone))) return ''; const mf = getMegaFormData(shownPokemon); if (!mf) return ''; return buildMegaStatBlockHtml(mf); } catch (e) { return ''; } })()}
