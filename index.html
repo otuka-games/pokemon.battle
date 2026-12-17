@@ -808,6 +808,13 @@
         body.dark-mode .item-build-panel .build-card.is-current { background:#24364f !important; border-color:#6aa6ff !important; }
         body.dark-mode .item-build-panel .build-card * { color:#e5edf8 !important; }
         /* 見やすい情報カード */
+        .ibc-card { min-width:250px; max-width:360px; text-align:left; font-size:.82rem; line-height:1.45; }
+        #selection-tooltip { max-width:calc(100vw - 16px); }
+        .ibc-heading { font-size:.72rem; font-weight:800; color:#b45309; margin-bottom:4px; }
+        .ibc-title { font-size:.68rem; font-weight:800; color:#5c7592; margin:6px 0 2px; }
+        .ibc-pp { margin-left:auto; flex:none; font-size:.66rem; color:#5c7592; padding-left:4px; }
+        .ibc-mega { color:#24476c; margin-top:8px; padding:6px 8px; border:1px dashed #a78bfa; border-radius:8px; background:rgba(139,92,246,.07); }
+        .ibc-mega .ibc-name { font-size:.9rem; color:#6d28d9; }
         .ibc-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
         .ibc-head img { width:56px; height:56px; object-fit:contain; image-rendering:pixelated; flex:none; background:#f1f6fd; border-radius:8px; }
         .ibc-name { font-size:1rem; font-weight:800; }
@@ -820,7 +827,7 @@
         .ibc-stats { display:grid; grid-template-columns:repeat(6,1fr); gap:3px; margin:6px 0; text-align:center; }
         .ibc-stat { background:#f1f6fd; border-radius:6px; padding:2px 0; }
         .ibc-stat b { display:block; font-size:.66rem; color:#5c7592; }
-        .ibc-stat span { font-size:.9rem; font-weight:800; }
+        .ibc-stat span { font-size:.9rem; font-weight:800; color:#1e3a5f; }
         .ibc-stat.up span { color:#dc2626; } .ibc-stat.down span { color:#2563eb; }
         .ibc-moves { display:grid; grid-template-columns:1fr 1fr; gap:3px 6px; margin-top:4px; }
         .ibc-move { display:flex; align-items:center; gap:4px; padding:2px 6px; border:1px solid #d6e6fa; border-radius:6px; font-size:.78rem; min-width:0; }
@@ -834,6 +841,17 @@
         body.dark-mode .item-build-panel .build-card .ibc-move { border-color:#3a4d68 !important; }
         body.dark-mode .item-build-panel .build-card .ibc-type.text-white, body.dark-mode .item-build-panel .build-card .ibc-now { color:#fff !important; }
         body.dark-mode .item-build-panel .build-card .ibc-type.text-black { color:#000 !important; }
+        /* ダークモード：カード・メガのブロック・ツールチップのどこでも同じ配色にする */
+        body.dark-mode .ibc-stat, body.dark-mode .ibc-head img { background:#2b3b52 !important; }
+        body.dark-mode .ibc-mega { background:rgba(167,139,250,.16) !important; border-color:#8b7bd8 !important; }
+        body.dark-mode .ibc-move { border-color:#3a4d68 !important; }
+        body.dark-mode #selection-tooltip .ibc-stat b, body.dark-mode #player-tooltip .ibc-stat b, body.dark-mode #opponent-tooltip .ibc-stat b, body.dark-mode #selection-tooltip .ibc-label, body.dark-mode #player-tooltip .ibc-label, body.dark-mode #opponent-tooltip .ibc-label, body.dark-mode #selection-tooltip .ibc-title, body.dark-mode #player-tooltip .ibc-title, body.dark-mode #opponent-tooltip .ibc-title, body.dark-mode #selection-tooltip .ibc-pp, body.dark-mode #player-tooltip .ibc-pp, body.dark-mode #opponent-tooltip .ibc-pp { color:#9db4d0 !important; }
+        body.dark-mode #selection-tooltip .ibc-item, body.dark-mode #player-tooltip .ibc-item, body.dark-mode #opponent-tooltip .ibc-item, body.dark-mode #selection-tooltip .ibc-heading, body.dark-mode #player-tooltip .ibc-heading, body.dark-mode #opponent-tooltip .ibc-heading { color:#fbbf24 !important; }
+        body.dark-mode #selection-tooltip .ibc-stat.up span, body.dark-mode #player-tooltip .ibc-stat.up span, body.dark-mode #opponent-tooltip .ibc-stat.up span { color:#f87171 !important; }
+        body.dark-mode #selection-tooltip .ibc-stat.down span, body.dark-mode #player-tooltip .ibc-stat.down span, body.dark-mode #opponent-tooltip .ibc-stat.down span { color:#60a5fa !important; }
+        body.dark-mode #selection-tooltip .ibc-mega .ibc-name, body.dark-mode #player-tooltip .ibc-mega .ibc-name, body.dark-mode #opponent-tooltip .ibc-mega .ibc-name { color:#c4b5fd !important; }
+        body.dark-mode #selection-tooltip .ibc-type.text-white, body.dark-mode #player-tooltip .ibc-type.text-white, body.dark-mode #opponent-tooltip .ibc-type.text-white, body.dark-mode #selection-tooltip .ibc-now, body.dark-mode #player-tooltip .ibc-now, body.dark-mode #opponent-tooltip .ibc-now { color:#fff !important; }
+        body.dark-mode #selection-tooltip .ibc-type.text-black, body.dark-mode #player-tooltip .ibc-type.text-black, body.dark-mode #opponent-tooltip .ibc-type.text-black { color:#000 !important; }
         .pokemon-card {
             border:1px solid #d2e2f5 !important; border-radius:10px !important;
             box-shadow:none !important; transition:border-color .15s,background .15s;
@@ -7569,30 +7587,23 @@ function megaVariantText(name, variantKey) {
 }
 // ツールチップ用：1匹分（または1つの型分）の中身
 function buildSelectionTooltipPanel(p, heading) {
-    let html = (heading ? `<p class="font-bold text-xs" style="color:#b45309;">${heading}</p>` : '') + `
-    <p class="font-bold text-xs">${p.name}</p>
-    <p class="text-xs">タイプ: ${p.types.join(' / ')}</p>
-    <p class="text-xs">とくせい: ${p.ability}</p>
-    <p class="text-xs">せいかく: ${p.nature}</p>
-    <p class="mt-1 text-xs">種族値:</p>
-    <p class="text-xs">H:${p.baseHp} A:${p.baseAttack} B:${p.baseDefense}</p>
-    <p class="text-xs">C:${p.baseSpAttack} D:${p.baseSpDefense} S:${p.baseSpeed}</p>
-    <p class="mt-1 font-bold text-xs">能力ポイント:</p>
-    <p class="text-xs">H:${p.evs?.hp ?? 0} A:${p.evs?.atk ?? 0} B:${p.evs?.def ?? 0}</p>
-    <p class="text-xs">C:${p.evs?.spa ?? 0} D:${p.evs?.spd ?? 0} S:${p.evs?.spe ?? 0}</p>
-    <p class="mt-1 font-bold text-xs">おぼえるわざ:</p>`;
-    (p.moves || []).forEach(move => { html += `<p class="text-xs">- ${move.name}</p>`; });
-    return html;
+    return buildPokemonInfoCardHtml({
+        heading, name: p.name, id: p.id, types: p.types || [],
+        rows: [['とくせい', p.ability], ['せいかく', p.nature]],
+        statsTitle: `種族値（合計${picBaseTotal(p)}）`, stats: picBaseStats(p),
+        evsTitle: '能力ポイント', evs: picPoints(p),
+        movesTitle: 'おぼえるわざ', moves: (p.moves || []).filter(Boolean).map(m => ({ name: m.name, type: m.type }))
+    });
 }
 // メガシンカ後の種族値ブロック
 function buildMegaStatBlockHtml(f) {
     const total = f.baseHp + f.baseAttack + f.baseDefense + f.baseSpAttack + f.baseSpDefense + f.baseSpeed;
-    return `<p class="mt-1 font-bold text-xs" style="color:#6d28d9;">▼${f.name}</p>
-    <p class="text-xs">タイプ: ${f.types.join(' / ')}</p>
-    <p class="text-xs">とくせい: ${f.ability}</p>
-    <p class="text-xs">種族値:</p>
-    <p class="text-xs">H:${f.baseHp} A:${f.baseAttack} B:${f.baseDefense}</p>
-    <p class="text-xs">C:${f.baseSpAttack} D:${f.baseSpDefense} S:${f.baseSpeed}（合計${total}）</p>`;
+    return `<div class="ibc-mega">
+        <div class="ibc-name">▼${f.name}</div>
+        <div class="ibc-types" style="margin:2px 0 4px;">${(f.types || []).map(picTypeChip).join('')}</div>
+        <div class="ibc-rows"><span class="ibc-label">とくせい</span><span>${f.ability}</span></div>
+        ${picGrid(`種族値（合計${total}）`, picBaseStats(f))}
+    </div>`;
 }
 // メガ進化できるポケモン（型が1種類のもの）のメガ後の種族値
 function buildMegaInfoHtml(p) {
@@ -7647,11 +7658,13 @@ function openMegaVariantChooser(pokemonKey, onChoose) {
         head.style.cssText = 'font-weight:700;font-size:.85rem;text-align:center;';
         head.textContent = `${f.name}（${v.styleLabel}）`;
         const body = document.createElement('div');
-        body.innerHTML =
-            `タイプ: ${f.types.join(' / ')}<br>とくせい: ${f.ability}<br>せいかく: ${vp.nature}<br>` +
-            `種族値: H${f.baseHp} A${f.baseAttack} B${f.baseDefense} C${f.baseSpAttack} D${f.baseSpDefense} S${f.baseSpeed}<br>` +
-            `能力ポイント: H${vp.evs.hp} A${vp.evs.atk} B${vp.evs.def} C${vp.evs.spa} D${vp.evs.spd} S${vp.evs.spe}<br>` +
-            `わざ: ${vp.moves.map(m => m.name).join('・')}`;
+        body.innerHTML = buildPokemonInfoCardHtml({
+            noHead: true, name: f.name,
+            rows: [['タイプ', (f.types || []).map(picTypeChip).join(' ')], ['とくせい', f.ability], ['せいかく', vp.nature]],
+            statsTitle: `種族値（合計${picBaseTotal(f)}）`, stats: picBaseStats(f),
+            evsTitle: '能力ポイント', evs: picPoints(vp),
+            movesTitle: 'わざ', moves: (vp.moves || []).map(m => ({ name: m.name, type: m.type }))
+        });
         btn.append(img, head, body);
         btn.onclick = () => { close(); onChoose(v.key); };
         row.appendChild(btn);
@@ -8265,15 +8278,11 @@ function getShownName(pokemon){
                     // 相手のツールチップでは、技と能力ポイントは表示しない
                     selectionTooltip.innerHTML = isPlayer
                         ? getTooltipContent({ ...((itemLabel === 'メガストーン' && getMegaVariantList(p.name)) ? { ...applyMegaVariantSet(p, selectedPlayerMegaVariants[key]), megaVariant: selectedPlayerMegaVariants[key] } : p), item: { name: itemLabel } })
-                        : `
-        <p class="font-bold text-xs">${p.name}</p>
-        <p class="text-xs">タイプ: ${(p.types || []).join(' / ')}</p>
-        <p class="text-xs">とくせい: ${p.ability}</p>
-        <p class="text-xs">せいかく: ${p.nature}</p>
-        <p class="text-xs">もちもの: ${itemLabel}</p>
-        <p class="mt-1 text-xs">H:${p.baseHp} A:${p.baseAttack} B:${p.baseDefense}</p>
-        <p class="text-xs">C:${p.baseSpAttack} D:${p.baseSpDefense} S:${p.baseSpeed}</p>
-    `;
+                        : buildPokemonInfoCardHtml({
+                            name: p.name, id: p.id, types: p.types || [],
+                            rows: [['とくせい', p.ability], ['せいかく', p.nature], ['もちもの', itemLabel, 'ibc-item']],
+                            statsTitle: `種族値（合計${picBaseTotal(p)}）`, stats: picBaseStats(p)
+                        });
                     selectionTooltip.style.display = 'block';
                     tpPlace(e);
                 };
@@ -8605,17 +8614,102 @@ function selectRandomPlayerPokemon() {
     showItemSelection();
 }
     
-    // 持ち物選択中に見る味方ポケモンの情報カード（名前・タイプ・特性・性格・持ち物・実数値・技を整理して表示）
+    // ---- ツールチップが画面からはみ出さないようにする（はみ出す場合は縮小して全体を見せる）----
+    (function setupTooltipFit() {
+        const init = () => {
+            // 画面に固定表示するツールチップ（選出・見せ合い・交代時）
+            const tip = document.getElementById('selection-tooltip');
+            if (tip) {
+                const fit = () => {
+                    if (tip.style.display === 'none' || !tip.offsetWidth) return;
+                    const vw = window.innerWidth, vh = window.innerHeight, m = 8;
+                    // offsetWidth/Height は縮小(transform)の影響を受けない元の大きさ
+                    const w = tip.offsetWidth, h = tip.offsetHeight;
+                    const k = Math.min(1, (vh - m * 2) / h, (vw - m * 2) / w);
+                    const sw = w * k, sh = h * k;
+                    const left = Math.round(Math.min(Math.max(m, parseFloat(tip.style.left) || 0), Math.max(m, vw - sw - m)));
+                    const top = Math.round(Math.min(Math.max(m, parseFloat(tip.style.top) || 0), Math.max(m, vh - sh - m)));
+                    const tf = k < 1 ? `scale(${k.toFixed(3)})` : 'none';
+                    // 値が変わるときだけ書き込む（書き込みで再び呼ばれて無限ループになるのを防ぐ）
+                    if (tip.style.transformOrigin !== 'left top' && tip.style.transformOrigin !== '0% 0%') tip.style.transformOrigin = 'top left';
+                    if ((tip.style.transform || 'none') !== tf) tip.style.transform = tf;
+                    if (tip.style.left !== left + 'px') tip.style.left = left + 'px';
+                    if (tip.style.top !== top + 'px') tip.style.top = top + 'px';
+                };
+                new MutationObserver(fit).observe(tip, { attributes: true, attributeFilter: ['style'], childList: true });
+            }
+            // 対戦中の詳細パッチ（スプライトの上/下に出るもの）：はみ出した分だけずらす
+            ['player-tooltip', 'opponent-tooltip'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el._fitDx = 0; el._fitDy = 0;
+                const fitFloating = () => {
+                    if (el.classList.contains('hidden')) { el._fitDx = 0; el._fitDy = 0; return; }
+                    const r = el.getBoundingClientRect();
+                    if (!r.width) return;
+                    // 現在のずらし量を引いて、ずらす前の位置で判定する
+                    const left = r.left - el._fitDx, right = r.right - el._fitDx, top = r.top - el._fitDy, bottom = r.bottom - el._fitDy;
+                    const m = 8;
+                    let dx = 0, dy = 0;
+                    if (left < m) dx = m - left; else if (right > window.innerWidth - m) dx = window.innerWidth - m - right;
+                    if (top < m) dy = m - top; else if (bottom > window.innerHeight - m) dy = window.innerHeight - m - bottom;
+                    dx = Math.round(dx); dy = Math.round(dy);
+                    if (dx !== el._fitDx || dy !== el._fitDy) {
+                        el._fitDx = dx; el._fitDy = dy;
+                        el.style.translate = `${dx}px ${dy}px`;
+                    }
+                };
+                new MutationObserver(fitFloating).observe(el, { attributes: true, attributeFilter: ['class'], childList: true });
+            });
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+    })();
+    // ---- ポケモン情報カード（全画面共通の見た目）----
+    function picTypeChip(t) {
+        return `<span class="ibc-type ${(typeof typeColors !== 'undefined' && typeColors[t]) || 'bg-gray-200 text-black'}">${t}</span>`;
+    }
+    function picGrid(title, items) {
+        if (!items || !items.length) return '';
+        return (title ? `<div class="ibc-title">${title}</div>` : '') + '<div class="ibc-stats">' +
+            items.map(([l, v, c]) => `<div class="ibc-stat${c ? ' ' + c : ''}"><b>${l}</b><span>${v}</span></div>`).join('') + '</div>';
+    }
+    function picBaseStats(p) {
+        return [['H', p.baseHp], ['A', p.baseAttack], ['B', p.baseDefense], ['C', p.baseSpAttack], ['D', p.baseSpDefense], ['S', p.baseSpeed]];
+    }
+    function picBaseTotal(p) { return p.baseHp + p.baseAttack + p.baseDefense + p.baseSpAttack + p.baseSpDefense + p.baseSpeed; }
+    function picPoints(p) {
+        const e = p.evs || {};
+        return [['H', e.hp ?? 0], ['A', e.atk ?? 0], ['B', e.def ?? 0], ['C', e.spa ?? 0], ['D', e.spd ?? 0], ['S', e.spe ?? 0]];
+    }
+    function picRealStats(st, nature) {
+        const nat = (typeof natures !== 'undefined' && natures[nature]) || {};
+        return [['H', 'maxHp'], ['A', 'attack'], ['B', 'defense'], ['C', 'spAttack'], ['D', 'spDefense'], ['S', 'speed']]
+            .map(([label, key]) => [label, st[key], (nat.up === key ? 'up' : '') + (nat.down === key ? ' down' : '')]);
+    }
+    // o: { heading, name, id, types, noHead, isCurrent, rows:[[label,value,cls]], statsTitle, stats, evsTitle, evs, movesTitle, moves:[{name,type,sub}], extra }
+    function buildPokemonInfoCardHtml(o) {
+        let sprite = '';
+        try { if (o.id) sprite = getPixelSpriteUrl(o.id); } catch (e) {}
+        const rows = (o.rows || []).filter(r => r && r[1] !== undefined && r[1] !== null && r[1] !== '');
+        const moves = (o.moves || []).map(m =>
+            `<div class="ibc-move">${m.type ? picTypeChip(m.type) : ''}<span class="ibc-move-name">${m.name}</span>${m.sub ? `<span class="ibc-pp">${m.sub}</span>` : ''}</div>`).join('');
+        return `<div class="ibc-card">
+            ${o.heading ? `<div class="ibc-heading">${o.heading}</div>` : ''}
+            ${o.noHead ? '' : `<div class="ibc-head">
+                ${sprite ? `<img src="${sprite}" alt="" onerror="this.style.display='none'">` : ''}
+                <div><div class="ibc-name">${o.name}</div><div class="ibc-types">${(o.types || []).map(picTypeChip).join('')}</div></div>
+                ${o.isCurrent ? '<span class="ibc-now">いま選ぶ</span>' : ''}
+            </div>`}
+            ${rows.length ? `<div class="ibc-rows">${rows.map(([l, v, c]) => `<span class="ibc-label">${l}</span><span class="${c || ''}">${v}</span>`).join('')}</div>` : ''}
+            ${picGrid(o.statsTitle, o.stats)}
+            ${picGrid(o.evsTitle, o.evs)}
+            ${moves ? `${o.movesTitle ? `<div class="ibc-title">${o.movesTitle}</div>` : ''}<div class="ibc-moves">${moves}</div>` : ''}
+            ${o.extra || ''}
+        </div>`;
+    }
+    // 持ち物選択中に見る味方ポケモンの情報カード
     function buildItemSelectCardHtml(shown, itemLabel, isCurrent) {
         const st = calculateStats(shown);
-        const chip = (t) => `<span class="ibc-type ${(typeof typeColors !== 'undefined' && typeColors[t]) || 'bg-gray-200 text-black'}">${t}</span>`;
-        let sprite = '';
-        try { sprite = getSpriteUrl({ id: shown.id }); } catch (e) {}
-        const nat = (typeof natures !== 'undefined' && natures[shown.nature]) || {};
-        const stats = [['H', 'maxHp'], ['A', 'attack'], ['B', 'defense'], ['C', 'spAttack'], ['D', 'spDefense'], ['S', 'speed']]
-            .map(([label, key]) => `<div class="ibc-stat${nat.up === key ? ' up' : ''}${nat.down === key ? ' down' : ''}"><b>${label}</b><span>${st[key]}</span></div>`).join('');
-        const moves = (shown.moves || []).filter(Boolean)
-            .map(m => `<div class="ibc-move">${m.type ? chip(m.type) : ''}<span class="ibc-move-name">${m.name}</span></div>`).join('');
         let mega = '';
         try {
             const m = MEGA_DATA[shown.name];
@@ -8624,20 +8718,13 @@ function selectRandomPlayerPokemon() {
                 if (mf) mega = buildMegaStatBlockHtml(mf);
             }
         } catch (e) {}
-        return `
-            <div class="ibc-head">
-                ${sprite ? `<img src="${sprite}" alt="" onerror="this.style.display='none'">` : ''}
-                <div><div class="ibc-name">${shown.name}</div><div class="ibc-types">${(shown.types || []).map(chip).join('')}</div></div>
-                ${isCurrent ? '<span class="ibc-now">いま選ぶ</span>' : ''}
-            </div>
-            <div class="ibc-rows">
-                <span class="ibc-label">もちもの</span><span class="ibc-item">${itemLabel}</span>
-                <span class="ibc-label">とくせい</span><span>${shown.ability || '？？？'}</span>
-                <span class="ibc-label">せいかく</span><span>${shown.nature || '？？？'}</span>
-            </div>
-            <div class="ibc-stats">${stats}</div>
-            <div class="ibc-moves">${moves}</div>
-            ${mega}`;
+        return buildPokemonInfoCardHtml({
+            name: shown.name, id: shown.id, types: shown.types, isCurrent,
+            rows: [['もちもの', itemLabel, 'ibc-item'], ['とくせい', shown.ability || '？？？'], ['せいかく', shown.nature || '？？？']],
+            statsTitle: '実数値', stats: picRealStats(st, shown.nature),
+            moves: (shown.moves || []).filter(Boolean).map(m => ({ name: m.name, type: m.type })),
+            extra: mega
+        });
     }
     // 持ち物選択画面の「味方ポケモンの情報」パネルの表示状態（前回の状態を記憶。初期は非表示）
     let itemBuildPanelVisible = false;
@@ -11370,18 +11457,17 @@ function setupTooltips() {
         // 相手のS32振り（無補正）時の素早さ実数値（Lv.50・個体値31）
         const s32Speed = Math.floor((2 * shownPokemon.baseSpeed + 31) * 50 / 100) + 5 + 32;
 
-        opponent.tooltip.innerHTML = `
-            <div style="text-align:left;">
-            <p class="font-bold text-xs">ポケモン名：${shownPokemon.name}</p>
-            <p class="text-xs">タイプ：${(shownPokemon.types || []).join('、')}</p>
-            <p class="text-xs">特性：${shownPokemon.ability || '？？？'}</p>
-            ${pokemon.item && pokemon.item.name && pokemon.item.used ? `<p class="text-xs">もちもの：${pokemon.item.name}（消費済）</p>` : ''}
-            <p class="text-xs">S32振り時の素早さ：${s32Speed}</p>
-            ${(() => { const used = getUsedMoveLines(pokemon); return used.length ? buildMoveListHtml(used, '使った技：') : ''; })()}
-            </div>
-        `;
+        const usedMoves = (pokemon.revealedMoveNames || [])
+            .map(n => (pokemon.moves || []).find(mv => mv && mv.name === n)).filter(Boolean)
+            .map(m => ({ name: m.name, type: m.type, sub: `${m.currentPp ?? m.pp}/${m.pp}` }));
+        const oppItem = pokemon.item && pokemon.item.name && pokemon.item.used ? `${pokemon.item.name}（消費済）` : null;
+        opponent.tooltip.innerHTML = buildPokemonInfoCardHtml({
+            name: shownPokemon.name, id: shownPokemon.id, types: shownPokemon.types || [],
+            rows: [['とくせい', shownPokemon.ability || '？？？'], ['もちもの', oppItem, 'ibc-item'], ['S32振り時の素早さ', s32Speed]],
+            movesTitle: '使った技', moves: usedMoves
+        });
 
-        opponent.tooltip.classList.remove("hidden");
+                opponent.tooltip.classList.remove("hidden");
     };
 
     opponentContainer.onmouseout = () => {
@@ -11411,23 +11497,27 @@ function getTooltipContent(pokemon) {
         ? shownPokemon
         : calculateStats(shownPokemon);
 
-    const typesText = (shownPokemon.types || []).join('、');
+    const it = shownPokemon.item;
+    const itemText = (it && it.name) ? it.name + (it.used ? '（消費済）' : '') : (it === null ? 'なし' : null);
 
-    const moveLines = (shownPokemon.moves || [])
-        .filter(move => move)
-        .map(move => `${move.name}(${move.currentPp ?? move.pp}/${move.pp})`);
+    let mega = '';
+    try {
+        const m = MEGA_DATA[shownPokemon.name];
+        const itemName = shownPokemon.item?.name;
+        if (m && (itemName === m.stone || (m.ashForm && itemName === m.ashForm.stone))) {
+            const mf = getMegaFormData(shownPokemon);
+            if (mf) mega = buildMegaStatBlockHtml(mf);
+        }
+    } catch (e) { mega = ''; }
 
-    return `
-        <div style="text-align:left;">
-        <p class="font-bold text-xs">ポケモン名：${shownPokemon.name}</p>
-        <p class="text-xs">タイプ：${typesText}</p>
-        <p class="text-xs">特性：${shownPokemon.ability || '？？？'}</p>
-        ${shownPokemon.item && shownPokemon.item.name ? `<p class="text-xs">もちもの：${shownPokemon.item.name}${shownPokemon.item.used ? '（消費済）' : ''}</p>` : (shownPokemon.item === null ? '<p class="text-xs">もちもの：なし</p>' : '')}
-        <p class="text-xs">実数値：H${st.maxHp}、A${st.attack}、B${st.defense}、C${st.spAttack}、D${st.spDefense}、S${st.speed}</p>
-        ${buildMoveListHtml(moveLines)}
-        ${(() => { try { const m = MEGA_DATA[shownPokemon.name]; const itemName = shownPokemon.item?.name; if (!m || !(itemName === m.stone || (m.ashForm && itemName === m.ashForm.stone))) return ''; const mf = getMegaFormData(shownPokemon); if (!mf) return ''; return buildMegaStatBlockHtml(mf); } catch (e) { return ''; } })()}
-        </div>
-    `;
+    const cardHtml = buildPokemonInfoCardHtml({
+        name: shownPokemon.name, id: shownPokemon.id, types: shownPokemon.types || [],
+        rows: [['とくせい', shownPokemon.ability || '？？？'], ['もちもの', itemText, 'ibc-item']],
+        statsTitle: '実数値', stats: picRealStats(st, shownPokemon.nature),
+        movesTitle: '技', moves: (shownPokemon.moves || []).filter(m => m).map(m => ({ name: m.name, type: m.type, sub: `${m.currentPp ?? m.pp}/${m.pp}` })),
+        extra: mega
+    });
+    return cardHtml;
 }
 
 function showUTurnSwitchSelection() {
@@ -11661,44 +11751,16 @@ function showSwitchSelection() {
 
         // ポケモンにカーソルを合わせたときツールチップを表示
         button.addEventListener('mouseover', (e) => {
-            let tooltipContent = `
-                <p class="font-bold text-xs">${pokemon.name}</p>
-                <p class="text-xs">タイプ: ${pokemon.types.join(' / ')}</p>
-                <p class="text-xs">とくせい: ${pokemon.ability}</p>
-                <p class="text-xs">せいかく: ${pokemon.nature}</p>
-
-                <p class="mt-1 font-bold text-xs">種族値:</p>
-                <p class="text-xs">
-                    H:${pokemon.baseHp}
-                    A:${pokemon.baseAttack}
-                    B:${pokemon.baseDefense}
-                </p>
-                <p class="text-xs">
-                    C:${pokemon.baseSpAttack}
-                    D:${pokemon.baseSpDefense}
-                    S:${pokemon.baseSpeed}
-                </p>
-
-                <p class="mt-1 font-bold text-xs">能力ポイント:</p>
-                <p class="text-xs">
-                    H:${pokemon.evs?.hp ?? 0}
-                    A:${pokemon.evs?.atk ?? 0}
-                    B:${pokemon.evs?.def ?? 0}
-                </p>
-                <p class="text-xs">
-                    C:${pokemon.evs?.spa ?? 0}
-                    D:${pokemon.evs?.spd ?? 0}
-                    S:${pokemon.evs?.spe ?? 0}
-                </p>
-
-                <p class="mt-1 font-bold text-xs">おぼえるわざ:</p>
-            `;
-
-            pokemon.moves.forEach(move => {
-                tooltipContent += `<p class="text-xs">- ${move.name}</p>`;
+            const swIt = pokemon.item && pokemon.item.name ? pokemon.item.name + (pokemon.item.used ? '（消費済）' : '') : (pokemon.item === null ? 'なし' : null);
+            const tooltipContent = buildPokemonInfoCardHtml({
+                name: pokemon.name, id: pokemon.id, types: pokemon.types || [],
+                rows: [['とくせい', pokemon.ability], ['せいかく', pokemon.nature], ['もちもの', swIt, 'ibc-item']],
+                statsTitle: `種族値（合計${picBaseTotal(pokemon)}）`, stats: picBaseStats(pokemon),
+                evsTitle: '能力ポイント', evs: picPoints(pokemon),
+                movesTitle: 'おぼえるわざ', moves: (pokemon.moves || []).filter(Boolean).map(m => ({ name: m.name, type: m.type }))
             });
 
-            selectionTooltip.innerHTML = tooltipContent;
+                        selectionTooltip.innerHTML = tooltipContent;
             selectionTooltip.style.display = 'block';
 
             let left = e.clientX + 20;
