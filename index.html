@@ -8658,6 +8658,29 @@ function selectRandomPlayerPokemon() {
         };
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
     })();
+    // ---- 情報カードのアイコンをGIFにする（選出画面と同じ setPokemonSprite を使用）----
+    (function setupInfoCardGifIcons() {
+        const upgrade = (root) => {
+            if (!root || !root.querySelectorAll) return;
+            root.querySelectorAll('img[data-sprite-id]:not([data-sprite-gif])').forEach(img => {
+                img.dataset.spriteGif = '1';
+                const id = img.dataset.spriteId;
+                if (!id) return;
+                try {
+                    // setPokemonSprite は失敗時に静止ドット絵へ戻す。
+                    const r = setPokemonSprite(img, { id }, false);
+                    if (r && r.catch) r.catch(() => {});
+                } catch (e) {}
+            });
+        };
+        const start = () => {
+            upgrade(document.body);
+            new MutationObserver(muts => {
+                for (const m of muts) m.addedNodes.forEach(n => { if (n.nodeType === 1) upgrade(n); });
+            }).observe(document.body, { childList: true, subtree: true });
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+    })();
     // ---- ポケモン情報カード（全画面共通の見た目）----
     function picTypeChip(t) {
         return `<span class="ibc-type ${(typeof typeColors !== 'undefined' && typeColors[t]) || 'bg-gray-200 text-black'}">${t}</span>`;
@@ -8682,26 +8705,17 @@ function selectRandomPlayerPokemon() {
     }
     // o: { heading, name, id, types, noHead, isCurrent, rows:[[label,value,cls]], statsTitle, stats, evsTitle, evs, movesTitle, moves:[{name,type,sub}], extra }
     function buildPokemonInfoCardHtml(o) {
-        // 詳細パッチのアイコンはアニメGIFにする。
-        // 第5世代風GIF → 通常のアニメGIF → 静止PNG の順に試し、全部だめなら画像を隠す。
-        let sprite = '', spriteFallbacks = '';
-        try {
-            if (o.id) {
-                const sid = encodeURIComponent(String(o.id).trim().toLowerCase());
-                sprite = `https://play.pokemonshowdown.com/sprites/gen5ani/${sid}.gif`;
-                spriteFallbacks = [
-                    `https://play.pokemonshowdown.com/sprites/ani/${sid}.gif`,
-                    getPixelSpriteUrl(o.id)
-                ].filter(Boolean).join('|');
-            }
-        } catch (e) {}
+        // 詳細パッチのアイコンは、選出画面と同じ setPokemonSprite() でGIFにする
+        // （画像が挿入された後に下の監視処理が差し替える。ここでは静止PNGを仮表示）。
+        let sprite = '';
+        try { if (o.id) sprite = getPixelSpriteUrl(o.id); } catch (e) {}
         const rows = (o.rows || []).filter(r => r && r[1] !== undefined && r[1] !== null && r[1] !== '');
         const moves = (o.moves || []).map(m =>
             `<div class="ibc-move">${m.type ? picTypeChip(m.type) : ''}<span class="ibc-move-name">${m.name}</span>${m.sub ? `<span class="ibc-pp">${m.sub}</span>` : ''}</div>`).join('');
         return `<div class="ibc-card">
             ${o.heading ? `<div class="ibc-heading">${o.heading}</div>` : ''}
             ${o.noHead ? '' : `<div class="ibc-head">
-                ${sprite ? `<img src="${sprite}" data-fb="${spriteFallbacks}" alt="" onerror="var f=(this.dataset.fb||'').split('|').filter(Boolean);if(f.length){this.dataset.fb=f.slice(1).join('|');this.src=f[0];}else{this.onerror=null;this.style.display='none';}">` : ''}
+                ${sprite ? `<img src="${sprite}" data-sprite-id="${String(o.id).replace(/"/g, '')}" alt="" onerror="this.style.display='none'">` : ''}
                 <div><div class="ibc-name">${o.name}</div><div class="ibc-types">${(o.types || []).map(picTypeChip).join('')}</div></div>
                 ${o.isCurrent ? '<span class="ibc-now">いま選ぶ</span>' : ''}
             </div>`}
