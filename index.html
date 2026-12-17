@@ -12038,8 +12038,7 @@ updateStatDisplay(
         }
 
         if (gameOver) {
-            isBattleInProgress = false;
-            if (forcedSwitchPending) return;
+            await resumeInputAfterAbortedRound();
             return;
         }
     }
@@ -12049,7 +12048,7 @@ updateStatDisplay(
         await handleEndOfTurnEffects();
 
     if (gameOver) {
-        isBattleInProgress = false;
+        await resumeInputAfterAbortedRound();
         return;
     }
     if (await cpuMaybeSurrender()) {
@@ -12585,7 +12584,7 @@ if (opponentSwitched) {
             );
 
         if (gameOver) {
-            isBattleInProgress = false;
+            await resumeInputAfterAbortedRound();
             return;
         }
     }
@@ -12627,7 +12626,7 @@ if (opponentSwitched) {
         );
 
     if (gameOver) {
-        isBattleInProgress = false;
+        await resumeInputAfterAbortedRound();
         return;
     }
 
@@ -12682,7 +12681,7 @@ gameOver =
     );
 
         if (gameOver) {
-            isBattleInProgress = false;
+            await resumeInputAfterAbortedRound();
             return;
         }
 
@@ -15259,6 +15258,24 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
             await trySync(defender, attacker, before.d);
             await trySync(attacker, defender, before.a);
         }
+    }
+
+    // handleAttack() が true を返す＝「このターンの残りの処理を打ち切る」。
+    // 本当の決着（endGame）だけでなく、ゴツゴツメット・さめはだ等の接触ダメージで
+    // 攻撃側が倒れ、交代（次のポケモンの繰り出し）まで済んだ場合にも true になる。
+    // 後者では endGame() も強制交代UIも走らないため、何もしないと
+    // 「どうする？」の表示とコマンドの有効化が行われず、ゲームが進行不能になる。
+    async function resumeInputAfterAbortedRound() {
+        isBattleInProgress = false;
+        // 決着済み、またはプレイヤーの強制交代選択中（選択完了時に enableMoves される）は何もしない
+        if (battleEndProcessed || forcedSwitchPending) return;
+        if (!playerPokemon || playerPokemon.currentHp <= 0) return;
+        await showMessage(`${getShownName(playerPokemon)} は どうする？`, 500);
+        if (difficulty === "online" && onlineRole === "host") onlineSendState('input');
+        battleMenu.style.display = 'grid';
+        movesContainer.style.display = 'none';
+        enableMoves();
+        updateMoves();
     }
 
     async function handleAttack(attacker, defender, move, isFirstAttacker) {
