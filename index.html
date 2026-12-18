@@ -3220,6 +3220,24 @@ document.getElementById("reset-no-button");
         ];
     }
     function setDexImage(img, dex, shiny) {
+        // ポケモン選出画面と同じ setPokemonSprite（第5世代の静止ドット絵 → PokeAPI BWアニメGIF）で取得する。
+        // 図鑑番号をそのままPokeAPIに渡すので、名前の表記揺れでGIFが取れなくなることがない。
+        const d = DEX_BY_N.get(dex);
+        if (d && typeof setPokemonSprite === 'function') {
+            // _shinySoundPlayed: 色違いアイコン表示のたびにキラーン音が鳴らないようにする
+            const r = setPokemonSprite(img, { id: d.id, pokeApiId: String(dex), isShiny: !!shiny, _shinySoundPlayed: true }, false);
+            if (r && r.catch) r.catch(() => {});
+            // 第6世代以降は第5世代の静止ドット絵が無いので、画像が読めないときだけ従来の候補を順に試す
+            const fallbacks = dexSpriteUrls(dex, shiny);
+            let fi = 0;
+            const reqToken = img.dataset.spriteRequestToken;
+            img.addEventListener('error', () => {
+                if (img.dataset.spriteRequestToken !== reqToken) return;
+                while (fi < fallbacks.length && img.src === fallbacks[fi]) fi++;
+                if (fi < fallbacks.length) img.src = fallbacks[fi++];
+            });
+            return;
+        }
         const urls = dexSpriteUrls(dex, shiny);
         let i = 0;
         img.onerror = () => { i++; if (i < urls.length) img.src = urls[i]; else img.onerror = null; };
@@ -21591,7 +21609,13 @@ function todPlayerThinking() {
     if (isBattleInProgress) return false;
     const container = document.getElementById('moves-container');
     const buttons = container ? [...container.querySelectorAll('button')] : [];
-    if (!buttons.length) return false;
+    if (!buttons.length) {
+        // 「戻る」を押すと技ボタンは消える（「たたかう」で作り直す）。
+        // そのあいだもコマンド画面を開いて行動を選んでいる最中なので、持ち時間は止めない。
+        const menuEl = document.getElementById('battle-menu');
+        const fightEl = document.getElementById('fight-button');
+        return todVisible(menuEl) && !!fightEl && !fightEl.disabled;
+    }
     // 演出中は全ボタンが操作ロックされる。PP切れ・こだわり固定などで使えない技（opacity-50）は
     // 「選べる状態」の一部なので、それらだけが無効の場合は選択中として数える。
     const selectable = buttons.some(b => !b.disabled) || buttons.every(b => b.classList.contains('opacity-50'));
