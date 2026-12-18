@@ -3451,6 +3451,14 @@ document.getElementById("reset-no-button");
         historyList.innerHTML = rows;
     }
 
+    // 対戦終了後は自動でオープニングへ戻さず、「はじめから もどる」ボタンで戻る。
+    // 通常の勝ち／負け画面にはボタンがあるので、引き分け・対人戦の結果表示にも同じボタンを出す。
+    function showResultReturnScreen(text) {
+        screenOverlay.classList.remove('active');
+        winText.textContent = text || '';
+        winScreen.style.display = 'flex';
+    }
+
     function showOpeningScreen() {
         hideGameScreens();
 
@@ -4971,7 +4979,8 @@ function handleOnlineData(data) {
             safeSessionStorage.removeItem('pokemonBattleInProgress');
             messageText.style.display = '';
             messageText.textContent = 'ひきわけ！';
-            setTimeout(() => { onlineCleanup(); showOpeningScreen(); }, 1800);
+            showResultReturnScreen('ひきわけ！');
+            setTimeout(() => { onlineCleanup(); }, 1800);
             return;
         }
         const guestWon = !!data.guestWon;
@@ -4989,7 +4998,8 @@ function handleOnlineData(data) {
         }
         messageText.textContent = guestWon ? 'しょうぶ に かった！' : 'めのまえが まっくら になった…';
         battleLogPush(messageText.textContent, { kind: 'result', finish: true });
-        setTimeout(() => { onlineCleanup(); showOpeningScreen(); }, 1800);
+        showResultReturnScreen(messageText.textContent);
+        setTimeout(() => { onlineCleanup(); }, 1800);
     }
 }
 
@@ -21622,23 +21632,33 @@ function todUpdateScreenIndicator() {
 }
 function todEnsureHud() {
     if (battleClock.hud && document.body.contains(battleClock.hud)) return battleClock.hud;
-    const stack = document.getElementById('battle-status-stack');
-    if (!stack) return null;
+    // 右下のテキストボックス（#menu）の真上に、右寄せで置く
+    const menuEl = document.getElementById('menu');
+    const host = menuEl && menuEl.parentElement;
+    if (!host) return null;
     const el = document.createElement('div');
     el.id = 'battle-clock-display';
-    el.className = 'text-sm bg-black/50 text-white p-1 rounded';
-    el.style.lineHeight = '1.5';
+    el.className = 'absolute text-sm bg-black/60 text-white p-1 rounded z-20';
+    el.style.cssText = 'right:16px;bottom:140px;line-height:1.5;text-align:right;pointer-events:none;';
     const m = document.createElement('div'); m.className = 'tod-match';
     const t = document.createElement('div'); t.className = 'tod-think';
     el.append(m, t);
-    stack.insertBefore(el, stack.firstChild);
+    host.appendChild(el);
     battleClock.hud = el;
     return el;
+}
+// テキストボックスの高さは画面幅や表示内容で変わるので、毎回その真上に合わせる
+function todPositionHud(el) {
+    const menuEl = document.getElementById('menu');
+    if (!el || !menuEl) return;
+    const h = menuEl.offsetHeight || 120;
+    el.style.bottom = (h + 16) + 'px';
 }
 function todRender(thinking) {
     const el = todEnsureHud();
     if (!el) return;
     el.style.display = '';
+    todPositionHud(el);
     const m = el.querySelector('.tod-match'), t = el.querySelector('.tod-think');
     m.textContent = '試合時間 ' + todFormat(battleClock.match);
     m.style.color = battleClock.match <= 60 ? '#ff6b6b' : '';
@@ -21689,11 +21709,12 @@ function endGameDraw() {
     if (difficulty === 'online' && onlineRole === 'host') {
         onlineSendState('result', 'ひきわけ！');
         onlineSend({ type: 'result', guestWon: false, draw: true, ratingDelta: 0, recordResult: false });
-        setTimeout(() => { onlineCleanup(); showOpeningScreen(); }, 1800);
+        showResultReturnScreen('ひきわけ！');
+        setTimeout(() => { onlineCleanup(); }, 1800);
         return;
     }
-    // 引き分けはレート・連勝連敗・戦績を変えない
-    setTimeout(() => { showOpeningScreen(); }, 1800);
+    // 引き分けはレート・連勝連敗・戦績を変えない（自動ではオープニングへ戻らない）
+    showResultReturnScreen('ひきわけ！');
 }
 async function todDoJudge() {
     if (battleClock.judging || battleEndProcessed) return;
@@ -21870,7 +21891,8 @@ function endGame(playerWon) {
         );
         onlineSend({type:'result', guestWon:!playerWon, ratingDelta: ratingEnabled ? -delta : 0, recordResult: ratingEnabled});
         messageText.textContent = playerWon ? 'しょうぶ に かった！' : 'めのまえが まっくら になった…';
-        setTimeout(() => { onlineCleanup(); showOpeningScreen(); }, 1800);
+        showResultReturnScreen(messageText.textContent);
+        setTimeout(() => { onlineCleanup(); }, 1800);
         return;
     }
 
@@ -21915,10 +21937,7 @@ function endGame(playerWon) {
     // レート変動OFFなら戦績・連勝連敗・履歴を一切変更しない。
     if (ratingEnabled) saveMatchHistory(playerWon ? 'win' : 'lose', playerTeam, opponentTeam);
 
-    // 結果を少し表示してから、必ずオープニング画面へ戻る
-    setTimeout(() => {
-        showOpeningScreen();
-    }, 1800);
+    // 自動ではオープニング画面へ戻らない。結果画面の「はじめから もどる」ボタンで戻る。
 }
 
     function showMessage(text, duration = 1500, messageAlreadyGuestView = false, guestMessageOverride = null) {
