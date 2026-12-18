@@ -4161,6 +4161,7 @@ function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations
         teamBaseData = applyOgerponMaskForm(teamBaseData, itemNames[index]);
         const pokemon = createPokemonInstance(teamBaseData);
         pokemon.megaVariant = variantKey;
+        pokemon.gmaxChoice = usePlayerCustomizations ? (selectedPlayerGmax[key] !== false) : true;
         pokemon.item = { name: itemNames[index], used: false };
         pokemon.usedZMove = false;
         pokemon.pendingMega = false;
@@ -7563,6 +7564,7 @@ MEGA_VARIANTS["ライチュウ"] = [
 ];
 // 選んだ型（ポケモンのキー → 'X' / 'Y'）。メガストーンを持たせたときだけ使われる。
 var selectedPlayerMegaVariants = {};
+var selectedPlayerGmax = {}; // pokemonKey -> true(キョダイマックスする) / false(ふつうのダイマックス)
 var selectedOpponentMegaVariants = {};
 
 function getMegaVariantList(name) {
@@ -9146,7 +9148,9 @@ function handleOpponentItemSelect(itemName) {
         beginTeraSelection('player');
     }
     // 6匹の持ち物・テラスタイプが決まったあとの進行（従来の持ち物決定ボタンの動作）
-    function proceedAfterPlayerLoadout(waitMessage) {
+    async function proceedAfterPlayerLoadout(waitMessage) {
+        // キョダイマックスするかどうかは、6匹の持ち物・テラスタイプが決まったこの時点で確認する
+        await askPartyGigantamaxChoices(selectedPlayerKeys);
         if (onlineMode) {
             onlineLocalItemsReady = true;
             onlineLocalPartySent = true;
@@ -9302,6 +9306,7 @@ function startGame(difficultyLevel) {
         playerBaseData = applyOgerponMaskForm(playerBaseData, selectedPlayerItemNames[index]);
         const pokemon = createPokemonInstance(playerBaseData);
         pokemon.megaVariant = playerVariantKey;
+        pokemon.gmaxChoice = selectedPlayerGmax[key] !== false;
 
         pokemon.item = {
             name: selectedPlayerItemNames[index],
@@ -10758,7 +10763,8 @@ async function gmaxResidualEffect(pokemon, isPlayer) {
 }
 
 // ダイマックスを選んだとき：キョダイマックスするか確認する
-function askGigantamaxChoice(pokemon) {
+function askGigantamaxChoice(pokemon, opts = {}) {
+    const selectionMode = !!opts.selection;
     return new Promise(resolve => {
         const gm = getGmaxData(pokemon);
         const dark = document.body.classList.contains('dark-mode');
@@ -10771,11 +10777,11 @@ function askGigantamaxChoice(pokemon) {
         title.textContent = `${pokemon.name} は キョダイマックスできる！`;
         const body = document.createElement('div');
         body.style.cssText = 'margin-bottom:12px;';
-        body.innerHTML = `ダイマックス中の わざを キョダイマックスわざに しますか？<br>・<b>${gm.type}</b>タイプの わざが <b>${gm.name}</b> に なります<br>・こうか：${gm.label}`;
+        body.innerHTML = `${selectionMode ? 'ダイマックスしたとき、' : ''}ダイマックス中の わざを キョダイマックスわざに しますか？<br>・<b>${gm.type}</b>タイプの わざが <b>${gm.name}</b> に なります<br>・こうか：${gm.label}`;
         const btnWrap = document.createElement('div');
         btnWrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
         const done = (v) => { document.removeEventListener('keydown', onKey); overlay.remove(); resolve(v); };
-        const onKey = (e) => { if (e.key === 'Escape') done('cancel'); };
+        const onKey = (e) => { if (e.key === 'Escape' && !selectionMode) done('cancel'); };
         const mk = (text, bg, value) => {
             const b = document.createElement('button');
             b.type = 'button';
@@ -10784,13 +10790,27 @@ function askGigantamaxChoice(pokemon) {
             b.onclick = () => done(value);
             return b;
         };
-        btnWrap.append(mk('キョダイマックスする', '#fbbf24', 'gmax'), mk('ふつうの ダイマックスにする', '#a7f3d0', 'normal'), mk('もどる', '#e5e7eb', 'cancel'));
+        btnWrap.append(mk('キョダイマックスする', '#fbbf24', 'gmax'), mk('ふつうの ダイマックスにする', '#a7f3d0', 'normal'));
+        if (!selectionMode) btnWrap.append(mk('もどる', '#e5e7eb', 'cancel'));
         box.append(title, body, btnWrap);
         overlay.appendChild(box);
-        overlay.addEventListener('click', (e) => { if (e.target === overlay) done('cancel'); });
+        overlay.addEventListener('click', (e) => { if (e.target === overlay && !selectionMode) done('cancel'); });
         document.addEventListener('keydown', onKey);
         document.body.appendChild(overlay);
     });
+}
+
+// パーティ作成・選出時：キョダイマックスできるポケモンごとに、キョダイマックスするかを先に決めておく。
+async function askPartyGigantamaxChoices(keys) {
+    selectedPlayerGmax = {};
+    if (!dynamaxRuleEnabled) return;
+    for (const key of (keys || [])) {
+        if (key in selectedPlayerGmax) continue;
+        const base = pokemonBaseData[key] || (typeof customOriginalPokemonBaseData !== 'undefined' ? customOriginalPokemonBaseData[key] : null);
+        if (!base || !GMAX_DATA[base.id]) continue;
+        const choice = await askGigantamaxChoice(base, { selection: true });
+        selectedPlayerGmax[key] = (choice === 'gmax');
+    }
 }
 
 function changeStageByMaxMove(pokemon, stat, amount) {
@@ -11131,10 +11151,8 @@ if (
             // もう一度押した場合は、技を選ぶ前のダイマックス予約を解除する。
             const turningOn = !playerPokemon.pendingDynamax;
             if (turningOn && canGigantamax(playerPokemon)) {
-                // キョダイマックスできるポケモンは、キョダイわざにするかを確認する。
-                const choice = await askGigantamaxChoice(playerPokemon);
-                if (choice === 'cancel') return;
-                playerPokemon.pendingGmax = (choice === 'gmax');
+                // キョダイマックスするかは、パーティ作成・選出時に決定済み（戦闘中は確認しない）。
+                playerPokemon.pendingGmax = (playerPokemon.gmaxChoice !== false);
             } else {
                 playerPokemon.pendingGmax = false;
             }
