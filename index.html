@@ -809,26 +809,31 @@
         body.dark-mode .item-build-panel .build-card * { color:#e5edf8 !important; }
         /* 見やすい情報カード */
         #battle-status-stack { display:none !important; }
-        .fs-summary { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:center; padding:6px 8px; margin-bottom:8px; background:#171717; color:#fff; font-size:11px; line-height:1.6; flex:none; }
-        .fs-summary b { color:#fde68a; }
-        .fs-summary .fs-warn { color:#ff6b6b; }
-        .fs-tabs { display:flex; gap:4px; margin-bottom:8px; flex:none; }
-        .fs-tab { flex:1; padding:7px 4px; border:3px solid #171717; background:#e5e7eb; color:#171717; font-size:11px; font-weight:900; cursor:pointer; font-family:inherit; }
-        .fs-tab.is-active { background:#fde68a; box-shadow:inset 0 -4px 0 #f59e0b; }
-        .fs-body { flex:1; min-height:0; overflow-y:auto; font-size:12px; line-height:1.8; text-align:left; -webkit-overflow-scrolling:touch; }
-        .fs-sec { margin-top:8px; padding:2px 6px; background:#171717; color:#fff; font-weight:900; }
-        .fs-card { margin-top:6px; padding:6px 8px; border:2px solid #171717; background:#fff; }
-        .fs-card-name { font-weight:900; font-size:13px; }
-        .fs-hp { height:8px; margin:3px 0 4px; background:#d1d5db; border:1px solid #171717; }
-        .fs-hp > i { display:block; height:100%; background:#22c55e; }
-        .fs-row { display:flex; gap:6px; } .fs-row > b { flex:none; min-width:7.5em; }
-        .fs-chip { display:inline-block; margin:1px 3px 1px 0; padding:0 6px; border-radius:999px; background:#e5e7eb; font-size:11px; font-weight:800; }
-        .fs-chip.up { background:#fecaca; } .fs-chip.down { background:#bfdbfe; }
+        /* 「場の状態」パネル：対戦画面の白カード（#player-area 等）と同じ配色・書体・角丸にそろえる */
+        #field-state-modal, #field-state-modal button { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Noto Sans JP", "Yu Gothic", sans-serif; }
+        .fs-title { margin:0 0 10px; padding-bottom:8px; text-align:center; font-size:clamp(15px,4vw,18px); font-weight:800; letter-spacing:.04em; color:#174a82; border-bottom:4px solid var(--ui-primary); }
+        .fs-summary { display:flex; flex-wrap:wrap; gap:4px 16px; justify-content:center; padding:7px 10px; margin-bottom:10px; background:#f1f7ff; border:1px solid #d6e6fa; border-radius:9px; color:#355575; font-size:13px; font-weight:600; line-height:1.6; flex:none; }
+        .fs-summary b { color:#174a82; font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; }
+        .fs-summary .fs-warn { color:#dc2626; }
+        .fs-tabs { display:flex; gap:6px; margin-bottom:10px; flex:none; }
+        .fs-tab { flex:1; min-height:38px; padding:6px 4px; border:2px solid var(--ui-ink); border-radius:10px; background:var(--ui-neutral); color:var(--ui-ink); font-size:13px; font-weight:700; cursor:pointer; box-shadow:0 3px 0 rgba(15,23,42,.25); }
+        .fs-tab:hover { background:var(--ui-neutral-h); }
+        .fs-tab.is-active { background:var(--ui-primary); }
+        .fs-body { flex:1; min-height:0; overflow-y:auto; font-size:14px; line-height:1.7; text-align:left; color:#183153; -webkit-overflow-scrolling:touch; }
+        .fs-sec { margin:12px 0 6px; padding:2px 0 2px 8px; border-left:5px solid var(--ui-primary); background:transparent; color:#174a82; font-size:14px; font-weight:800; line-height:1.4; }
+        .fs-card { margin-top:6px; padding:8px 10px; border:2px solid #1e293b; border-radius:12px; background:rgba(255,255,255,.96); box-shadow:0 3px 0 rgba(15,23,42,.18); }
+        .fs-card-name { font-weight:800; font-size:15px; color:#183153; }
+        .fs-hp { height:14px; margin:5px 0 6px; background:#e5e7eb; border:1px solid #334155; border-radius:99px; overflow:hidden; }
+        .fs-hp > i { display:block; height:100%; background:#22c55e; border-radius:99px; }
+        .fs-row { display:flex; gap:8px; padding:1px 0; } .fs-row > b { flex:none; min-width:7.5em; color:#355575; font-weight:700; }
+        .fs-row > span { color:#183153; font-variant-numeric:tabular-nums; }
+        .fs-chip { display:inline-block; margin:1px 4px 1px 0; padding:0 8px; border-radius:999px; background:#e8f1fc; border:1px solid #c8dcf5; color:#183153; font-size:12px; font-weight:700; }
+        .fs-chip.up { background:#fecaca; border-color:#fca5a5; } .fs-chip.down { background:#bfdbfe; border-color:#93c5fd; }
         .fs-team-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:2px; }
         @media (max-width:420px) { .fs-team-grid { grid-template-columns:repeat(2,1fr); } }
-        .fs-log-turn { position:sticky; top:0; z-index:1; padding:3px 8px; background:#37474f; color:#fff; font-weight:700; font-size:12px; }
-        .fs-log-row { padding:4px 8px 4px 10px; border-left:5px solid #cfd8dc; font-size:12px; line-height:1.55; background:#fff; }
-        .fs-log-row:nth-child(even) { background:#f1f4f6; }
+        .fs-log-turn { position:sticky; top:0; z-index:1; padding:3px 10px; background:#174a82; color:#fff; font-weight:700; font-size:13px; border-radius:6px; }
+        .fs-log-row { padding:4px 10px 4px 10px; border-left:5px solid #c8dcf5; font-size:13px; line-height:1.55; background:#fff; color:#183153; }
+        .fs-log-row:nth-child(even) { background:#f1f7ff; }
         .ibc-card { min-width:250px; max-width:360px; text-align:left; font-size:.82rem; line-height:1.45; }
         #selection-tooltip { max-width:calc(100vw - 16px); }
         .ibc-heading { font-size:.72rem; font-weight:800; color:#b45309; margin-bottom:4px; }
@@ -1452,9 +1457,9 @@ ON</button>
     </div>
 </div>
 
-<div id="field-state-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);padding:12px;align-items:center;justify-content:center;">
-  <div style="width:min(100%,560px);max-height:92dvh;display:flex;flex-direction:column;background:#fff8e8;border:4px solid #171717;box-shadow:6px 6px 0 rgba(0,0,0,.45);padding:12px;color:#171717;font-family:'Press Start 2P',monospace;">
-    <p style="font-size:clamp(12px,3.5vw,16px);line-height:1.9;font-weight:900;margin:0 0 6px;text-align:center;">場の状態</p>
+<div id="field-state-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);padding:12px;align-items:center;justify-content:center;">
+  <div style="width:min(100%,560px);max-height:92dvh;display:flex;flex-direction:column;background:#ffffff;border:2px solid #1e293b;border-radius:14px;box-shadow:0 14px 38px rgba(0,0,0,.28);padding:14px;color:#183153;">
+    <p class="fs-title">場の状態</p>
     <div id="field-state-summary" class="fs-summary"></div>
     <div id="field-state-tabs" class="fs-tabs">
       <button type="button" data-tab="field" class="fs-tab is-active">場の状態</button>
@@ -1462,7 +1467,7 @@ ON</button>
       <button type="button" data-tab="log" class="fs-tab">ログ</button>
     </div>
     <div id="field-state-body" class="fs-body"></div>
-    <button id="field-state-close" type="button" class="btn-neutral" style="width:100%;margin-top:10px;min-height:44px;border:3px solid #171717;padding:8px 10px;font-weight:900;font-size:14px;cursor:pointer;flex:none;">とじる</button>
+    <button id="field-state-close" type="button" class="btn-neutral" style="width:100%;margin-top:12px;flex:none;border:2px solid var(--ui-ink);">とじる</button>
   </div>
 </div>
 
@@ -4051,20 +4056,20 @@ function renderOpponentTeamInto(list) {
         const isFainted = !!member && member.currentHp <= 0;
 
         const cell = document.createElement('div');
-        const bg = isActive ? '#fde68a' : (appeared ? '#ffffff' : '#4b5563');
-        const fg = appeared ? '#171717' : '#d1d5db';
-        cell.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:3px solid ${isActive ? '#f59e0b' : '#171717'};background:${bg};color:${fg};` +
-            (isActive ? 'box-shadow:0 0 10px 2px rgba(251,191,36,.9);' : '');
+        const bg = isActive ? '#fef3c7' : (appeared ? '#ffffff' : '#e2e8f0');
+        const fg = appeared ? '#183153' : '#64748b';
+        cell.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:2px solid ${isActive ? '#f59e0b' : '#1e293b'};border-radius:12px;background:${bg};color:${fg};` +
+            (isActive ? 'box-shadow:0 0 8px 1px rgba(251,191,36,.8);' : 'box-shadow:0 3px 0 rgba(15,23,42,.18);');
         const img = document.createElement('img');
         img.alt = '';
         img.style.cssText = 'width:56px;height:56px;object-fit:contain;image-rendering:pixelated;' +
             (!appeared ? 'filter:brightness(.35);' : (isFainted ? 'filter:grayscale(1);opacity:.6;' : ''));
         if (data) { try { setPokemonSprite(img, { id: data.id, _shinySoundPlayed: true }); } catch (e) {} }  // 静止画で始めて、取得でき次第GIFに切り替わる
         const name = document.createElement('div');
-        name.style.cssText = 'font-size:11px;line-height:1.5;font-weight:900;text-align:center;';
+        name.style.cssText = 'font-size:13px;line-height:1.4;font-weight:800;text-align:center;';
         name.textContent = data ? data.name : '？';
         const state = document.createElement('div');
-        state.style.cssText = 'font-size:9px;';
+        state.style.cssText = 'font-size:11px;font-weight:600;';
         state.textContent = !data ? '' : isFainted ? 'ひんし' : isActive ? 'たたかっている' : appeared ? 'ひかえ' : 'まだ でていない';
         cell.append(img, name, state);
         list.appendChild(cell);
@@ -10797,30 +10802,42 @@ function askGigantamaxChoice(pokemon, opts = {}) {
     return new Promise(resolve => {
         const gm = getGmaxData(pokemon);
         const dark = document.body.classList.contains('dark-mode');
+        const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:12px;';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:12px;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans JP","Yu Gothic",sans-serif;';
+        // 「場の状態」パネルや対戦画面のカードと同じ：白地・角丸・細めの黒枠
         const box = document.createElement('div');
-        box.style.cssText = `max-width:430px;width:100%;border:4px solid ${dark ? '#6aa6ff' : '#1f2937'};border-radius:10px;padding:14px;font-size:14px;line-height:1.6;box-shadow:0 8px 30px rgba(0,0,0,.5);background:${dark ? '#1f2a3a' : '#ffffff'};color:${dark ? '#e5edf8' : '#111827'};`;
+        box.style.cssText = `max-width:430px;width:100%;border:2px solid ${dark ? '#6aa6ff' : '#1e293b'};border-radius:14px;padding:16px;font-size:14px;line-height:1.7;box-shadow:0 14px 38px rgba(0,0,0,.28);background:${dark ? '#1f2a3a' : '#ffffff'};color:${dark ? '#e5edf8' : '#183153'};`;
         const title = document.createElement('div');
-        title.style.cssText = 'font-weight:700;margin-bottom:6px;font-size:15px;';
+        title.style.cssText = `font-weight:800;font-size:16px;margin-bottom:10px;padding-bottom:8px;border-bottom:4px solid #fbbf24;color:${dark ? '#bfdbfe' : '#174a82'};`;
         title.textContent = `${pokemon.name} は キョダイマックスできる！`;
         const body = document.createElement('div');
-        body.style.cssText = 'margin-bottom:12px;';
-        body.innerHTML = `${selectionMode ? 'ダイマックスしたとき、' : ''}ダイマックス中の わざを キョダイマックスわざに しますか？<br>・<b>${gm.type}</b>タイプの わざが <b>${gm.name}</b> に なります<br>・こうか：${gm.label}`;
+        body.style.cssText = 'margin-bottom:14px;';
+        const intro = `${selectionMode ? 'ダイマックスしたとき、' : ''}ダイマックス中の わざを キョダイマックスわざに しますか？`;
+        const infoBg = dark ? '#16202e' : '#f1f7ff';
+        const infoBorder = dark ? '#3b5878' : '#d6e6fa';
+        const labelColor = dark ? '#9fb7d4' : '#355575';
+        body.innerHTML = `<div style="margin-bottom:8px;">${esc(intro)}</div>` +
+            `<div style="padding:8px 10px;background:${infoBg};border:1px solid ${infoBorder};border-radius:9px;">` +
+            `<div style="display:flex;gap:8px;"><b style="flex:none;min-width:4.5em;color:${labelColor};">わざ</b><span>${esc(gm.type)}タイプの わざが <b>${esc(gm.name)}</b> に なります</span></div>` +
+            `<div style="display:flex;gap:8px;"><b style="flex:none;min-width:4.5em;color:${labelColor};">こうか</b><span>${esc(gm.label)}</span></div>` +
+            `</div>`;
         const btnWrap = document.createElement('div');
-        btnWrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
+        btnWrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
         const done = (v) => { document.removeEventListener('keydown', onKey); overlay.remove(); resolve(v); };
         const onKey = (e) => { if (e.key === 'Escape' && !selectionMode) done('cancel'); };
-        const mk = (text, bg, value) => {
+        // ボタンは他の画面と同じ btn-primary（黄＝主役）/ btn-neutral（灰白＝その他）
+        const mk = (text, cls, value) => {
             const b = document.createElement('button');
             b.type = 'button';
             b.textContent = text;
-            b.style.cssText = `padding:8px 10px;border:2px solid #1f2937;border-radius:6px;font-weight:700;cursor:pointer;background:${bg};color:#111827;`;
+            b.className = cls;
+            b.style.cssText = 'width:100%;border:2px solid #111827;';
             b.onclick = () => done(value);
             return b;
         };
-        btnWrap.append(mk('キョダイマックスする', '#fbbf24', 'gmax'), mk('ふつうの ダイマックスにする', '#a7f3d0', 'normal'));
-        if (!selectionMode) btnWrap.append(mk('もどる', '#e5e7eb', 'cancel'));
+        btnWrap.append(mk('キョダイマックスする', 'btn-primary', 'gmax'), mk('ふつうの ダイマックスにする', 'btn-neutral', 'normal'));
+        if (!selectionMode) btnWrap.append(mk('もどる', 'btn-neutral', 'cancel'));
         box.append(title, body, btnWrap);
         overlay.appendChild(box);
         overlay.addEventListener('click', (e) => { if (e.target === overlay && !selectionMode) done('cancel'); });
