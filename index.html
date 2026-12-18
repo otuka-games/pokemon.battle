@@ -873,6 +873,8 @@
         body.dark-mode #selection-tooltip .ibc-mega .ibc-name, body.dark-mode #player-tooltip .ibc-mega .ibc-name, body.dark-mode #opponent-tooltip .ibc-mega .ibc-name { color:#c4b5fd !important; }
         body.dark-mode #selection-tooltip .ibc-type.text-white, body.dark-mode #player-tooltip .ibc-type.text-white, body.dark-mode #opponent-tooltip .ibc-type.text-white, body.dark-mode #selection-tooltip .ibc-now, body.dark-mode #player-tooltip .ibc-now, body.dark-mode #opponent-tooltip .ibc-now { color:#fff !important; }
         body.dark-mode #selection-tooltip .ibc-type.text-black, body.dark-mode #player-tooltip .ibc-type.text-black, body.dark-mode #opponent-tooltip .ibc-type.text-black { color:#000 !important; }
+        /* ダークモードでもノーマル(灰色)タイプのチップは明るい地色＋濃い字にして読みやすくする */
+        body.dark-mode .ibc-type.bg-gray-200, body.dark-mode .ibc-type.bg-gray-100 { background-color:#e5e7eb !important; color:#111827 !important; }
         .pokemon-card {
             border:1px solid #d2e2f5 !important; border-radius:10px !important;
             box-shadow:none !important; transition:border-color .15s,background .15s;
@@ -3948,7 +3950,7 @@ function updateBattleNameLabel(pokemon, nameEl, shownName = null) {
         badge.style.color = '#ffffff';
         badge.style.fontSize = '0.58rem';
         badge.style.whiteSpace = 'nowrap';
-        badge.textContent = `ダイマックス ${pokemon.dynamaxTurns}`;
+        badge.textContent = `${pokemon.gmaxActive ? 'キョダイマックス' : 'ダイマックス'} ${pokemon.dynamaxTurns}`;
         nameEl.appendChild(badge);
     }
 }
@@ -4169,7 +4171,7 @@ function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations
         pokemon.teraActive = false;
         pokemon.teraUsed = false;
         pokemon.pendingTera = false;
-        pokemon.dynamaxActive = false;
+        pokemon.dynamaxActive = false; pokemon.gmaxActive = false; pokemon.pendingGmax = false;
         pokemon.pendingDynamax = false;
         pokemon.dynamaxUsed = false;
         pokemon.dynamaxTurns = 0;
@@ -4516,6 +4518,7 @@ function onlineGuestSendMove(moveIndex, options = {}) {
     const useMega = !!playerPokemon.pendingMega;
     const useTera = !!playerPokemon.pendingTera;
     const useDynamax = !!playerPokemon.pendingDynamax;
+    const useGmax = !!playerPokemon.pendingGmax;
 
     onlineWaitingForRemote = true;
     onlineGuestActedTurn = currentTurn;
@@ -4528,6 +4531,7 @@ function onlineGuestSendMove(moveIndex, options = {}) {
         useMega,
         useTera,
         useDynamax,
+        useGmax,
         teraType: playerPokemon.teraType,
         useZMove: !!options.useZMove
     });
@@ -4574,7 +4578,7 @@ function onlineGuestSendSwitch(index) {
     if (onlineWaitingForRemote && !forcedSwitch) return;
     // かげふみ：自発的な交代はできない
     if (!forcedSwitch && isTrappedByShadowTag(playerPokemon, opponentPokemon)) {
-        showMessage(`${playerPokemon.name} は かげを ふまれていて\nにげられない！`);
+        showMessage(`${playerPokemon.name} は ${trapReasonText(playerPokemon)}\nにげられない！`);
         return;
     }
 
@@ -4852,7 +4856,7 @@ function handleOnlineData(data) {
     } else if (data.type === 'action') {
         if (data.actionType === 'move') {
             if (!Number.isInteger(data.moveIndex) || data.moveIndex < 0 || data.moveIndex > 15) return;
-            if (['useMega', 'useTera', 'useDynamax', 'useZMove'].some(key => data[key] !== undefined && typeof data[key] !== 'boolean')) return;
+            if (['useMega', 'useTera', 'useDynamax', 'useGmax', 'useZMove'].some(key => data[key] !== undefined && typeof data[key] !== 'boolean')) return;
             if (data.teraType !== undefined && (typeof data.teraType !== 'string' || data.teraType.length > 30)) return;
         } else if (data.actionType === 'switch') {
             if (!Number.isInteger(data.index) || data.index < 0 || data.index > 2) return;
@@ -7981,7 +7985,7 @@ function useZMove(pokemon){
         instance.teraActive = false;
         instance.teraUsed = false;
         instance.pendingTera = false;
-        instance.dynamaxActive = false;
+        instance.dynamaxActive = false; instance.gmaxActive = false; instance.pendingGmax = false;
         instance.pendingDynamax = false;
         instance.dynamaxUsed = false;
         instance.dynamaxTurns = 0;
@@ -7992,7 +7996,7 @@ function useZMove(pokemon){
         instance.status = null;
         instance.statusTurns = 0;
         instance.auroraVeil = 0;
-        instance.yawnTurns = 0; instance.cursed = false;
+        instance.yawnTurns = 0; instance.gmaxTrap = null; instance.cursed = false;
         instance.isUsingSleepTalk = false;
         instance.lastDamageTaken = 0;
         instance.lastDamageCategory = null;
@@ -9281,6 +9285,7 @@ function startGame(difficultyLevel) {
     playerStealthRock = false;
     opponentStealthRock = false;
     playerSpikes = 0; opponentSpikes = 0; playerWish = null; opponentWish = null;
+    gmaxDot = { player: [], opponent: [] };
 
     // ========================================================
     // 3匹のチームを作成
@@ -10567,6 +10572,227 @@ const DYNAMAX_MOVE_EFFECTS = {
     'フェアリー': { label: 'ミストフィールドにする' }
 };
 
+
+// ============================================================
+// キョダイマックス（ダイマックスルールON時、対応ポケモンのみ）
+// ============================================================
+// 技のタイプが type と一致するダイマックスわざだけが、キョダイわざに置き換わる。
+const GMAX_DATA = {
+    'venusaur':            { name: 'キョダイベンタツ', type: 'くさ',   kind: 'dot',          label: '4ターンのあいだ、相手の場の くさタイプ以外のポケモンに 毎ターン 最大HPの1/6ダメージ' },
+    'charizard':           { name: 'キョダイゴクエン', type: 'ほのお', kind: 'dot',          label: '4ターンのあいだ、相手の場の ほのおタイプ以外のポケモンに 毎ターン 最大HPの1/6ダメージ' },
+    'blastoise':           { name: 'キョダイホウゲキ', type: 'みず',   kind: 'dot',          label: '4ターンのあいだ、相手の場の みずタイプ以外のポケモンに 毎ターン 最大HPの1/6ダメージ' },
+    'gengar':              { name: 'キョダイゲンエイ', type: 'ゴースト', kind: 'terror',     label: '相手を にげられなくする（ゴーストタイプには きかない）' },
+    'snorlax':             { name: 'キョダイサイセイ', type: 'ノーマル', kind: 'replenish',  label: '50%の確率で、使った きのみを とりもどす' },
+    'rillaboom':           { name: 'キョダイコランダ', type: 'くさ',   kind: 'ignoreAbility', label: '相手の とくせいに じゃまされず こうげきする' },
+    'cinderace':           { name: 'キョダイカキュウ', type: 'ほのお', kind: 'ignoreAbility', label: '相手の とくせいに じゃまされず こうげきする' },
+    'corviknight':         { name: 'キョダイフウゲキ', type: 'ひこう', kind: 'windRage',     label: '相手の場の かべと、両方の場の ステルスロック・まきびし・フィールドを とりのぞく' },
+    'sandaconda':          { name: 'キョダイサジン',   type: 'じめん', kind: 'sandblast',    label: '4〜5ターン、相手を とじこめて 毎ターン 最大HPの1/8ダメージ' },
+    'grimmsnarl':          { name: 'キョダイスイミン', type: 'あく',   kind: 'snooze',       label: '50%の確率で 相手を ねむけ状態にする' },
+    'urshifu':             { name: 'キョダイイチゲキ', type: 'あく',   kind: 'bypassGuard',  label: 'ダイウォールで ふせがれない' },
+    'urshifu-rapidstrike': { name: 'キョダイレンゲキ', type: 'みず',   kind: 'bypassGuard',  label: 'ダイウォールで ふせがれない' }
+};
+// 相手側の場に残るキョダイわざ（毎ターンダメージ）
+let gmaxDot = { player: [], opponent: [] };
+
+function getGmaxData(pokemon) { return pokemon ? (GMAX_DATA[pokemon.id] || null) : null; }
+function canGigantamax(pokemon) { return !!(dynamaxRuleEnabled && getGmaxData(pokemon)); }
+function gmaxBattleTypes(pokemon) {
+    const t = pokemon?.teraActive ? [pokemon.teraType] : (Array.isArray(pokemon?.types) ? pokemon.types : [pokemon?.types]);
+    return t.filter(Boolean);
+}
+// キョダイゲンエイ／キョダイサジンで とじこめられているか
+function gmaxTrapActive(pokemon) {
+    const t = pokemon?.gmaxTrap;
+    if (!t) return false;
+    const by = t.by;
+    if (!by || by.currentHp <= 0) return false;
+    if (by !== playerPokemon && by !== opponentPokemon) return false;
+    if (pokemon !== playerPokemon && pokemon !== opponentPokemon) return false;
+    if (t.turns !== null && t.turns <= 0) return false;
+    return true;
+}
+function trapReasonText(pokemon) {
+    if (pokemon && pokemon.gmaxTrap && gmaxTrapActive(pokemon)) {
+        return pokemon.gmaxTrap.kind === 'sandblast' ? 'すなあらしに とじこめられていて' : 'キョダイマックスわざで とらわれていて';
+    }
+    return 'かげを ふまれていて';
+}
+
+// キョダイわざの使用中だけ、相手の特性／ダイウォールを無効にする。戻り値の関数で元に戻す。
+function beginGmaxAttackConditions(attacker, defender, move) {
+    const gm = move?.isGmaxMove ? GMAX_DATA[move.gmaxId] : null;
+    if (!gm || !defender || attacker === defender) return () => {};
+    const undo = [];
+    if (gm.kind === 'ignoreAbility' && defender.ability) {
+        const saved = defender.ability;
+        defender.ability = '';
+        undo.push(() => { if (defender.ability === '') defender.ability = saved; });
+    }
+    if (gm.kind === 'bypassGuard' && defender.isMaxGuard) {
+        const prot = defender.isProtected, guard = defender.isMaxGuard;
+        defender.isProtected = false;
+        defender.isMaxGuard = false;
+        undo.push(() => { defender.isProtected = prot; defender.isMaxGuard = guard; });
+    }
+    return () => undo.forEach(f => { try { f(); } catch (e) {} });
+}
+
+async function applyGmaxMoveEffect(attacker, defender, move) {
+    const gm = GMAX_DATA[move.gmaxId];
+    if (!gm) return;
+    const attackerIsPlayer = attacker === playerPokemon;
+    const foeSide = attackerIsPlayer ? 'opponent' : 'player';
+    const foeLabel = attackerIsPlayer ? 'あいて' : 'こちら';
+    const alive = !!(defender && defender.currentHp > 0 && attacker !== defender);
+    const foeName = (p) => (p === opponentPokemon ? 'あいての ' : '') + p.name;
+    switch (gm.kind) {
+        case 'dot': {
+            const list = gmaxDot[foeSide];
+            if (list.some(d => d.name === gm.name)) break;
+            list.push({ name: gm.name, immuneType: gm.type, turns: 4 });
+            await showMessage(`${foeLabel}の ばが ${gm.name}に つつまれた！`);
+            break;
+        }
+        case 'terror': {
+            if (!alive) break;
+            if (gmaxBattleTypes(defender).includes('ゴースト')) { await showMessage(`${foeName(defender)} には きかなかった！`); break; }
+            if (gmaxTrapActive(defender)) break;
+            defender.gmaxTrap = { by: attacker, kind: 'terror', turns: null };
+            await showMessage(`${foeName(defender)} は にげられなくなった！`);
+            break;
+        }
+        case 'sandblast': {
+            if (!alive) break;
+            if (gmaxTrapActive(defender)) break;
+            defender.gmaxTrap = { by: attacker, kind: 'sandblast', turns: Math.random() < 0.5 ? 4 : 5 };
+            await showMessage(`${foeName(defender)} は すなあらしに とじこめられた！`);
+            break;
+        }
+        case 'replenish': {
+            if (Math.random() < 0.5 && attacker.item && attacker.item.used && /実$/.test(attacker.item.name || '')) {
+                attacker.item.used = false;
+                await showMessage(`${attacker.name} は ${attacker.item.name}を とりもどした！`);
+            }
+            break;
+        }
+        case 'windRage': {
+            const foe = defender || (attackerIsPlayer ? opponentPokemon : playerPokemon);
+            let removed = false;
+            for (const [key, label] of [['reflectTurns', 'リフレクター'], ['lightScreenTurns', 'ひかりのかべ'], ['auroraVeil', 'オーロラベール']]) {
+                if (foe && foe[key] > 0) { foe[key] = 0; removed = true; await showMessage(`${label}が かぜに ふきとばされた！`); }
+            }
+            if (playerStealthRock || opponentStealthRock || playerSpikes > 0 || opponentSpikes > 0) {
+                playerStealthRock = false; opponentStealthRock = false; playerSpikes = 0; opponentSpikes = 0;
+                removed = true;
+                await showMessage('ステルスロックや まきびしが かぜで ふきとんだ！');
+            }
+            if (field && field.type !== 'none') {
+                field = { type: 'none', turns: 0 };
+                removed = true;
+                await showMessage('フィールドの こうかが ふきとんだ！');
+            }
+            if (!removed) { /* 何も無ければ追加効果なし */ }
+            break;
+        }
+        case 'snooze': {
+            if (!alive || Math.random() >= 0.5) break;
+            if ((field?.type === 'misty' || field?.type === 'electric') && typeof isPokemonGrounded === 'function' && isPokemonGrounded(defender)) {
+                await showMessage('フィールドに まもられている！'); break;
+            }
+            if (defender.status !== null && defender.status !== undefined) break;
+            if (defender.yawnTurns > 0) break;
+            if (['ふみん', 'やるき', 'きよめのしお'].includes(defender.ability)) { await showMessage(`${foeName(defender)} には きかなかった！`); break; }
+            defender.yawnTurns = 2;
+            await showMessage(`${foeName(defender)} は ねむけに おそわれた！`);
+            break;
+        }
+        case 'ignoreAbility':
+        case 'bypassGuard':
+        default:
+            break;
+    }
+}
+
+// ターン終了時：キョダイベンタツ／ゴクエン／ホウゲキ（毎ターン1/6）とキョダイサジン（毎ターン1/8）
+async function gmaxResidualEffect(pokemon, isPlayer) {
+    if (!pokemon) return false;
+    const sideKey = isPlayer ? 'player' : 'opponent';
+    const list = gmaxDot[sideKey] || [];
+    const prefix = isPlayer ? '' : 'あいての ';
+    if (list.length && pokemon.currentHp > 0) {
+        for (const dot of list) {
+            if (pokemon.currentHp <= 0) break;
+            if (gmaxBattleTypes(pokemon).includes(dot.immuneType)) continue;
+            const dmg = Math.max(1, Math.floor(pokemon.maxHp / 6));
+            pokemon.currentHp = Math.max(0, pokemon.currentHp - dmg);
+            updateHpBars();
+            await showMessage(`${prefix}${pokemon.name} は ${dot.name}の ダメージを うけた！`);
+            if (await checkFainted(pokemon, isPlayer)) return true;
+        }
+    }
+    // 残りターンは、場ごとに1ターンにつき1回だけ減らす
+    for (const dot of [...list]) {
+        dot.turns--;
+        if (dot.turns <= 0) {
+            gmaxDot[sideKey] = gmaxDot[sideKey].filter(d => d !== dot);
+            await showMessage(`${isPlayer ? 'こちら' : 'あいて'}の ばの ${dot.name}の こうかが きれた！`);
+        }
+    }
+    const t = pokemon.gmaxTrap;
+    if (t && t.kind === 'sandblast') {
+        if (!gmaxTrapActive(pokemon)) { pokemon.gmaxTrap = null; }
+        else if (pokemon.currentHp > 0) {
+            const dmg = Math.max(1, Math.floor(pokemon.maxHp / 8));
+            pokemon.currentHp = Math.max(0, pokemon.currentHp - dmg);
+            updateHpBars();
+            await showMessage(`${prefix}${pokemon.name} は すなあらしの ダメージを うけた！`);
+            if (await checkFainted(pokemon, isPlayer)) return true;
+            t.turns--;
+            if (t.turns <= 0) {
+                pokemon.gmaxTrap = null;
+                await showMessage(`${prefix}${pokemon.name} は すなあらしから かいほうされた！`);
+            }
+        }
+    }
+    return false;
+}
+
+// ダイマックスを選んだとき：キョダイマックスするか確認する
+function askGigantamaxChoice(pokemon) {
+    return new Promise(resolve => {
+        const gm = getGmaxData(pokemon);
+        const dark = document.body.classList.contains('dark-mode');
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:12px;';
+        const box = document.createElement('div');
+        box.style.cssText = `max-width:430px;width:100%;border:4px solid ${dark ? '#6aa6ff' : '#1f2937'};border-radius:10px;padding:14px;font-size:14px;line-height:1.6;box-shadow:0 8px 30px rgba(0,0,0,.5);background:${dark ? '#1f2a3a' : '#ffffff'};color:${dark ? '#e5edf8' : '#111827'};`;
+        const title = document.createElement('div');
+        title.style.cssText = 'font-weight:700;margin-bottom:6px;font-size:15px;';
+        title.textContent = `${pokemon.name} は キョダイマックスできる！`;
+        const body = document.createElement('div');
+        body.style.cssText = 'margin-bottom:12px;';
+        body.innerHTML = `ダイマックス中の わざを キョダイマックスわざに しますか？<br>・<b>${gm.type}</b>タイプの わざが <b>${gm.name}</b> に なります<br>・こうか：${gm.label}`;
+        const btnWrap = document.createElement('div');
+        btnWrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
+        const done = (v) => { document.removeEventListener('keydown', onKey); overlay.remove(); resolve(v); };
+        const onKey = (e) => { if (e.key === 'Escape') done('cancel'); };
+        const mk = (text, bg, value) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = text;
+            b.style.cssText = `padding:8px 10px;border:2px solid #1f2937;border-radius:6px;font-weight:700;cursor:pointer;background:${bg};color:#111827;`;
+            b.onclick = () => done(value);
+            return b;
+        };
+        btnWrap.append(mk('キョダイマックスする', '#fbbf24', 'gmax'), mk('ふつうの ダイマックスにする', '#a7f3d0', 'normal'), mk('もどる', '#e5e7eb', 'cancel'));
+        box.append(title, body, btnWrap);
+        overlay.appendChild(box);
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) done('cancel'); });
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(overlay);
+    });
+}
+
 function changeStageByMaxMove(pokemon, stat, amount) {
     if (!pokemon) return false;
     if (!pokemon.statStages) pokemon.statStages = {};
@@ -10579,6 +10805,15 @@ function changeStageByMaxMove(pokemon, stat, amount) {
 async function applyDynamaxMoveEffect(attacker, defender, move) {
     if (!move?.isDynamaxMove || move._maxEffectApplied) return;
     move._maxEffectApplied = true;
+    if (move.isGmaxMove) {
+        // キョダイわざは、タイプ別のダイマックスわざの追加効果の代わりに専用効果を発動する。
+        await applyGmaxMoveEffect(attacker, defender, move);
+        if (typeof updateWeatherIndicator === 'function') updateWeatherIndicator();
+        if (typeof updateFieldIndicator === 'function') updateFieldIndicator();
+        await syncParadoxFieldBoost(playerPokemon);
+        await syncParadoxFieldBoost(opponentPokemon);
+        return;
+    }
     const type = move.type;
     const team = attacker === playerPokemon ? playerTeam : opponentTeam;
     const enemyTeam = attacker === playerPokemon ? opponentTeam : playerTeam;
@@ -10645,7 +10880,8 @@ const DYNAMAX_STRIPPED_MOVE_PROPS = [
     'isTrapMove',       // 拘束技
     'isburb',           // かみつき技判定
     'apiTarget', 'apiAilment', 'apiEffectChance', 'apiStatChanges', 'apiMetaCategory',
-    '_maxEffectApplied'
+    '_maxEffectApplied',
+    'isGmaxMove', 'gmaxId', 'effectLabel'
 ];
 function stripOriginalMoveEffects(move) {
     const copy = { ...move };
@@ -10666,7 +10902,11 @@ function makeDynamaxMove(pokemon, move) {
     const multiHitNames = ['スケイルショット','げきりゅうれんげきけん','みずしゅりけん','めったざし','ドラゴンアロー','ダブルパンツァー','すいりゅうれんだ','つららばり','ロックブラスト','タネマシンガン','ネズミざん','スイープビンタ','みだれづき','みだれひっかき','れんぞくパンチ','おうふくビンタ','タネマシンガン','ボーンラッシュ','ミサイルばり','とげキャノン','ダブルアタック','トリプルキック','トリプルアクセル'];
     // 連続技も元技のタイプに対応したダイマックスわざへ変換し、連続回数は適用しない。
     const originalMoveName = move.name;
-    return { ...stripOriginalMoveEffects(move), name: DYNAMAX_MOVE_NAMES[moveType] || 'ダイアタック', displayName: DYNAMAX_MOVE_NAMES[moveType] || 'ダイアタック', power: getDynamaxMovePower(move.name === 'おはかまいり' ? getLastRespectsPower(pokemon) : move.power, moveType), accuracy: 101, type: moveType, isDynamaxMove: true, originalMoveName, dynamicAppliedType: undefined, isMultiHit: false, isMaxGuard: false };
+    // キョダイマックス中は、該当タイプのわざだけキョダイわざになる。
+    const gmaxInfo = pokemon.gmaxActive ? GMAX_DATA[pokemon.id] : null;
+    const useGmaxMove = !!(gmaxInfo && gmaxInfo.type === moveType);
+    const maxMoveName = useGmaxMove ? gmaxInfo.name : (DYNAMAX_MOVE_NAMES[moveType] || 'ダイアタック');
+    return { ...stripOriginalMoveEffects(move), name: maxMoveName, displayName: maxMoveName, isGmaxMove: useGmaxMove, gmaxId: useGmaxMove ? pokemon.id : undefined, effectLabel: useGmaxMove ? gmaxInfo.label : undefined, power: getDynamaxMovePower(move.name === 'おはかまいり' ? getLastRespectsPower(pokemon) : move.power, moveType), accuracy: 101, type: moveType, isDynamaxMove: true, originalMoveName, dynamicAppliedType: undefined, isMultiHit: false, isMaxGuard: false };
 }
 
 async function activateDynamax(pokemon, isPlayer) {
@@ -10676,6 +10916,8 @@ async function activateDynamax(pokemon, isPlayer) {
     pokemon.dynamaxUsed = true;
     pokemon.pendingDynamax = false;
     pokemon.dynamaxActive = true;
+    pokemon.gmaxActive = !!(pokemon.pendingGmax && canGigantamax(pokemon));
+    pokemon.pendingGmax = false;
     await playBattleTransformationEffect('dynamax', pokemon);
     pokemon.dynamaxTurns = 3;
     pokemon.originalMaxHp = pokemon.maxHp / 2 === pokemon.originalMaxHp ? pokemon.originalMaxHp : pokemon.maxHp;
@@ -10687,7 +10929,7 @@ async function activateDynamax(pokemon, isPlayer) {
         document.getElementById('opponent-max-hp').textContent = pokemon.maxHp;
     }
     updateHpBars();
-    await showMessage(`${getShownName(pokemon)} は ダイマックスした！`);
+    await showMessage(pokemon.gmaxActive ? `${getShownName(pokemon)} は キョダイマックスした！` : `${getShownName(pokemon)} は ダイマックスした！`);
     return true;
 }
 
@@ -10708,14 +10950,16 @@ async function tickDynamaxTurns() {
 
 async function endDynamax(pokemon, isPlayer) {
     if (!pokemon || !pokemon.dynamaxActive) return;
-    pokemon.dynamaxActive = false;
+    const wasGmax = !!pokemon.gmaxActive;
+    pokemon.dynamaxActive = false; pokemon.gmaxActive = false; pokemon.pendingGmax = false;
+    pokemon.gmaxActive = false;
     pokemon.dynamaxTurns = 0;
     pokemon.maxHp = pokemon.originalMaxHp || Math.floor(pokemon.maxHp / 2);
     pokemon.currentHp = pokemon.currentHp <= 0 ? 0 : Math.min(pokemon.maxHp, Math.ceil(pokemon.currentHp / 2));
     if (isPlayer) player.maxHpEl.textContent = pokemon.maxHp;
     else document.getElementById('opponent-max-hp').textContent = pokemon.maxHp;
     updateHpBars();
-    await showMessage(`${getShownName(pokemon)} の ダイマックスが とけた！`);
+    await showMessage(wasGmax ? `${getShownName(pokemon)} の キョダイマックスが とけた！` : `${getShownName(pokemon)} の ダイマックスが とけた！`);
 }
 
 function appendSpecialButton(btn) {
@@ -10820,7 +11064,7 @@ button.className =
 
         button.onmouseover = (e) => {
     moveTooltip.innerHTML = playerPokemon.dynamaxActive
-        ? `<strong>${displayedMove.displayName || displayedMove.name}</strong><br>元の技：${move.name}<br>威力：${displayedMove.power}<br>追加効果：${DYNAMAX_MOVE_EFFECTS[displayedMove.type]?.label || 'ダイマックスわざの効果'}`
+        ? `<strong>${displayedMove.displayName || displayedMove.name}</strong><br>元の技：${move.name}<br>威力：${displayedMove.power}<br>追加効果：${displayedMove.effectLabel || DYNAMAX_MOVE_EFFECTS[displayedMove.type]?.label || 'ダイマックスわざの効果'}`
         : getMoveTooltipContent(move);
     moveTooltip.style.display = 'block';
 
@@ -10880,21 +11124,30 @@ if (
     // ダイマックス：チームで1回、3ターン。技を選ぶときに発動を予約する。
     if (dynamaxRuleEnabled && !playerPokemon.dynamaxUsed && !playerPokemon.dynamaxActive) {
         const dynamaxBtn = document.createElement('button');
-        dynamaxBtn.textContent = playerPokemon.pendingDynamax ? 'ダイマックスを取りやめる' : 'ダイマックス';
+        dynamaxBtn.textContent = playerPokemon.pendingDynamax ? (playerPokemon.pendingGmax ? 'キョダイマックスを取りやめる' : 'ダイマックスを取りやめる') : 'ダイマックス';
         dynamaxBtn.className = 'btn-accent border-2 border-gray-800 rounded p-1';
-        dynamaxBtn.onclick = () => {
+        dynamaxBtn.onclick = async () => {
             if (isBattleInProgress || (onlineMode && onlineWaitingForRemote)) return;
             // もう一度押した場合は、技を選ぶ前のダイマックス予約を解除する。
-            playerPokemon.pendingDynamax = !playerPokemon.pendingDynamax;
+            const turningOn = !playerPokemon.pendingDynamax;
+            if (turningOn && canGigantamax(playerPokemon)) {
+                // キョダイマックスできるポケモンは、キョダイわざにするかを確認する。
+                const choice = await askGigantamaxChoice(playerPokemon);
+                if (choice === 'cancel') return;
+                playerPokemon.pendingGmax = (choice === 'gmax');
+            } else {
+                playerPokemon.pendingGmax = false;
+            }
+            playerPokemon.pendingDynamax = turningOn;
             updateMoves();
             if (playerPokemon.pendingDynamax) {
                 battleMenu.style.display = 'none';
                 movesContainer.style.display = 'grid';
-                messageText.textContent = `${getShownName(playerPokemon)} は ダイマックスする準備をした！ 技を選んでください。`;
+                messageText.textContent = `${getShownName(playerPokemon)} は ${playerPokemon.pendingGmax ? 'キョダイマックス' : 'ダイマックス'}する準備をした！ 技を選んでください。`;
             } else {
                 battleMenu.style.display = 'grid';
                 movesContainer.style.display = 'none';
-                messageText.textContent = 'ダイマックスを とりやめた！';
+                messageText.textContent = 'ダイマックスを とりやめた！'; playerPokemon.pendingGmax = false;
             }
         };
         appendSpecialButton(dynamaxBtn);
@@ -11633,7 +11886,7 @@ playerPokemon =
     // 交代先のポケモンは、このターンまだ行動していない
     playerPokemon.hasMoved = false;
     playerPokemon.selectedMove = null;
-    playerPokemon.yawnTurns = 0; playerPokemon.cursed = false;
+    playerPokemon.yawnTurns = 0; playerPokemon.gmaxTrap = null; playerPokemon.cursed = false;
     playerPokemon.isFlinched = false;
 
     // 交代したら「まもる」の連続使用判定をリセット
@@ -11701,7 +11954,7 @@ function showSwitchSelection() {
 
     // かげふみ：相手が かげふみ なら交代できない
     if (isTrappedByShadowTag(playerPokemon, opponentPokemon)) {
-        showMessage(`${playerPokemon.name} は かげを ふまれていて\nにげられない！`);
+        showMessage(`${playerPokemon.name} は ${trapReasonText(playerPokemon)}\nにげられない！`);
         return;
     }
 
@@ -11929,7 +12182,7 @@ updateStatusMarkers();
 // 交代して出てきたポケモンは、このターンまだ行動していない
 playerPokemon.hasMoved = false;
 playerPokemon.selectedMove = null;
-    playerPokemon.yawnTurns = 0; playerPokemon.cursed = false;
+    playerPokemon.yawnTurns = 0; playerPokemon.gmaxTrap = null; playerPokemon.cursed = false;
 
     // 交代したら「まもる」の連続使用判定をリセット
 playerPokemon.protectUsed = false;
@@ -12184,7 +12437,7 @@ opponentPokemon.lastDamageCategory = null;
 opponentPokemon.lastAttacker = null;
 opponentPokemon.pendingMega = false;
 opponentPokemon.protectUsed = false;
-    opponentPokemon.yawnTurns = 0; opponentPokemon.cursed = false;
+    opponentPokemon.yawnTurns = 0; opponentPokemon.gmaxTrap = null; opponentPokemon.cursed = false;
 
     const opponentShown =
         opponentPokemon.disguiseData ||
@@ -12297,7 +12550,7 @@ if (difficulty === "online" && onlineRole === "host") {
 
     if (remoteAction.actionType === 'switch' && isTrappedByShadowTag(opponentPokemon, playerPokemon)) {
         // かげふみで交代できない：交代は無効にして、技を使ったことにする
-        await showMessage(`あいての ${opponentPokemon.name} は\nかげを ふまれていて にげられない！`);
+        await showMessage(`あいての ${opponentPokemon.name} は\n${trapReasonText(opponentPokemon)} にげられない！`);
         opponentMove = getOpponentMove();
     } else if (remoteAction.actionType === 'switch') {
         opponentSwitched = await executeOpponentAISwitch(remoteAction.index);
@@ -12322,6 +12575,7 @@ if (difficulty === "online" && onlineRole === "host") {
         // ダイマックス予約は、こだわり系の技固定の判定より先に反映する。
         if (dynamaxRuleEnabled && remoteAction.useDynamax && !opponentPokemon.dynamaxUsed && !opponentPokemon.dynamaxActive) {
             opponentPokemon.pendingDynamax = true;
+            opponentPokemon.pendingGmax = !!remoteAction.useGmax && canGigantamax(opponentPokemon);
         }
 
         if (hasChoiceItem(opponentPokemon)) {
@@ -12421,6 +12675,7 @@ if (playerPokemon.pendingDynamax) {
     await activateDynamax(playerPokemon, true);
 }
 if (opponentPokemon.pendingDynamax) {
+    if (difficulty !== "online" && canGigantamax(opponentPokemon)) opponentPokemon.pendingGmax = true;
     await activateDynamax(opponentPokemon, false);
 }
 
@@ -15214,6 +15469,12 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
 
     // かげふみ：ゴーストタイプ・かげふみ持ち・きれいなぬけがら持ちは影響を受けない
     function isTrappedByShadowTag(pokemon, foe) {
+        // キョダイゲンエイ／キョダイサジンによる とじこめ（ゴースト・きれいなぬけがらは対象外）
+        if (pokemon && pokemon.gmaxTrap && gmaxTrapActive(pokemon)) {
+            if (gmaxBattleTypes(pokemon).includes('ゴースト')) return false;
+            if (pokemon.item?.name === 'きれいなぬけがら') return false;
+            return true;
+        }
         if (!pokemon || !foe || foe.currentHp <= 0) return false;
         if (foe.ability !== 'かげふみ' || pokemon.ability === 'かげふみ') return false;
         const types = pokemon.teraActive ? [pokemon.teraType] : (Array.isArray(pokemon.types) ? pokemon.types : [pokemon.types]);
@@ -15304,7 +15565,10 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
     }
 
     async function handleAttack(attacker, defender, move, isFirstAttacker) {
-        if (itemHookDepth > 0) return await handleAttackCore(attacker, defender, move, isFirstAttacker);
+        if (itemHookDepth > 0) {
+            const endGmaxNested = beginGmaxAttackConditions(attacker, defender, move);
+            try { return await handleAttackCore(attacker, defender, move, isFirstAttacker); } finally { endGmaxNested(); }
+        }
         // ギガインパクトの反動：次のターンは動けない（選んだ技のPPは消費しない）
         if (attacker && attacker.rechargeTurn === currentTurn) {
             attacker.rechargeTurn = null;
@@ -15330,9 +15594,11 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         // オーバーヒート等、技を使った側自身の能力ダウンも記録する。
         const attackerStagesBefore = attacker && attacker.statStages ? { ...attacker.statStages } : null;
         let result;
+        const endGmaxConditions = beginGmaxAttackConditions(attacker, defender, move);
         try {
             result = await handleAttackCore(attacker, defender, move, isFirstAttacker);
         } finally {
+            endGmaxConditions();
             itemHookDepth--;
         }
         await applyPostAttackAbilityHooks(attacker, defender, move, hpBefore, abilityStatusBefore);
@@ -18189,7 +18455,7 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
         if (pokemon && pokemon.ability === 'さいせいりょく' && pokemon.currentHp > 0) {
             pokemon.currentHp = Math.min(pokemon.maxHp, pokemon.currentHp + Math.floor(pokemon.maxHp / 3));
         }
-        if (pokemon) { pokemon.saltCured = false; pokemon.disabledMove = null; pokemon.flashFireBoost = false; pokemon.cursed = false; pokemon.yawnTurns = 0; }
+        if (pokemon) { pokemon.saltCured = false; pokemon.disabledMove = null; pokemon.flashFireBoost = false; pokemon.cursed = false; pokemon.yawnTurns = 0; pokemon.gmaxTrap = null; }
     }
 
     async function applySpikesOnEntry(pokemon) {
@@ -19100,6 +19366,8 @@ if (await handleYawnEffect(opponentPokemon)) return true;
         if (await applyCurse(opponentPokemon, false)) return true;
         if (await handleStatusDamage(playerPokemon, true)) return true;
         if (await handleStatusDamage(opponentPokemon, false)) return true;
+        if (await gmaxResidualEffect(playerPokemon, true)) return true;
+        if (await gmaxResidualEffect(opponentPokemon, false)) return true;
         if (await applyBerryBasketEffect(playerPokemon, true)) return true;
         if (await applyBerryBasketEffect(opponentPokemon, false)) return true;
         await applySpeedBoost(playerPokemon);
@@ -22059,13 +22327,14 @@ function updateFieldIndicator() {
         if (pokemon.volatileStatus?.seeded || pokemon.seeded) conditions.push('やどりぎのタネ');
         if (pokemon.yawnTurns > 0) conditions.push('ねむけ');
         if (pokemon.cursed) conditions.push('のろい');
+        if (pokemon.gmaxTrap && gmaxTrapActive(pokemon)) conditions.push(pokemon.gmaxTrap.kind === 'sandblast' ? 'すなあらしに とじこめられ' : 'にげられない');
         if (pokemon.isFlinched) conditions.push('ひるみ');
         const stages = Object.keys(FS_STAT_NAMES).filter(k => pokemon.statStages && pokemon.statStages[k])
             .map(k => `<span class="fs-chip ${pokemon.statStages[k] > 0 ? 'up' : 'down'}">${FS_STAT_NAMES[k]}${pokemon.statStages[k] > 0 ? '+' : ''}${pokemon.statStages[k]}</span>`).join('');
         const forms = [];
         if (pokemon.teraActive || pokemon.stellarActive) forms.push(`テラスタル中（${fsEsc(pokemon.teraType || '')}）`);
         if (pokemon.megaEvolved) forms.push('メガシンカ済み');
-        if (pokemon.dynamaxActive) forms.push(`ダイマックス中（残り${pokemon.dynamaxTurns}ターン）`);
+        if (pokemon.dynamaxActive) forms.push(`${pokemon.gmaxActive ? 'キョダイマックス' : 'ダイマックス'}中（残り${pokemon.dynamaxTurns}ターン）`);
         const screens = [['auroraVeil', 'オーロラベール'], ['reflectTurns', 'リフレクター'], ['lightScreenTurns', 'ひかりのかべ']]
             .filter(([k]) => pokemon[k] > 0).map(([k, n]) => `<span class="fs-chip">${n}（残り${pokemon[k]}ターン）</span>`).join('');
 
@@ -22113,6 +22382,8 @@ function updateFieldIndicator() {
             out += row('ステルスロック', rock ? 'あり' : 'なし');
             out += row('まきびし', spikes > 0 ? `あり（${spikes}層）` : 'なし');
             out += row('ねがいごと', wish ? 'あり' : 'なし');
+            const gdots = gmaxDot[isPlayer ? 'player' : 'opponent'] || [];
+            if (gdots.length) out += row('キョダイわざ', gdots.map(d => `<span class="fs-chip">${fsEsc(d.name)}（残り${d.turns}ターン）</span>`).join(''));
             out += buildBenchHtml(team, active, isPlayer);
             return out;
         };
