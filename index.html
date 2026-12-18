@@ -8044,6 +8044,7 @@ function useZMove(pokemon){
         instance.stealthRock = false;
         instance.isShiny = Math.random() < 0.001;
         instance.isRampaging = false;
+        instance.chargingMoveName = null;
         instance.rampageTurns = 0;
         instance.isConfused = false;
         instance.confusionTurns = 0;
@@ -11914,7 +11915,7 @@ async function executeUTurnSwitch(newIndex) {
     oldPokemon.seeded = false;
     oldPokemon.seedSource = null;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
-oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null;
+oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null; oldPokemon.chargingMoveName = null;
 
 await showMessage(
     `${getShownName(oldPokemon)} を ひっこめた！`
@@ -12203,7 +12204,7 @@ oldPokemon.seeded = false;
 oldPokemon.seedSource = null;
 if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
 // こだわり系アイテムの技固定は、交代した時点で解除する。
-oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null;
+oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null; oldPokemon.chargingMoveName = null;
 
 await showMessage(
     `${getShownName(oldPokemon)} を ひっこめた！`
@@ -12435,7 +12436,7 @@ async function executeOpponentAISwitch(newIndex) {
     oldPokemon.seeded = false;
     oldPokemon.seedSource = null;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, false);
-    oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null;
+    oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null; oldPokemon.chargingMoveName = null;
 
 await showMessage(
     `あいて は ${getShownName(oldPokemon)} を ひっこめた！`
@@ -12569,6 +12570,8 @@ opponentPokemon.hasMoved = false;
         if (playerPokemon.isRampaging) {
             playerPokemon.rampageTurns--;
            playerMove = playerPokemon.moves.find(m => m.name === "げきりん");
+        } else if (playerPokemon.chargingMoveName && playerMove.name === playerPokemon.chargingMoveName) {
+             // 溜めた技を撃つ2ターン目はPPを消費しない
         } else {
              playerMove.currentPp--;
              applyPressureExtraPp(playerPokemon, opponentPokemon, playerMove);
@@ -13035,7 +13038,15 @@ opponentSwitchedLastTurn = opponentSwitched;
 uTurnSwitched = false;
 turnCounter.textContent = `ターン: ${currentTurn}`;
         
-        if (playerPokemon.isRampaging && playerPokemon.currentHp > 0) {
+        const chargeContinueMove = (playerPokemon.chargingMoveName && !playerPokemon.isRampaging && playerPokemon.currentHp > 0)
+            ? playerPokemon.moves.find(m => m.name === playerPokemon.chargingMoveName) : null;
+        if (playerPokemon.chargingMoveName && !chargeContinueMove) playerPokemon.chargingMoveName = null;
+        if (chargeContinueMove) {
+            // 溜めた次のターンは技を選ばず、そのまま攻撃する
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            isBattleInProgress = false;
+            startBattleRound(chargeContinueMove);
+        } else if (playerPokemon.isRampaging && playerPokemon.currentHp > 0) {
             await new Promise(resolve => setTimeout(resolve, 1500));
             isBattleInProgress = false;
             // げきりんの連続使用中は、null ではなく固定された技を渡して次のターンへ進む。
@@ -15623,6 +15634,23 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
             return false;
         }
         if (await blockIfMoveDisabled(attacker, move)) return false;
+        // ソーラービーム：1ターン目は光を吸収するだけ、2ターン目に攻撃する溜め技。
+        // メガシンカしたメガニウム（とくせい メガソーラー）のときだけ溜めずに撃てる。
+        if (attacker && move) {
+            if (attacker.chargingMoveName) {
+                // 2ターン目：溜めておいた技を撃つ（選ばれていた技のPPは消費しない）
+                const chargedMove = Array.isArray(attacker.moves) ? attacker.moves.find(m => m && m.name === attacker.chargingMoveName) : null;
+                attacker.chargingMoveName = null;
+                if (chargedMove && chargedMove !== move) {
+                    if (typeof move.currentPp === 'number' && typeof move.pp === 'number' && move.currentPp < move.pp) move.currentPp++;
+                    move = chargedMove;
+                }
+            } else if (move.name === 'ソーラービーム' && attacker.ability !== 'メガソーラー') {
+                attacker.chargingMoveName = move.name;
+                await showMessage(`${getShownName(attacker)} は\nひかりを きゅうしゅうした！`);
+                return false;
+            }
+        }
         if (attacker) attacker.stellarCurrentMove = null;
         // 使った技を記録（相手ポケモンのホバー表示用）
         if (attacker && move) {
@@ -20018,7 +20046,7 @@ async function executeForcedSwitch(newIndex) {
         playerPokemon.seeded = false;
         playerPokemon.seedSource = null;
         playerPokemon.choiceLockedMove = null;
-        playerPokemon.encoreTurns = 0; playerPokemon.encoreMove = null; playerPokemon.lastUsedMoveName = null; playerPokemon.rechargeTurn = null;
+        playerPokemon.encoreTurns = 0; playerPokemon.encoreMove = null; playerPokemon.lastUsedMoveName = null; playerPokemon.rechargeTurn = null; playerPokemon.chargingMoveName = null;
     }
     playerActiveIndex = newIndex;
 
