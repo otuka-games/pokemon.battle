@@ -21632,14 +21632,14 @@ function todUpdateScreenIndicator() {
 }
 function todEnsureHud() {
     if (battleClock.hud && document.body.contains(battleClock.hud)) return battleClock.hud;
-    // 右下のテキストボックス（#menu）の真上に、右寄せで置く
-    const menuEl = document.getElementById('menu');
-    const host = menuEl && menuEl.parentElement;
+    // 右下のテキストボックス（#menu）の子として置き、CSSだけで「真上・右寄せ」に固定する。
+    // JSで高さを測って動かさないので、テキストボックスが伸縮しても一緒に動き、ラグが出ない。
+    const host = document.getElementById('menu');
     if (!host) return null;
     const el = document.createElement('div');
     el.id = 'battle-clock-display';
-    el.className = 'absolute text-sm bg-black/60 text-white p-1 rounded z-20';
-    el.style.cssText = 'right:16px;bottom:140px;line-height:1.5;text-align:right;pointer-events:none;';
+    el.className = 'text-sm bg-black/60 text-white p-1 rounded z-20';
+    el.style.cssText = 'position:absolute;right:0;bottom:100%;margin-bottom:12px;line-height:1.5;text-align:right;pointer-events:none;white-space:nowrap;';
     const m = document.createElement('div'); m.className = 'tod-match';
     const t = document.createElement('div'); t.className = 'tod-think';
     el.append(m, t);
@@ -21647,18 +21647,10 @@ function todEnsureHud() {
     battleClock.hud = el;
     return el;
 }
-// テキストボックスの高さは画面幅や表示内容で変わるので、毎回その真上に合わせる
-function todPositionHud(el) {
-    const menuEl = document.getElementById('menu');
-    if (!el || !menuEl) return;
-    const h = menuEl.offsetHeight || 120;
-    el.style.bottom = (h + 16) + 'px';
-}
 function todRender(thinking) {
     const el = todEnsureHud();
     if (!el) return;
     el.style.display = '';
-    todPositionHud(el);
     const m = el.querySelector('.tod-match'), t = el.querySelector('.tod-think');
     m.textContent = '試合時間 ' + todFormat(battleClock.match);
     m.style.color = battleClock.match <= 60 ? '#ff6b6b' : '';
