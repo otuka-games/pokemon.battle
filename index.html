@@ -21721,9 +21721,12 @@ function todRender(thinking) {
     if (!el) return;
     el.style.display = '';
     const m = el.querySelector('.tod-match'), t = el.querySelector('.tod-think');
-    m.textContent = '試合時間 ' + todFormat(battleClock.match);
+    // 100msごとに呼ばれるので、表示が変わったときだけDOMを書き換える
+    const mText = '試合時間 ' + todFormat(battleClock.match);
+    const tText = (thinking ? '▶ ' : '') + 'もちじかん ' + todFormat(battleClock.think);
+    if (m.textContent !== mText) m.textContent = mText;
+    if (t.textContent !== tText) t.textContent = tText;
     m.style.color = battleClock.match <= 60 ? '#ff6b6b' : '';
-    t.textContent = (thinking ? '▶ ' : '') + 'もちじかん ' + todFormat(battleClock.think);
     t.style.color = battleClock.think <= 60 ? '#ff6b6b' : '';
     // 画面横の一覧は廃止したので、時間が少ないときだけ小さく警告する（詳細は「場の状態」で見られる）
     const warn = document.getElementById('think-warning');
@@ -21802,12 +21805,16 @@ async function todPlayerTimeout() {
     if (battleEndProcessed || gid !== battleClock.gid) return;
     executeSurrender();
 }
+let todTickCount = 0;
 function todTick() {
     const now = performance.now();
     const dt = battleClock.last ? Math.min(120, (now - battleClock.last) / 1000) : 0;
     battleClock.last = now;
     const active = todIsBattleActive();
-    updateBattleLogButtons(active);
+    // 時計は100msごとに進めて秒表示を滑らかにし、重い処理は0.5秒ごとにまとめる
+    todTickCount = (todTickCount + 1) % 5;
+    const heavyTick = todTickCount === 0;
+    if (heavyTick || !active) updateBattleLogButtons(active);
     if (!active) {
         if (battleClock.active) {
             battleClock.active = false;
@@ -21836,7 +21843,7 @@ function todTick() {
         if (battleClock.think === 0) todPlayerTimeout();
     }
     todRender(thinking);
-    todUpdateScreenIndicator();
+    if (heavyTick) todUpdateScreenIndicator();
     // 判定はホスト／1人用のみが行い、ターンの切れ目（演出が終わった後）で実行する
     if (battleClock.pending && !battleClock.judging && !battleClock.timedOut &&
         !(onlineMode && onlineRole === 'guest') &&
@@ -21844,7 +21851,7 @@ function todTick() {
         todDoJudge();
     }
 }
-setInterval(todTick, 500);
+setInterval(todTick, 100);
 
 async function tickEncoreTurns() {
     for (const p of [playerPokemon, opponentPokemon]) {
