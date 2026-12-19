@@ -20046,7 +20046,12 @@ let top = e.clientY + 20;
 
             button.onclick =
                 async () => {
-                    button.disabled = true;
+                    // 最初に押した1匹で確定する。交代の演出を待たずに、すぐ選択画面を閉じて
+                    // 二重に押されないようにする（以前は演出が終わるまで画面が残り、
+                    // 続けて別のポケモンを押すとそちらが出てしまっていた）。
+                    if (container.dataset.locked === '1') return;
+                    container.dataset.locked = '1';
+                    grid.querySelectorAll('button').forEach(b => { b.disabled = true; });
                     hideSelectionTooltips();
 
                     if (onlineMode && onlineRole === 'guest') {
@@ -20055,9 +20060,8 @@ let top = e.clientY + 20;
                         return;
                     }
 
-                    await executeForcedSwitch(index);
-
                     container.remove();
+                    await executeForcedSwitch(index);
                 };
 
             grid.appendChild(button);
