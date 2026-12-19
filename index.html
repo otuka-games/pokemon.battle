@@ -11548,7 +11548,7 @@ btn.onmouseout = () => {
     // 浮遊する見た目のポケモンは、足元の地面を小さく薄くし、画像を上下に浮かせる。
     // 「ふゆう」持ちと、見た目として常時空中にいる代表的なポケモンを対象にする。
     const visuallyFloatingPokemon = new Set([
-        'magnemite','magneton','magnezone','koffing','weezing','gastly','haunter','gengar',
+        'magnemite','magneton','magnezone','koffing','weezing','gastly','haunter',
         'misdreavus','unown','lunatone','solrock','baltoy','claydol','duskull','chimecho',
         'latias','latios','castform','drifloon','drifblim','uxie','mesprit','azelf',
         'cresselia','rotom','yamask','cofagrigus','elgyem','beheeyem','litwick','lampent',
@@ -20169,6 +20169,7 @@ player.maxHpEl.textContent =
     playerPokemon.maxHp;
 
 setPokemonSprite(player.sprite, playerShown, true);
+updatePokemonFloatVisual(playerPokemon, player.sprite);
 
 player.sprite.className =
     `mx-auto ${
