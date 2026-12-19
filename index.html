@@ -5212,6 +5212,9 @@ let opponentWish = null;
 let isBattleInProgress = false;
     let forcedSwitchPending = false;
     let opponentSwitchedLastTurn = false;
+    // 交代直後のダメージで倒れた相手の「次のポケモン」を、こうげき失敗の後まで遅らせるための状態
+    let opponentSwitchInFaintDefer = false;
+    let deferredOpponentFaintReplacement = false;
 
     const POKE_API_BASE_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/";
     const backgroundImages = [ 'morii.png' ];
@@ -12447,7 +12450,7 @@ updateStatDisplay(
 // ============================================================
 // AI：通常ターンの交代実行
 // ============================================================
-async function executeOpponentAISwitch(newIndex) {
+async function executeOpponentAISwitch(newIndex, deferFaintReplacement = false) {
 
     if (
         newIndex === -1 ||
@@ -12545,8 +12548,17 @@ opponentPokemon.protectUsed = false;
     `あいて は ${getShownName(opponentPokemon)} を くりだした！`
 );
 
-if (await applyStealthRockOnEntry(opponentPokemon)) {
-    return true;
+{
+    opponentSwitchInFaintDefer = !!deferFaintReplacement;
+    let hazardFainted;
+    try {
+        hazardFainted = await applyStealthRockOnEntry(opponentPokemon);
+    } finally {
+        opponentSwitchInFaintDefer = false;
+    }
+    if (hazardFainted) {
+        return true;
+    }
 }
 
 await handleAbilityEffectsOnEntry(
@@ -12631,7 +12643,7 @@ if (difficulty === "online" && onlineRole === "host") {
         await showMessage(`あいての ${opponentPokemon.name} は\n${trapReasonText(opponentPokemon)} にげられない！`);
         opponentMove = getOpponentMove();
     } else if (remoteAction.actionType === 'switch') {
-        opponentSwitched = await executeOpponentAISwitch(remoteAction.index);
+        opponentSwitched = await executeOpponentAISwitch(remoteAction.index, true);
     } else if (remoteAction.actionType === 'move') {
         const remoteMove = opponentPokemon.moves[remoteAction.moveIndex];
 
@@ -12689,7 +12701,7 @@ if (difficulty === "online" && onlineRole === "host") {
     shouldOpponentSwitch()
 ) {
     const nextIndex = chooseBestOpponentSwitch();
-    opponentSwitched = await executeOpponentAISwitch(nextIndex);
+    opponentSwitched = await executeOpponentAISwitch(nextIndex, true);
 }
 
 // CPUのダイマックス判断は、こだわり系の技固定の判定より先に行う。
@@ -12895,9 +12907,30 @@ if (opponentSwitched) {
     // 相手が交代した場合
     // ====================================================
 
+    if (deferredOpponentFaintReplacement) {
+        // 交代で出てきたポケモンが、場に出た直後のダメージで倒れた：
+        // こうげきは失敗し、そのあとに相手が次のポケモンを出す。
+        deferredOpponentFaintReplacement = false;
+        const selfOrFieldTargets = ['user', 'user-and-allies', 'users-field', 'entire-field', 'opponents-field', 'all-pokemon'];
+        if (playerMove.category === 'status' && selfOrFieldTargets.includes(playerMove.apiTarget)) {
+            gameOver = await handleAttack(playerPokemon, opponentPokemon, playerMove, true);
+        } else {
+            await showMessage(`${playerPokemon.name} の ${playerMove.name}！`);
+            await showMessage(`しかし うまく きまらなかった！`);
+            await new Promise(resolve => setTimeout(resolve, 500));
+            gameOver = false;
+        }
+        if (!gameOver) {
+            gameOver = await opponentSendNextAfterFaint();
+        }
+        if (gameOver) {
+            await resumeInputAfterAbortedRound();
+            return;
+        }
+
     // ふいうちは「相手が攻撃技を使うとき」だけ成功する。
     // 相手が交代した場合は失敗する。
-    if (playerMove.name === "ふいうち") {
+    } else if (playerMove.name === "ふいうち") {
 
         await showMessage(
             `${playerPokemon.name} の ふいうち！`
@@ -19805,6 +19838,28 @@ pokemon._faintProcessed = true;
             setTimeout(resolve, 500)
         );
 
+        endGame(true);
+        return true;
+    }
+
+    // 交代で出てきた直後（ステルスロック等）に倒れた場合：
+    // 次のポケモンは、このターンのこうげきが失敗してから出す（startBattleRound 側で続きを実行）
+    if (opponentSwitchInFaintDefer) {
+        deferredOpponentFaintReplacement = true;
+        return false;
+    }
+    return await opponentSendNextAfterFaint();
+}
+
+// 倒れた相手の代わりに、次のポケモンを場に出す（checkFainted の後半）
+async function opponentSendNextAfterFaint() {
+    const remainingOpponentIndexes = opponentTeam
+        .map((pokemon, index) => ({ pokemon, index }))
+        .filter(({ pokemon, index }) =>
+            index !== opponentActiveIndex &&
+            pokemon.currentHp > 0
+        );
+    if (remainingOpponentIndexes.length === 0) {
         endGame(true);
         return true;
     }
