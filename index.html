@@ -11546,19 +11546,11 @@ btn.onmouseout = () => {
     }
 
     // 浮遊する見た目のポケモンは、足元の地面を小さく薄くし、画像を上下に浮かせる。
-    // 「ふゆう」持ちと、見た目として常時空中にいる代表的なポケモンを対象にする。
+    // 「ふゆう」持ち・ふうせん持ちが対象。見た目だけで浮かせるのは下の例外のみ。
     const visuallyFloatingPokemon = new Set([
-        'magnemite','magneton','magnezone','koffing','weezing','gastly','haunter',
-        'misdreavus','unown','lunatone','solrock','baltoy','claydol','duskull','chimecho',
-        'latias','latios','castform','drifloon','drifblim','uxie','mesprit','azelf',
-        'cresselia','rotom','yamask','cofagrigus','elgyem','beheeyem','litwick','lampent',
-        'chandelure','hydreigon','flabebe','floette','florges','sylveon','carbink',
-        'klefki','phantump','trevenant','pumpkaboo','gourgeist','xerneas','yveltal',
-        'hoopa','volcanion','magearna','necrozma','lunala','solgaleo','poipole',
-        'naganadel','blacephalon','zeraora','eternatus','calyrex','enamorus',
-        'flittle','espathra','tinkatink','tinkatuff','tinkaton','ceruledge','armarouge',
+        // ふゆう・ふうせんを持たないポケモンは浮かせない（ゲンガーやゼラオラが理由なく浮いて見えるため）。
+        // 例外：ヤバソチャは第5世代風アニメGIFが無いため、静止ドット絵を上下にふわふわさせて動きを出す。
         'mimikyu-busted',
-        // ヤバソチャ：第5世代風アニメGIFが無いため、静止ドット絵を上下にふわふわさせて動きを出す。
         'sinistcha'
     ]);
     function updatePokemonFloatVisual(pokemon, sprite) {
