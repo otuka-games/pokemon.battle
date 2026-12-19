@@ -5009,7 +5009,8 @@ function handleOnlineData(data) {
         const guestWon = !!data.guestWon;
         playRetroSound(guestWon ? 'victory' : 'defeat');
         safeSessionStorage.removeItem('pokemonBattleInProgress');
-        if (data.recordResult !== false) {
+        // 自分側のレート変動がOFFなら、ホストがONでも戦績・レートは変えない
+        if (data.recordResult !== false && ratingEnabled) {
             if (guestWon) {
                 winStreak++; loseStreak=0; winCount++;
             } else {
@@ -8089,6 +8090,12 @@ function useZMove(pokemon){
 
 function handleRefreshLoss() {
 
+    // 対戦中フラグを消す（1回だけ処理する）
+    safeSessionStorage.removeItem('pokemonBattleInProgress');
+
+    // レート変動OFFなら、リロードによる離脱はレート・戦績・連勝連敗・履歴のどれにも記録しない。
+    if (!ratingEnabled) return;
+
     // 連敗管理
     loseStreak++;
     winStreak = 0;
@@ -8097,22 +8104,14 @@ function handleRefreshLoss() {
     const loss = Math.floor(Math.random() * 11) + 10;
     const streakPenalty = loseStreak * 2;
 
-    if (ratingEnabled) {
-        rating = Math.max(
-            1,
-            rating - loss - streakPenalty
-        );
-    }
+    rating = Math.max(
+        1,
+        rating - loss - streakPenalty
+    );
 
-    // 対戦中フラグを消す
-    safeSessionStorage.removeItem('pokemonBattleInProgress');
-
-    // レート変動OFFなら、リロードによる離脱も戦績・履歴に記録しない。
-    if (ratingEnabled) {
-        loseCount++;
-        updateRating();
-        saveMatchHistory('lose', playerTeam, opponentTeam);
-    }
+    loseCount++;
+    updateRating();
+    saveMatchHistory('lose', playerTeam, opponentTeam);
 }
 
 function updateRating() {
