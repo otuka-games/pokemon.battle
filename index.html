@@ -680,11 +680,11 @@
             position: relative; display: flex; align-items: flex-end; justify-content: center;
             width: 100%; min-height: 180px; padding-bottom: 0; box-sizing: border-box;
         }
-        .pokemon-sprite-stage img {
+        .pokemon-sprite-stage > img {
             position: relative; z-index: 1; display: block;
             transform-origin: 50% 90%;
         }
-        .pokemon-sprite-stage.is-floating img {
+        .pokemon-sprite-stage.is-floating > img {
             transform: translateY(-13px);
             animation: pokemon-hover 2.2s ease-in-out infinite;
         }
@@ -694,7 +694,7 @@
         }
         body.smartphone-mode .pokemon-sprite-stage { min-height: clamp(100px,20dvh,170px); padding-bottom: 0; }
         body.smartphone-mode .pokemon-sprite-stage { min-height: clamp(100px,20dvh,170px); padding-bottom: 0; }
-        body.smartphone-mode .pokemon-sprite-stage.is-floating img { transform: translateY(-10px); }
+        body.smartphone-mode .pokemon-sprite-stage.is-floating > img { transform: translateY(-10px); }
 
         #player-sprite, #opponent-sprite {
             image-rendering: pixelated;
@@ -8050,6 +8050,7 @@ function useZMove(pokemon){
         instance.isShiny = Math.random() < 0.001;
         instance.isRampaging = false;
         instance.chargingMoveName = null;
+        instance.balloonAnnounced = false;
         instance.rampageTurns = 0;
         instance.isConfused = false;
         instance.confusionTurns = 0;
@@ -8517,7 +8518,11 @@ function getShownName(pokemon){
             if (cardSprite) setPokemonSprite(cardSprite, {id:p.id}, false);
             
             card.addEventListener('mouseover', (e) => {
-               selectionTooltip.innerHTML = buildSelectionTooltipHtml(p);
+               // カード内の子要素に入るたびに作り直さない（同じカードなら表示済みのまま）
+               if (selectionTooltip.style.display !== 'block' || selectionTooltip.dataset.owner !== String(p.id)) {
+                   selectionTooltip.innerHTML = buildSelectionTooltipHtml(p);
+                   selectionTooltip.dataset.owner = String(p.id);
+               }
                 selectionTooltip.style.display = 'block';
 
                 selectionTooltip.style.left = `${e.pageX + 20}px`;
@@ -8708,7 +8713,7 @@ function selectRandomPlayerPokemon() {
                 if (!id) return;
                 try {
                     // setPokemonSprite は失敗時に静止ドット絵へ戻す。
-                    const r = setPokemonSprite(img, { id }, false);
+                    const r = setPokemonSprite(img, { id, _gifUrlSuffix: '?card' }, false);
                     if (r && r.catch) r.catch(() => {});
                 } catch (e) {}
             });
@@ -8991,7 +8996,11 @@ function handlePlayerItemSelect(itemName) {
             if (cardSprite) setPokemonSprite(cardSprite, {id:p.id}, false);
             
             card.addEventListener('mouseover', (e) => {
-                selectionTooltip.innerHTML = buildSelectionTooltipHtml(p);
+                // カード内の子要素に入るたびに作り直さない（同じカードなら表示済みのまま）
+                if (selectionTooltip.style.display !== 'block' || selectionTooltip.dataset.owner !== String(p.id)) {
+                    selectionTooltip.innerHTML = buildSelectionTooltipHtml(p);
+                    selectionTooltip.dataset.owner = String(p.id);
+                }
                 selectionTooltip.style.display = 'block';
 
                 selectionTooltip.style.left = `${e.pageX + 20}px`;
@@ -11523,7 +11532,9 @@ btn.onmouseout = () => {
                     img.src = staticFallback;
                 }
             };
-            img.src = gif;
+            // 情報カード用アイコンは本体スプライトと同じGIFを共有しないよう別URLにする
+            //（同じURLのGIFは再生位置を共有し、カードが出るたびに本体が最初からになるため）
+            img.src = pokemon._gifUrlSuffix ? gif + pokemon._gifUrlSuffix : gif;
         }
     }
 
@@ -11766,6 +11777,7 @@ function setupTooltips() {
     const playerContainer = player.sprite.parentElement;
 
     playerContainer.onmouseover = () => {
+        if (!player.tooltip.classList.contains("hidden")) return;
 
         player.tooltip.innerHTML =
             getTooltipContent(playerPokemon);
@@ -11785,6 +11797,7 @@ function setupTooltips() {
     const opponentContainer = opponent.sprite.parentElement;
 
     opponentContainer.onmouseover = () => {
+        if (!opponent.tooltip.classList.contains("hidden")) return;
 
         const pokemon = opponentPokemon;
         const shownPokemon =
@@ -11932,7 +11945,7 @@ async function executeUTurnSwitch(newIndex) {
     oldPokemon.seeded = false;
     oldPokemon.seedSource = null;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
-oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null; oldPokemon.chargingMoveName = null;
+oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null; oldPokemon.chargingMoveName = null; oldPokemon.balloonAnnounced = false;
 
 await showMessage(
     `${getShownName(oldPokemon)} を ひっこめた！`
@@ -12221,7 +12234,7 @@ oldPokemon.seeded = false;
 oldPokemon.seedSource = null;
 if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, true);
 // こだわり系アイテムの技固定は、交代した時点で解除する。
-oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null; oldPokemon.chargingMoveName = null;
+oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null; oldPokemon.chargingMoveName = null; oldPokemon.balloonAnnounced = false;
 
 await showMessage(
     `${getShownName(oldPokemon)} を ひっこめた！`
@@ -12453,7 +12466,7 @@ async function executeOpponentAISwitch(newIndex) {
     oldPokemon.seeded = false;
     oldPokemon.seedSource = null;
     if (oldPokemon.dynamaxActive) await endDynamax(oldPokemon, false);
-    oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null; oldPokemon.chargingMoveName = null;
+    oldPokemon.choiceLockedMove = null; oldPokemon.encoreTurns = 0; oldPokemon.encoreMove = null; oldPokemon.lastUsedMoveName = null; oldPokemon.rechargeTurn = null; oldPokemon.chargingMoveName = null; oldPokemon.balloonAnnounced = false;
 
 await showMessage(
     `あいて は ${getShownName(oldPokemon)} を ひっこめた！`
@@ -22103,6 +22116,13 @@ isBattleInProgress = false;
         const result = await handleAbilityEffectsOnEntryCore(side);
         const playerEntered = side === "player" || side === "both";
         const opponentEntered = side === "opponent" || side === "both";
+        // ふうせん：場に出たとき、浮いていることを知らせる
+        for (const [entered, mon] of [[playerEntered, playerPokemon], [opponentEntered, opponentPokemon]]) {
+            if (entered && mon && mon.currentHp > 0 && mon.item?.name === 'ふうせん' && !mon.item.used && !mon.balloonAnnounced) {
+                mon.balloonAnnounced = true;
+                await showMessage(`${getShownName(mon)} は ふうせんで ういている！`);
+            }
+        }
         // 相手側が登場した場合は自分側、自分側が登場した場合は相手側が、いかく等の対象になる
         if ((playerEntered) && oBefore === opponentPokemon) {
             await checkEjectPack(playerPokemon, opponentPokemon, oStages);
