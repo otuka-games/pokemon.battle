@@ -3799,11 +3799,16 @@ document.getElementById("reset-no-button");
                 itemImageBox.replaceChildren();
                 const pokemon = pokemonBaseData[pokemonSelect.value];
                 if (pokemon) {
-                    const pokemonImage = createBattleAssetImage(getSpriteUrl({id:pokemon.id}), pokemon.name, 'w-full h-full object-contain');
-                    if (pokemonImage) {
-                        pokemonImageBox.appendChild(pokemonImage);
-                        setPokemonSprite(pokemonImage, {id:pokemon.id}, false);
-                    }
+                    // ポケモン選択画面のカードと同じ作り方：
+                    // 先に第5世代の静止ドット絵を表示し、setPokemonSprite でBWアニメGIFへ切り替える。
+                    // （createBattleAssetImage だと lazy 読み込みと「失敗したら画像を消す」処理が付き、
+                    //   登録画面を開いた直後にGIFへ切り替わらない／消えることがあった）
+                    const pokemonImage = document.createElement('img');
+                    pokemonImage.src = getSpriteUrl({id:pokemon.id});
+                    pokemonImage.alt = pokemon.name;
+                    pokemonImage.className = 'w-full h-full object-contain';
+                    pokemonImageBox.appendChild(pokemonImage);
+                    setPokemonSprite(pokemonImage, {id:pokemon.id}, false);
                 }
                 const itemName = itemSelect.value;
                 if (itemName) {
