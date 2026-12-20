@@ -15967,7 +15967,21 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
                 attacker.chargingMoveName = move.name;
                 await showMessage(`${getShownName(attacker)} は\nひかりを きゅうしゅうした！`);
                 return false;
+            } else if (move.name === 'ゴーストダイブ') {
+                // ゴーストダイブ：1ターン目は姿を消し（この間はほとんどの技が当たらない）、2ターン目に攻撃する溜め技。
+                attacker.chargingMoveName = move.name;
+                await showMessage(`${getShownName(attacker)} は\nどこかへ きえた！`);
+                return false;
             }
+        }
+        // 姿を消している（ゴーストダイブの溜め中）相手には、ほとんどの技が当たらない。
+        // ノーガードの場合は当たる。自分や場に使う変化技は対象外。
+        if (attacker && defender && move && attacker !== defender && defender.currentHp > 0 &&
+            defender.chargingMoveName === 'ゴーストダイブ' &&
+            attacker.ability !== 'ノーガード' && defender.ability !== 'ノーガード' &&
+            (move.category !== 'status' || move.apiTarget === 'selected-pokemon')) {
+            await showMessage(`${getShownName(defender)} には\nあたらなかった！`);
+            return false;
         }
         if (attacker) attacker.stellarCurrentMove = null;
         // 使った技を記録（相手ポケモンのホバー表示用）
@@ -15987,9 +16001,14 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         const attackerStagesBefore = attacker && attacker.statStages ? { ...attacker.statStages } : null;
         let result;
         const endGmaxConditions = beginGmaxAttackConditions(attacker, defender, move);
+        // ゴーストダイブ：まもる・キングシールド・ダイウォールを無視して攻撃する（相手のまもりは解除しない）
+        const phantomIgnoresProtect = !!(move && move.name === 'ゴーストダイブ' && defender && defender.isProtected);
+        const protectBackup = phantomIgnoresProtect ? { p: defender.isProtected, m: defender.isMaxGuard, k: defender.isKingShield } : null;
+        if (phantomIgnoresProtect) { defender.isProtected = false; defender.isMaxGuard = false; defender.isKingShield = false; }
         try {
             result = await handleAttackCore(attacker, defender, move, isFirstAttacker);
         } finally {
+            if (protectBackup) { defender.isProtected = protectBackup.p; defender.isMaxGuard = protectBackup.m; defender.isKingShield = protectBackup.k; }
             endGmaxConditions();
             itemHookDepth--;
         }
