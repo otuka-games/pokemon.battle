@@ -811,13 +811,14 @@
         #battle-status-stack { display:none !important; }
 
         /* ===== Zワザ／ダイマックス／テラスタル／メガシンカ ボタン：専用グラデーション ===== */
-        .gimmick-btn { border:2px solid rgba(17,24,39,.6) !important; border-radius:12px !important; font-weight:700 !important; text-shadow:none !important; color:#1f2937 !important; box-shadow:0 2px 0 rgba(15,23,42,.15); transition:filter .15s, transform .1s; }
-        .gimmick-btn:hover:not(:disabled) { filter:brightness(1.04); }
+        /* スクリーンショットの見本どおり：枠なし・角丸・はっきりしたグラデーション（色は見本の画素から取得） */
+        .gimmick-btn { border:none !important; border-radius:12px !important; font-weight:800 !important; text-shadow:none !important; box-shadow:none !important; transition:filter .15s, transform .1s; }
+        .gimmick-btn:hover:not(:disabled) { filter:brightness(1.06); }
         .gimmick-btn:active:not(:disabled) { transform:translateY(1px); }
-        .gimmick-btn.gimmick-z { background:linear-gradient(115deg,#ffbf9b 0%,#fff2a0 48%,#cdee8a 100%) !important; }
-        .gimmick-btn.gimmick-dynamax { background:linear-gradient(90deg,#f5a09b 0%,#f7cbab 100%) !important; }
-        .gimmick-btn.gimmick-tera { background:linear-gradient(115deg,#e2faec 0%,#c4d6fb 100%) !important; }
-        .gimmick-btn.gimmick-mega { background:linear-gradient(75deg,#fcd77c 0%,#f29a92 46%,#9bc1ff 88%) !important; }
+        .gimmick-btn.gimmick-z { background:linear-gradient(65deg,#fe8356 0%,#ffec24 50%,#a4f402 100%) !important; color:#000 !important; }
+        .gimmick-btn.gimmick-dynamax { background:linear-gradient(90deg,#eb4f41 0%,#f0925a 100%) !important; color:#fff !important; }
+        .gimmick-btn.gimmick-tera { background:linear-gradient(90deg,#cafcda 0%,#97bdfd 100%) !important; color:#000 !important; }
+        .gimmick-btn.gimmick-mega { background:linear-gradient(60deg,#f8ad00 0%,#ef7515 30%,#e13332 55%,#3992ff 100%) !important; color:#fff !important; }
 
         /* ダイマックス／テラスタル／メガシンカの予約中は、通常の技ボタンにも同じ色のオーラを漂わせる */
         @keyframes gimmickAuraPulse {
