@@ -12136,6 +12136,7 @@ function getTooltipContent(pokemon) {
 
 function showUTurnSwitchSelection() {
     return new Promise((resolve) => {
+        let chosen = false;   // 1回選んだら、ほかのボタンは押せない
 
         battleMenu.style.display = "none";
         movesContainer.style.display = "grid";
@@ -12187,7 +12188,14 @@ function showUTurnSwitchSelection() {
 
             button.onclick = async () => {
 
-                button.disabled = true;
+                if (chosen) return;
+                chosen = true;
+
+                // 最初に押した時点で、交代先のボタンをすべて消す（続けて別のポケモンを押せないように）
+                movesContainer.innerHTML = "";
+                movesContainer.style.display = "none";
+                movesContainer.classList.remove("grid-cols-3");
+                movesContainer.classList.add("grid-cols-2");
 
                 await executeUTurnSwitch(index);
 
