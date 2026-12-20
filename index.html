@@ -809,6 +809,36 @@
         body.dark-mode .item-build-panel .build-card * { color:#e5edf8 !important; }
         /* 見やすい情報カード */
         #battle-status-stack { display:none !important; }
+
+        /* ===== Zワザ／ダイマックス／テラスタル／メガシンカ ボタン：専用グラデーション ===== */
+        .gimmick-btn { border:2px solid rgba(17,24,39,.85) !important; border-radius:12px !important; font-weight:800 !important; text-shadow:none; box-shadow:0 3px 0 rgba(15,23,42,.25); transition:filter .15s, transform .1s; }
+        .gimmick-btn:hover:not(:disabled) { filter:brightness(1.07); }
+        .gimmick-btn:active:not(:disabled) { transform:translateY(1px); }
+        .gimmick-btn.gimmick-z { background:linear-gradient(115deg,#ff8a50 0%,#ffee2e 48%,#a6f000 100%) !important; color:#111 !important; }
+        .gimmick-btn.gimmick-dynamax { background:linear-gradient(90deg,#ee4a44 0%,#f2a064 100%) !important; color:#fff !important; text-shadow:0 1px 2px rgba(0,0,0,.35); }
+        .gimmick-btn.gimmick-tera { background:linear-gradient(115deg,#c9f9de 0%,#9dbcf8 100%) !important; color:#111 !important; }
+        .gimmick-btn.gimmick-mega { background:linear-gradient(75deg,#fbb100 0%,#e5332e 46%,#3d8bff 88%) !important; color:#fff !important; text-shadow:0 1px 2px rgba(0,0,0,.4); }
+
+        /* ダイマックス／テラスタル／メガシンカの予約中は、通常の技ボタンにも同じ色のオーラを漂わせる */
+        @keyframes gimmickAuraPulse {
+            0%, 100% { box-shadow:0 0 6px 1px var(--aura1), 0 0 14px 3px var(--aura2); }
+            50%      { box-shadow:0 0 12px 3px var(--aura2), 0 0 26px 7px var(--aura1); }
+        }
+        @keyframes gimmickAuraDrift {
+            0%   { background-position:0% 0%, 100% 100%; }
+            100% { background-position:100% 100%, 0% 0%; }
+        }
+        .move-aura { position:relative; animation:gimmickAuraPulse 2.2s ease-in-out infinite; }
+        .move-aura::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; mix-blend-mode:screen; opacity:.55;
+            background:radial-gradient(circle at 30% 40%, var(--aura1) 0, transparent 55%), radial-gradient(circle at 70% 60%, var(--aura2) 0, transparent 55%);
+            background-size:170% 170%; animation:gimmickAuraDrift 3.2s ease-in-out infinite alternate; }
+        .move-aura-dynamax { --aura1:#ff5a4f; --aura2:#ffb27a; }
+        .move-aura-tera    { --aura1:#8ff0c0; --aura2:#8fb2ff; }
+        .move-aura-mega    { --aura1:#ff8a3d; --aura2:#4d94ff; }
+        @media (prefers-reduced-motion: reduce) { .move-aura, .move-aura::after { animation:none; } }
+        /* ダークモードでも、グラデーションのテラスタイプカードは黒文字のまま読めるようにする */
+        body.dark-mode #tera-selection-grid > button p, body.dark-mode #tera-selection-grid > button small { color:#111 !important; }
+
         /* 「場の状態」パネル：対戦画面の白カード（#player-area 等）と同じ配色・書体・角丸にそろえる */
         #field-state-modal, #field-state-modal button { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Noto Sans JP", "Yu Gothic", sans-serif; }
         .fs-title { margin:0 0 10px; padding-bottom:8px; text-align:center; font-size:clamp(15px,4vw,18px); font-weight:800; letter-spacing:.04em; color:#174a82; border-bottom:4px solid var(--ui-primary); }
@@ -4128,6 +4158,20 @@ let opponentActiveIndex = 0;
 
 const TERA_TYPES = ['ノーマル','ほのお','みず','でんき','くさ','こおり','かくとう','どく','じめん','ひこう','エスパー','むし','いわ','ゴースト','ドラゴン','あく','はがね','フェアリー'];
 const TERA_TYPES_WITH_STELLAR = [...TERA_TYPES, 'ステラ'];
+// テラスタイプ選択カード用：タイプごとの代表色（左上からこの色で始まるグラデーションにする）
+const TYPE_GRADIENT_HEX = {
+    ノーマル:'#A8A878', ほのお:'#F08030', みず:'#6890F0', でんき:'#F8D030', くさ:'#78C850', こおり:'#98D8D8',
+    かくとう:'#C03028', どく:'#A040A0', じめん:'#E0C068', ひこう:'#A890F0', エスパー:'#F85888', むし:'#A8B820',
+    いわ:'#B8A038', ゴースト:'#705898', ドラゴン:'#7038F8', あく:'#705848', はがね:'#B8B8D0', フェアリー:'#EE99AC'
+};
+function typeGradientCss(type) {
+    const c = TYPE_GRADIENT_HEX[type];
+    if (!c) { // ステラ：虹色
+        return 'linear-gradient(135deg,#ff8fb1 0%,#ffe08a 28%,#a6f0a0 52%,#8fd3ff 76%,#c9a8ff 100%)';
+    }
+    // 左上はタイプの色そのまま → 右下に向かって白っぽくなる（黒文字が読める明るさ）
+    return `linear-gradient(135deg, ${c} 0%, color-mix(in srgb, ${c} 45%, #ffffff) 58%, #ffffff 100%)`;
+}
 
 let selectedPlayerKeys = [];
 let selectedPlayerItemNames = [];
@@ -9269,6 +9313,7 @@ function handleOpponentItemSelect(itemName) {
             card.type = 'button';
             card.className = `nes-container bg-white p-3 text-center cursor-pointer item-card w-28 ${type === originalType ? 'ring-2 ring-cyan-500' : ''}`;
             card.style.color = '#111';
+            card.style.setProperty('background', typeGradientCss(type), 'important');
             card.innerHTML = `<p class="font-bold">${type}</p>${type === originalType ? '<p class="text-xs mt-1">元タイプ</p>' : ''}`;
             card.onclick = () => {
                 target.push(type);
@@ -11122,6 +11167,11 @@ button.className =
     `border-2 border-gray-800 rounded p-1 inline-flex items-center justify-center gap-1
     ${typeColors[displayType] || 'bg-gray-200'}
     ${isDisabled ? 'opacity-50' : ''}`;
+// ダイマックス／テラスタル／メガシンカを予約しているときは、その色のオーラを技ボタンに漂わせる
+const auraKind = playerPokemon.pendingMega ? 'mega'
+    : (playerPokemon.pendingDynamax || playerPokemon.dynamaxActive) ? 'dynamax'
+    : playerPokemon.pendingTera ? 'tera' : '';
+if (auraKind) button.classList.add('move-aura', `move-aura-${auraKind}`);
 
         button.disabled = isDisabled;
         let smartphoneFirstTapAt = 0;
@@ -11180,7 +11230,7 @@ if (
 
     teraBtn.textContent = playerPokemon.pendingTera ? 'テラスタルを取りやめる' : `テラスタル（${lockedTeraType}）`;
     teraBtn.className =
-        'btn-accent border-2 border-gray-800 rounded p-1';
+        'btn-accent gimmick-btn gimmick-tera border-2 border-gray-800 rounded p-1';
 
     teraBtn.onclick = () => {
         if (isBattleInProgress || (onlineMode && onlineWaitingForRemote)) return;
@@ -11207,7 +11257,7 @@ if (
     if (dynamaxRuleEnabled && !playerPokemon.dynamaxUsed && !playerPokemon.dynamaxActive) {
         const dynamaxBtn = document.createElement('button');
         dynamaxBtn.textContent = playerPokemon.pendingDynamax ? (playerPokemon.pendingGmax ? 'キョダイマックスを取りやめる' : 'ダイマックスを取りやめる') : 'ダイマックス';
-        dynamaxBtn.className = 'btn-accent border-2 border-gray-800 rounded p-1';
+        dynamaxBtn.className = 'btn-accent gimmick-btn gimmick-dynamax border-2 border-gray-800 rounded p-1';
         dynamaxBtn.onclick = async () => {
             if (isBattleInProgress || (onlineMode && onlineWaitingForRemote)) return;
             // もう一度押した場合は、技を選ぶ前のダイマックス予約を解除する。
@@ -11239,7 +11289,7 @@ if (
 
         megaBtn.textContent = "メガシンカ";
         megaBtn.className =
-            "btn-accent border-2 border-gray-800 rounded p-1";
+            "btn-accent gimmick-btn gimmick-mega border-2 border-gray-800 rounded p-1";
 
         megaBtn.textContent = playerPokemon.pendingMega ? 'メガシンカを取りやめる' : 'メガシンカ';
         megaBtn.onclick = () => {
@@ -11274,7 +11324,7 @@ if (canUseZMove(playerPokemon)) {
     zBtn.textContent = "Ｚワザ";
 
     zBtn.className =
-        "btn-accent border-2 border-gray-800 rounded p-1";
+        "btn-accent gimmick-btn gimmick-z border-2 border-gray-800 rounded p-1";
 
     zBtn.onclick = () => {
 
@@ -11296,7 +11346,7 @@ if (canUseZMove(playerPokemon)) {
             const btn = document.createElement("button");
 
             btn.className =
-    "btn-accent border-2 border-gray-800 rounded p-1";
+    "btn-accent gimmick-btn gimmick-z border-2 border-gray-800 rounded p-1";
             btn.textContent = move.category === "status" ? `Z${move.name}` : Z_MOVE_NAMES[move.type];
 
             const zMove = createZMove(move);
