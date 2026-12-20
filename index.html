@@ -1386,6 +1386,10 @@ body.smartphone-mode #opponent-item-selection-grid .item-card p.text-xs { font-s
                     <select id="party-register-number" style="width:100%;padding:9px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;margin-bottom:12px;">
                       <option value="0">パーティー1</option><option value="1">パーティー2</option><option value="2">パーティー3</option><option value="3">パーティー4</option><option value="4">パーティー5</option><option value="5">パーティー6</option>
                     </select>
+                    <div style="display:flex;gap:6px;margin-bottom:12px;">
+                      <input id="party-name-input" type="text" maxlength="12" placeholder="パーティー名（12文字まで）" aria-label="パーティー名" style="flex:1;min-width:0;padding:9px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;">
+                      <button id="party-name-save-button" type="button" class="btn-neutral border-2 border-gray-800 font-bold py-2 px-3 rounded" style="flex:none;">名前を変更</button>
+                    </div>
                     <div id="party-register-slots" style="display:grid;gap:10px;"></div>
                     <style>
                       @media (max-width:520px) {
@@ -1394,6 +1398,14 @@ body.smartphone-mode #opponent-item-selection-grid .item-card p.text-xs { font-s
                         #party-register-slots > div > div { max-width:100%; }
                       }
                     </style>
+                    <div style="margin-top:14px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
+                      <label for="party-share-code" style="display:block;font-weight:700;font-size:.85rem;margin-bottom:6px;">共有コード</label>
+                      <textarea id="party-share-code" rows="2" placeholder="ここにコードを貼り付けて「コードを読み込む」" style="width:100%;padding:8px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;font-size:.75rem;word-break:break-all;"></textarea>
+                      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                        <button id="party-share-copy-button" type="button" class="btn-neutral border-2 border-gray-800 font-bold py-2 px-3 rounded">いまの内容を共有コードにしてコピー</button>
+                        <button id="party-share-load-button" type="button" class="btn-neutral border-2 border-gray-800 font-bold py-2 px-3 rounded">コードを読み込む</button>
+                      </div>
+                    </div>
                     <p id="party-register-status" role="status" style="font-size:.85rem;margin:12px 0;"></p>
                     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
                         <button id="party-register-save-button" type="button" class="btn-primary border-2 border-gray-800 font-bold py-2 px-4 rounded">登録内容を保存</button>
@@ -3603,6 +3615,11 @@ document.getElementById("reset-no-button");
     const partyRegisterNumber = document.getElementById('party-register-number');
     const useRegisteredPartyButton = document.getElementById('use-registered-party-button');
     const registeredPartySelect = document.getElementById('registered-party-select');
+    const partyNameInput = document.getElementById('party-name-input');
+    const partyNameSaveButton = document.getElementById('party-name-save-button');
+    const partyShareCode = document.getElementById('party-share-code');
+    const partyShareCopyButton = document.getElementById('party-share-copy-button');
+    const partyShareLoadButton = document.getElementById('party-share-load-button');
     let partyRegisterSelects = [];
     let editingPartyIndex = 0;
 
@@ -3633,8 +3650,56 @@ document.getElementById("reset-no-button");
         }
     }
 
-    function saveParties(parties) {
-        return safeStorage.setItem(PARTY_STORAGE_KEY, JSON.stringify({version:2,parties}));
+    const PARTY_NAME_MAX = 12;
+    function readSavedPartyNames() {
+        const names = Array(PARTY_SLOT_COUNT).fill('');
+        try {
+            const value = JSON.parse(safeStorage.getItem(PARTY_STORAGE_KEY) || 'null');
+            if (value && value.version === 2 && Array.isArray(value.names)) {
+                for (let i = 0; i < PARTY_SLOT_COUNT; i++) {
+                    if (typeof value.names[i] === 'string') names[i] = value.names[i].slice(0, PARTY_NAME_MAX);
+                }
+            }
+        } catch (error) { /* 名前なし扱い */ }
+        return names;
+    }
+    function getPartyName(index) {
+        return readSavedPartyNames()[index] || ('パーティー' + (index + 1));
+    }
+    function saveParties(parties, names = readSavedPartyNames()) {
+        return safeStorage.setItem(PARTY_STORAGE_KEY, JSON.stringify({version:2,parties,names}));
+    }
+    // 「編集するパーティー」の選択肢に、付けた名前を表示する
+    function refreshPartyNameOptions() {
+        if (!partyRegisterNumber) return;
+        const names = readSavedPartyNames();
+        Array.from(partyRegisterNumber.options).forEach((opt, i) => {
+            opt.textContent = (i + 1) + '：' + (names[i] || ('パーティー' + (i + 1)));
+        });
+    }
+
+    // ===== パーティーの共有コード =====
+    // 形式： PBP1:<base64(JSON)>  JSON = {n: 名前, p: [[ポケモンキー, 持ち物, (メガ型)] ×6]}
+    function encodePartyShareCode(name, party) {
+        const payload = { n: name || '', p: party.map(slot => slot.megaVariant ? [slot.pokemonKey, slot.itemName, slot.megaVariant] : [slot.pokemonKey, slot.itemName]) };
+        return 'PBP1:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    }
+    function decodePartyShareCode(text) {
+        try {
+            const m = String(text || '').trim().match(/PBP1:([A-Za-z0-9+/=_-]+)/);
+            if (!m) return null;
+            const payload = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
+            if (!payload || !Array.isArray(payload.p)) return null;
+            const party = payload.p.map(a => {
+                const slot = { pokemonKey: String(a[0] || ''), itemName: String(a[1] || '') };
+                if (a[2]) slot.megaVariant = String(a[2]);
+                return slot;
+            });
+            if (!isValidSavedParty(party)) return null;
+            return { name: String(payload.n || '').slice(0, PARTY_NAME_MAX), party };
+        } catch (error) {
+            return null;
+        }
     }
 
     // 他の枠で選択済みのポケモン・持ち物は、選べないようにして「(選択済み)」と表示する
@@ -3657,11 +3722,11 @@ document.getElementById("reset-no-button");
         });
     }
 
-    function renderPartyRegisterSlots() {
+    function renderPartyRegisterSlots(overrideParty = null) {
         partyRegisterSlots.innerHTML = '';
         partyRegisterSelects = [];
         const parties = readSavedParties();
-        const saved = parties[editingPartyIndex] || [];
+        const saved = overrideParty || parties[editingPartyIndex] || [];
         const pokemonOptions = Object.entries(pokemonBaseData).map(([key, pokemon]) => ({value:key,label:pokemon.name + '（' + [].concat(pokemon.types).join('/') + '）'}));
         const itemOptions = Object.keys(items).map(name => ({value:name,label:name}));
         for (let i = 0; i < 6; i++) {
@@ -3864,6 +3929,9 @@ document.getElementById("reset-no-button");
             updateSlotImages();
         }
         refreshPartyDuplicates();
+        refreshPartyNameOptions();
+        if (partyRegisterNumber) partyRegisterNumber.value = String(editingPartyIndex);
+        if (partyNameInput && !overrideParty) partyNameInput.value = readSavedPartyNames()[editingPartyIndex] || '';
         partyRegisterStatus.textContent = saved.length ? '保存済みのパーティーを読み込みました。' : 'この枠は未登録です。6匹と持ち物を選んで保存してください。';
     }
 
@@ -3875,7 +3943,7 @@ document.getElementById("reset-no-button");
             available.forEach(({index}) => {
                 const option = document.createElement('option');
                 option.value = String(index);
-                option.textContent = 'パーティー' + (index + 1);
+                option.textContent = getPartyName(index);
                 registeredPartySelect.appendChild(option);
             });
             registeredPartySelect.style.display = available.length ? '' : 'none';
@@ -3912,9 +3980,44 @@ document.getElementById("reset-no-button");
         if (new Set(ordinaryItems).size !== ordinaryItems.length) { partyRegisterStatus.textContent = '持ち物は重複できません（メガストーンを除く）。'; return; }
         const parties = readSavedParties();
         parties[editingPartyIndex] = party;
-        if (!saveParties(parties)) { partyRegisterStatus.textContent = '保存できませんでした。ブラウザの保存領域を確認してください。'; return; }
-        partyRegisterStatus.textContent = 'パーティー' + (editingPartyIndex + 1) + 'を保存しました。';
+        const savedNames = readSavedPartyNames();
+        if (partyNameInput) savedNames[editingPartyIndex] = partyNameInput.value.trim().slice(0, PARTY_NAME_MAX);
+        if (!saveParties(parties, savedNames)) { partyRegisterStatus.textContent = '保存できませんでした。ブラウザの保存領域を確認してください。'; return; }
+        partyRegisterStatus.textContent = '「' + getPartyName(editingPartyIndex) + '」を保存しました。';
+        refreshPartyNameOptions();
         updateUseRegisteredPartyButton();
+    });
+    // 名前だけ変更（登録済みの中身はそのまま）
+    partyNameSaveButton?.addEventListener('click', () => {
+        const names = readSavedPartyNames();
+        names[editingPartyIndex] = (partyNameInput?.value || '').trim().slice(0, PARTY_NAME_MAX);
+        if (!saveParties(readSavedParties(), names)) { partyRegisterStatus.textContent = '保存できませんでした。ブラウザの保存領域を確認してください。'; return; }
+        refreshPartyNameOptions();
+        updateUseRegisteredPartyButton();
+        partyRegisterStatus.textContent = names[editingPartyIndex] ? '名前を「' + names[editingPartyIndex] + '」に変更しました。' : '名前を初期の表示（パーティー' + (editingPartyIndex + 1) + '）に戻しました。';
+    });
+    // 現在の入力内容を共有コードにして、コピーする
+    partyShareCopyButton?.addEventListener('click', async () => {
+        const party = partyRegisterSelects.map(({pokemonSelect,itemSelect,variantSelect}) => {
+            const slot = {pokemonKey:pokemonSelect.value,itemName:itemSelect.value};
+            const pkv = pokemonBaseData[slot.pokemonKey];
+            if (slot.itemName === 'メガストーン' && pkv && getMegaVariantList(pkv.name) && variantSelect.value) slot.megaVariant = variantSelect.value;
+            return slot;
+        });
+        if (!isValidSavedParty(party)) { partyRegisterStatus.textContent = '共有するには、6匹すべてのポケモンと持ち物を選んでください。'; return; }
+        const code = encodePartyShareCode((partyNameInput?.value || '').trim(), party);
+        if (partyShareCode) { partyShareCode.value = code; partyShareCode.select(); }
+        let copied = false;
+        try { await navigator.clipboard.writeText(code); copied = true; } catch (error) { try { copied = document.execCommand('copy'); } catch (e) { copied = false; } }
+        partyRegisterStatus.textContent = copied ? '共有コードをコピーしました。相手に送って、「コードを読み込む」で使ってもらえます。' : '共有コードを表示しました。枠内の文字列をコピーして送ってください。';
+    });
+    // 共有コードを読み込み、フォームに反映する（保存はしない）
+    partyShareLoadButton?.addEventListener('click', () => {
+        const decoded = decodePartyShareCode(partyShareCode?.value);
+        if (!decoded) { partyRegisterStatus.textContent = '共有コードを読み取れませんでした。コードをそのまま貼り付けてください。'; return; }
+        renderPartyRegisterSlots(decoded.party);
+        if (partyNameInput) partyNameInput.value = decoded.name;
+        partyRegisterStatus.textContent = '共有コードを読み込みました。このパーティーに保存するには「登録内容を保存」を押してください。';
     });
     useRegisteredPartyButton?.addEventListener('click', () => {
         const partyIndex = Number(registeredPartySelect?.value || 0);
@@ -11245,9 +11348,10 @@ if (
             messageText.textContent =
                 `${playerPokemon.name} は ${lockedTeraType}タイプに テラスタルする準備をした！ 技を選んでください。`;
         } else {
-            battleMenu.style.display = 'grid';
-            movesContainer.style.display = 'none';
-            messageText.textContent = 'テラスタルを とりやめた！';
+            // 取りやめても技選択画面のまま（コマンド画面には戻らない）
+            battleMenu.style.display = 'none';
+            movesContainer.style.display = 'grid';
+            messageText.textContent = 'テラスタルを とりやめた！ 技を選んでください。';
         }
     };
 
@@ -11276,9 +11380,10 @@ if (
                 movesContainer.style.display = 'grid';
                 messageText.textContent = `${getShownName(playerPokemon)} は ${playerPokemon.pendingGmax ? 'キョダイマックス' : 'ダイマックス'}する準備をした！ 技を選んでください。`;
             } else {
-                battleMenu.style.display = 'grid';
-                movesContainer.style.display = 'none';
-                messageText.textContent = 'ダイマックスを とりやめた！'; playerPokemon.pendingGmax = false;
+                // 取りやめても技選択画面のまま（コマンド画面には戻らない）
+                battleMenu.style.display = 'none';
+                movesContainer.style.display = 'grid';
+                messageText.textContent = 'ダイマックスを とりやめた！ 技を選んでください。'; playerPokemon.pendingGmax = false;
             }
         };
         appendSpecialButton(dynamaxBtn);
@@ -11309,9 +11414,10 @@ if (
                     showMessage(megaPrompt);
                 }
             } else {
-                battleMenu.style.display = 'grid';
-                movesContainer.style.display = 'none';
-                messageText.textContent = 'メガシンカを とりやめた！';
+                // 取りやめても技選択画面のまま（コマンド画面には戻らない）
+                battleMenu.style.display = 'none';
+                movesContainer.style.display = 'grid';
+                messageText.textContent = 'メガシンカを とりやめた！ 技を選んでください。';
             }
         };
 
@@ -11391,10 +11497,12 @@ btn.onmouseout = () => {
         zMoveBackButton.className =
             "col-span-2 border-2 border-gray-800 rounded p-1 btn-neutral";
         zMoveBackButton.onclick = () => {
-            returnToBattleMenu();
+            // Zワザ選択をやめたら、元の技選択画面へ戻る（たたかう／にげる のコマンド画面までは戻らない）
+            moveTooltip.style.display = "none";
+            moveTooltip.innerHTML = "";
             updateMoves();
-            battleMenu.style.display = "grid";
-            movesContainer.style.display = "none";
+            battleMenu.style.display = "none";
+            movesContainer.style.display = "grid";
         };
         movesContainer.appendChild(zMoveBackButton);
     };
