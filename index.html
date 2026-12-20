@@ -4362,13 +4362,16 @@ const TYPE_GRADIENT_HEX = {
     かくとう:'#C03028', どく:'#A040A0', じめん:'#E0C068', ひこう:'#A890F0', エスパー:'#F85888', むし:'#A8B820',
     いわ:'#B8A038', ゴースト:'#705898', ドラゴン:'#7038F8', あく:'#705848', はがね:'#B8B8D0', フェアリー:'#EE99AC'
 };
+// 下地の色：ダークモードの背景（body.dark-mode の背景色）と同じ
+const TERA_CARD_BASE_COLOR = '#101827';
 function typeGradientCss(type) {
+    const base = TERA_CARD_BASE_COLOR;
     const c = TYPE_GRADIENT_HEX[type];
-    if (!c) { // ステラ：虹色
-        return 'linear-gradient(135deg,#ff8fb1 0%,#a78bfa 34%,#2a2f45 70%,#15161a 100%)';
+    if (!c) { // ステラ：虹色（弱め）
+        return `linear-gradient(135deg, color-mix(in srgb, #ff8fb1 45%, ${base}) 0%, color-mix(in srgb, #a78bfa 30%, ${base}) 45%, ${base} 100%)`;
     }
-    // 左上はタイプの色 → 右下に向かって黒寄りの下地へ（文字は白）
-    return `linear-gradient(135deg, ${c} 0%, color-mix(in srgb, ${c} 38%, #15161a) 55%, #15161a 100%)`;
+    // 左上はタイプの色を下地になじませた色 → 右下は下地そのままの色（文字は白）
+    return `linear-gradient(135deg, color-mix(in srgb, ${c} 55%, ${base}) 0%, color-mix(in srgb, ${c} 22%, ${base}) 55%, ${base} 100%)`;
 }
 
 let selectedPlayerKeys = [];
