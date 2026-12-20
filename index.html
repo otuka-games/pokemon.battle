@@ -10838,11 +10838,21 @@ function getLastRespectsPower(pokemon) {
     return 50 + getFaintedAlliesCount(pokemon) * 50;
 }
 
-function getDynamaxMovePower(basePower, type) {
+function getDynamaxMovePower(basePower, type, isGmax = false) {
     // 剣盾準拠の通常ダイマックスわざ威力帯。
     // 元技の威力を基準にし、連続技は連続回数を合算せず1回分の威力で変換する。
     if (!Number.isFinite(Number(basePower)) || Number(basePower) <= 0) return 0;
     const power = Number(basePower);
+    // ダイナックル（かくとう）・ダイアシッド（どく）は威力が低めの帯（70〜100）
+    if (!isGmax && (type === 'かくとう' || type === 'どく')) {
+        if (power <= 40) return 70;
+        if (power <= 50) return 75;
+        if (power <= 60) return 80;
+        if (power <= 70) return 85;
+        if (power <= 100) return 90;
+        if (power <= 140) return 95;
+        return 100;
+    }
     if (power <= 40) return 90;
     if (power <= 50) return 100;
     if (power <= 60) return 110;
@@ -11234,7 +11244,7 @@ function makeDynamaxMove(pokemon, move) {
     const gmaxInfo = pokemon.gmaxActive ? GMAX_DATA[pokemon.id] : null;
     const useGmaxMove = !!(gmaxInfo && gmaxInfo.type === moveType);
     const maxMoveName = useGmaxMove ? gmaxInfo.name : (DYNAMAX_MOVE_NAMES[moveType] || 'ダイアタック');
-    return { ...stripOriginalMoveEffects(move), name: maxMoveName, displayName: maxMoveName, isGmaxMove: useGmaxMove, gmaxId: useGmaxMove ? pokemon.id : undefined, effectLabel: useGmaxMove ? gmaxInfo.label : undefined, power: getDynamaxMovePower(move.name === 'おはかまいり' ? getLastRespectsPower(pokemon) : move.power, moveType), accuracy: 101, type: moveType, isDynamaxMove: true, originalMoveName, dynamicAppliedType: undefined, isMultiHit: false, isMaxGuard: false };
+    return { ...stripOriginalMoveEffects(move), name: maxMoveName, displayName: maxMoveName, isGmaxMove: useGmaxMove, gmaxId: useGmaxMove ? pokemon.id : undefined, effectLabel: useGmaxMove ? gmaxInfo.label : undefined, power: getDynamaxMovePower(move.name === 'おはかまいり' ? getLastRespectsPower(pokemon) : move.power, moveType, useGmaxMove), accuracy: 101, type: moveType, isDynamaxMove: true, originalMoveName, dynamicAppliedType: undefined, isMultiHit: false, isMaxGuard: false };
 }
 
 async function activateDynamax(pokemon, isPlayer) {
