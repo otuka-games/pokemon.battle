@@ -1262,8 +1262,11 @@ button.tp-clickable:hover{transform:translateY(-2px);border-color:#fff;}
 .tp-order{text-align:center;color:#e2e8f0;margin:12px 0;font-weight:700;min-height:1.5em;}
 .tp-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
 @media (max-width:640px){.tp-card{min-height:104px}.tp-card img{width:52px;height:52px}}
-/* テラスタル／ダイマックス／メガシンカ／Zワザのボタンは、技ボタンと同じ大きさ（2列グリッドの1マス）にする */
-#moves-container .special-row{display:contents;}
+/* テラスタル／ダイマックス／メガシンカ／Zワザは、技ボタンの下の1行にまとめる。
+   高さ・余白・文字の大きさは技ボタンと同じ（個別の指定をしない）。幅は、1行の中で等分する */
+#moves-container .special-row{grid-column:1 / -1;display:flex;flex-wrap:nowrap;gap:.5rem;width:100%;}
+#moves-container .special-row > button{flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere;}
+body.smartphone-mode #moves-container .special-row{gap:4px;}
 </style>
 <style id="item-grid-mobile-style">
 /* スマホ表示では持ち物選択を3列にする */
@@ -3676,48 +3679,65 @@ document.getElementById("reset-no-button");
     }
 
     // ===== パーティーの共有コード =====
-    // 短い形式： P + (ポケモン3文字 + 持ち物3文字 + メガ型1文字)×6 + 確認2文字 = 45文字（英数字のみ）
-    //   ポケモン・持ち物は名前のハッシュ（英数字3文字）で表す。ゲームに新しい項目が増えても、古いコードが読める。
-    // 長い形式（予備）： PBP1:<base64(JSON)>  ハッシュが他と重なったときだけ使う。名前は共有しない（英数字のみにするため）。
-    const PARTY_CODE_HASH_LEN = 3;
-    function partyCodeHash(str) {
-        let h = 0x811c9dc5;
-        for (const ch of String(str)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
-        return (h % Math.pow(36, PARTY_CODE_HASH_LEN)).toString(36).toUpperCase().padStart(PARTY_CODE_HASH_LEN, '0');
+    // 16文字（英大文字・英小文字・数字のみ）。6匹分の「ポケモン番号・持ち物番号」を1つの数にして62進数で表す。
+    //   1匹あたり： ポケモン番号(0〜159) × 持ち物コード(0〜111)  ※メガストーンはメガの型も持ち物コードに含める
+    //   最後に確認用の数(0〜1023)をつけて、打ち間違いを見つける。
+    // 番号は pokemonBaseData / items の並び順。新しい項目は必ず「末尾に追加」すること（途中に入れると古いコードがずれる）。
+    // 入りきらない／型が多すぎる場合だけ、長い形式 PBP1:<base64(JSON)> にする（予備）。
+    const PARTY_CODE_LEN = 16;
+    const PARTY_CODE_POKE_CAP = 160;
+    const PARTY_CODE_ITEM_CAP = 112;
+    const PARTY_CODE_MEGA_BASE = 108;     // 108=型の指定なしのメガストーン、109〜111=型の1〜3番目
+    const PARTY_CODE_CHECK_BITS = 1024n;
+    const PARTY_CODE_CHECK_MOD = 1021n;
+    const PARTY_CODE_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    function partyCodeToBase62(n) {
+        let out = '';
+        while (n > 0n) { out = PARTY_CODE_ALPHABET[Number(n % 62n)] + out; n /= 62n; }
+        return out.padStart(PARTY_CODE_LEN, '0');
     }
-    function partyCodeChecksum(body) {
-        let sum = 7;
-        for (let i = 0; i < body.length; i++) sum = (sum * 31 + body.charCodeAt(i) * (i + 1)) % 1296;
-        return sum.toString(36).toUpperCase().padStart(2, '0');
-    }
-    // ハッシュ → 名前 の表。同じハッシュに複数の名前があるものは null（曖昧なので使わない）
-    function buildPartyCodeTable(names) {
-        const table = new Map();
-        for (const name of names) {
-            const h = partyCodeHash(name);
-            table.set(h, table.has(h) ? null : name);
+    function partyCodeFromBase62(text) {
+        let n = 0n;
+        for (const ch of text) {
+            const d = PARTY_CODE_ALPHABET.indexOf(ch);
+            if (d < 0) return null;
+            n = n * 62n + BigInt(d);
         }
-        return table;
+        return n;
+    }
+    function partyCodeLists() {
+        const pokeKeys = Object.keys(pokemonBaseData);
+        const itemKeys = Object.keys(items).filter(k => k !== 'メガストーン');
+        if (pokeKeys.length > PARTY_CODE_POKE_CAP || itemKeys.length > PARTY_CODE_MEGA_BASE) throw new Error('capacity');
+        return { pokeKeys, itemKeys };
     }
     function encodePartyShareCode(name, party) {
         try {
-            const pokeTable = buildPartyCodeTable(Object.keys(pokemonBaseData));
-            const itemTable = buildPartyCodeTable(Object.keys(items));
-            let body = '';
+            const { pokeKeys, itemKeys } = partyCodeLists();
+            const slotRadix = BigInt(PARTY_CODE_POKE_CAP * PARTY_CODE_ITEM_CAP);
+            let n = 0n;
             for (const slot of party) {
-                const ph = partyCodeHash(slot.pokemonKey), ih = partyCodeHash(slot.itemName);
-                if (pokeTable.get(ph) !== slot.pokemonKey || itemTable.get(ih) !== slot.itemName) throw new Error('hash collision');
-                let v = '0';
-                if (slot.megaVariant) {
-                    const pk = pokemonBaseData[slot.pokemonKey];
-                    const list = pk && getMegaVariantList(pk.name);
-                    const idx = list ? list.findIndex(x => x.key === slot.megaVariant) : -1;
-                    if (idx < 0 || idx > 34) throw new Error('variant');
-                    v = String(idx + 1);
+                const pi = pokeKeys.indexOf(slot.pokemonKey);
+                if (pi < 0) throw new Error('pokemon');
+                let ii;
+                if (slot.itemName === 'メガストーン') {
+                    ii = PARTY_CODE_MEGA_BASE;
+                    if (slot.megaVariant) {
+                        const pk = pokemonBaseData[slot.pokemonKey];
+                        const list = pk && getMegaVariantList(pk.name);
+                        const idx = list ? list.findIndex(x => x.key === slot.megaVariant) : -1;
+                        if (idx < 0 || idx > 2) throw new Error('variant');
+                        ii = PARTY_CODE_MEGA_BASE + 1 + idx;
+                    }
+                } else {
+                    ii = itemKeys.indexOf(slot.itemName);
+                    if (ii < 0) throw new Error('item');
                 }
-                body += ph + ih + v;
+                n = n * slotRadix + BigInt(pi * PARTY_CODE_ITEM_CAP + ii);
             }
-            return 'P' + body + partyCodeChecksum(body);
+            const code = partyCodeToBase62(n * PARTY_CODE_CHECK_BITS + (n % PARTY_CODE_CHECK_MOD));
+            if (code.length !== PARTY_CODE_LEN) throw new Error('length');
+            return code;
         } catch (error) {
             // 予備：長い形式
             const payload = { n: name || '', p: party.map(slot => slot.megaVariant ? [slot.pokemonKey, slot.itemName, slot.megaVariant] : [slot.pokemonKey, slot.itemName]) };
@@ -3739,30 +3759,37 @@ document.getElementById("reset-no-button");
                 });
                 return isValidSavedParty(party) ? { name: String(payload.n || '').slice(0, PARTY_NAME_MAX), party } : null;
             }
-            // 短い形式
-            const bodyLen = 6 * (PARTY_CODE_HASH_LEN * 2 + 1);
-            const m = raw.match(new RegExp('(?:^|[^0-9A-Za-z])(P[0-9A-Za-z]{' + (bodyLen + 2) + '})(?![0-9A-Za-z])', 'i'));
+            // 16文字の形式
+            const m = raw.match(new RegExp('(?<![0-9A-Za-z])[0-9A-Za-z]{' + PARTY_CODE_LEN + '}(?![0-9A-Za-z])'));
             if (!m) return null;
-            const code = m[1].toUpperCase();
-            const body = code.slice(1, 1 + bodyLen);
-            if (partyCodeChecksum(body) !== code.slice(1 + bodyLen)) return null;
-            const pokeTable = buildPartyCodeTable(Object.keys(pokemonBaseData));
-            const itemTable = buildPartyCodeTable(Object.keys(items));
+            const total = partyCodeFromBase62(m[0]);
+            if (total === null) return null;
+            let n = total / PARTY_CODE_CHECK_BITS;
+            if (total % PARTY_CODE_CHECK_BITS !== n % PARTY_CODE_CHECK_MOD) return null;
+            const { pokeKeys, itemKeys } = partyCodeLists();
+            const slotRadix = BigInt(PARTY_CODE_POKE_CAP * PARTY_CODE_ITEM_CAP);
             const party = [];
             for (let i = 0; i < 6; i++) {
-                const chunk = body.slice(i * (PARTY_CODE_HASH_LEN * 2 + 1), (i + 1) * (PARTY_CODE_HASH_LEN * 2 + 1));
-                const pokemonKey = pokeTable.get(chunk.slice(0, PARTY_CODE_HASH_LEN));
-                const itemName = itemTable.get(chunk.slice(PARTY_CODE_HASH_LEN, PARTY_CODE_HASH_LEN * 2));
-                if (!pokemonKey || !itemName) return null;
-                const slot = { pokemonKey, itemName };
-                const vi = parseInt(chunk.slice(-1), 36);
-                if (vi > 0) {
-                    const pk = pokemonBaseData[pokemonKey];
-                    const list = pk && getMegaVariantList(pk.name);
-                    if (list && list[vi - 1]) slot.megaVariant = list[vi - 1].key;
+                const v = Number(n % slotRadix); n /= slotRadix;
+                const pokemonKey = pokeKeys[Math.floor(v / PARTY_CODE_ITEM_CAP)];
+                const ii = v % PARTY_CODE_ITEM_CAP;
+                if (!pokemonKey) return null;
+                const slot = { pokemonKey };
+                if (ii >= PARTY_CODE_MEGA_BASE) {
+                    slot.itemName = 'メガストーン';
+                    if (ii > PARTY_CODE_MEGA_BASE) {
+                        const pk = pokemonBaseData[pokemonKey];
+                        const list = pk && getMegaVariantList(pk.name);
+                        if (!list || !list[ii - PARTY_CODE_MEGA_BASE - 1]) return null;
+                        slot.megaVariant = list[ii - PARTY_CODE_MEGA_BASE - 1].key;
+                    }
+                } else {
+                    slot.itemName = itemKeys[ii];
+                    if (!slot.itemName) return null;
                 }
-                party.push(slot);
+                party.unshift(slot);
             }
+            if (n !== 0n) return null;
             return isValidSavedParty(party) ? { name: '', party } : null;
         } catch (error) {
             return null;
@@ -4076,7 +4103,7 @@ document.getElementById("reset-no-button");
         if (partyShareCode) { partyShareCode.value = code; partyShareCode.select(); }
         let copied = false;
         try { await navigator.clipboard.writeText(code); copied = true; } catch (error) { try { copied = document.execCommand('copy'); } catch (e) { copied = false; } }
-        partyRegisterStatus.textContent = copied ? '共有コードをコピーしました（英数字のみ・パーティー名は含まれません）。相手に送って、「コードを読み込む」で使ってもらえます。' : '共有コードを表示しました。枠内の文字列をコピーして送ってください。';
+        partyRegisterStatus.textContent = copied ? '共有コードをコピーしました（英数字16文字・パーティー名は含まれません）。相手に送って、「コードを読み込む」で使ってもらえます。' : '共有コードを表示しました。枠内の文字列をコピーして送ってください。';
     });
     // 共有コードを読み込み、フォームに反映する（保存はしない）
     partyShareLoadButton?.addEventListener('click', () => {
