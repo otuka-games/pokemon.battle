@@ -79,9 +79,13 @@
         return p && p.item && !p.item.used ? p.item.name : "";
     }
 
+    // 登場して最初の技のときだけ成功する技（2ターン目以降は必ず失敗する）
+    const FIRST_TURN_ONLY = new Set(["ねこだまし", "であいがしら"]);
     function usableMoves(p) {
         const ms = Array.isArray(p && p.moves) ? p.moves : [];
-        return ms.filter(m => m && (m.currentPp === undefined ? num(m.pp, 1) > 0 : num(m.currentPp) > 0));
+        const first = !p || p.firstMovePending !== false;
+        return ms.filter(m => m && (m.currentPp === undefined ? num(m.pp, 1) > 0 : num(m.currentPp) > 0) &&
+            (first || !FIRST_TURN_ONLY.has(m.name)));
     }
 
     function choiceLocked(p) {
@@ -318,12 +322,13 @@
        a と b が互いに最大打点の技を撃ち合った場合の結末。
        {aWins: true/false/null(決着つかず), aLeft, bLeft(残HP割合)}
        --------------------------------------------------------- */
-    function attackSet(a, b) {
+    function attackSet(a, b, later) {
         const lock = choiceLocked(a);
         const out = [];
         simMoves(a).forEach(sm => {
             const m = sm.move;
             if (!isDamaging(m) || SELF_KO.has(m.name)) return;
+            if (later && FIRST_TURN_ONLY.has(sm.base.name)) return;   // 2ターン目以降は使えない
             if (lock && sm.base.name !== lock) return;
             let d = rawDamage(m, a, b);
             if (d <= 0) return;
@@ -396,17 +401,18 @@
 
         const sA = speedOf(a), sB = speedOf(b);
 
+        let later = false;   // 1ターン目が終わったら true（最初のターン限定の技を外す）
         const revertA = function () {
             const r = cm(a); r.currentHp = ah; r.maxHp = am; revertDynamax(r);
             ah = hp(r); am = maxHp(r);
-            sa = attackSet(r, b); ca = chipPerTurn(r);
+            sa = attackSet(r, b, later); ca = chipPerTurn(r);
             const d = pickAttack(sb, ah);
             healA = canOutheal(r, d ? d.d * d.acc * mb : 0);
         };
         const revertB = function () {
             const r = cm(b); r.currentHp = bh; r.maxHp = bm; revertDynamax(r);
             bh = hp(r); bm = maxHp(r);
-            sb = attackSet(r, a); cb = chipPerTurn(r);
+            sb = attackSet(r, a, later); cb = chipPerTurn(r);
             const d = pickAttack(sa, bh);
             healB = canOutheal(r, d ? d.d * d.acc * ma : 0);
         };
@@ -448,6 +454,12 @@
 
             if (aDr > 0 && --aDr === 0) revertA();
             if (bDr > 0 && --bDr === 0) revertB();
+            if (!later) {
+                later = true;
+                sa = attackSet(a, b, true);
+                sb = attackSet(b, a, true);
+                // ダイマックスが切れて作り直した場合も later を反映済み（revert側で再生成）
+            }
         }
         return out(null, clamp(ah / am, 0, 1), clamp(bh / bm, 0, 1));
     }
@@ -524,6 +536,7 @@
     function enterMon(orig, side, other) {
         const c = cm(orig);
         c.statStages = { attack: 0, defense: 0, spAttack: 0, spDefense: 0, speed: 0 };
+        c.firstMovePending = true;                              // 場に出た直後は「最初の技」
         const hz = hazardOn(side);
         if (itemName(c) !== "あつぞこブーツ") {
             let loss = 0;
@@ -592,6 +605,7 @@
 
     function execMove(att, def, move, side, hit, ctx, bench, S) {
         if (!alive(att) || !move) return;
+        att.firstMovePending = false;                           // 以降は ねこだまし・であいがしら が使えない
         const other = side === "me" ? "foe" : "me";
         const kind = classify(move);
 
