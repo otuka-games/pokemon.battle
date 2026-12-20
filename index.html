@@ -3678,24 +3678,94 @@ document.getElementById("reset-no-button");
     }
 
     // ===== パーティーの共有コード =====
-    // 形式： PBP1:<base64(JSON)>  JSON = {n: 名前, p: [[ポケモンキー, 持ち物, (メガ型)] ×6]}
+    // 短い形式： P + (ポケモン3文字 + 持ち物3文字 + メガ型1文字)×6 + 確認2文字 = 45文字（英数字のみ）
+    //   ポケモン・持ち物は名前のハッシュ（英数字3文字）で表す。ゲームに新しい項目が増えても、古いコードが読める。
+    // 長い形式（予備）： PBP1:<base64(JSON)>  ハッシュが他と重なったときだけ使う。名前は共有しない（英数字のみにするため）。
+    const PARTY_CODE_HASH_LEN = 3;
+    function partyCodeHash(str) {
+        let h = 0x811c9dc5;
+        for (const ch of String(str)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+        return (h % Math.pow(36, PARTY_CODE_HASH_LEN)).toString(36).toUpperCase().padStart(PARTY_CODE_HASH_LEN, '0');
+    }
+    function partyCodeChecksum(body) {
+        let sum = 7;
+        for (let i = 0; i < body.length; i++) sum = (sum * 31 + body.charCodeAt(i) * (i + 1)) % 1296;
+        return sum.toString(36).toUpperCase().padStart(2, '0');
+    }
+    // ハッシュ → 名前 の表。同じハッシュに複数の名前があるものは null（曖昧なので使わない）
+    function buildPartyCodeTable(names) {
+        const table = new Map();
+        for (const name of names) {
+            const h = partyCodeHash(name);
+            table.set(h, table.has(h) ? null : name);
+        }
+        return table;
+    }
     function encodePartyShareCode(name, party) {
-        const payload = { n: name || '', p: party.map(slot => slot.megaVariant ? [slot.pokemonKey, slot.itemName, slot.megaVariant] : [slot.pokemonKey, slot.itemName]) };
-        return 'PBP1:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+        try {
+            const pokeTable = buildPartyCodeTable(Object.keys(pokemonBaseData));
+            const itemTable = buildPartyCodeTable(Object.keys(items));
+            let body = '';
+            for (const slot of party) {
+                const ph = partyCodeHash(slot.pokemonKey), ih = partyCodeHash(slot.itemName);
+                if (pokeTable.get(ph) !== slot.pokemonKey || itemTable.get(ih) !== slot.itemName) throw new Error('hash collision');
+                let v = '0';
+                if (slot.megaVariant) {
+                    const pk = pokemonBaseData[slot.pokemonKey];
+                    const list = pk && getMegaVariantList(pk.name);
+                    const idx = list ? list.findIndex(x => x.key === slot.megaVariant) : -1;
+                    if (idx < 0 || idx > 34) throw new Error('variant');
+                    v = String(idx + 1);
+                }
+                body += ph + ih + v;
+            }
+            return 'P' + body + partyCodeChecksum(body);
+        } catch (error) {
+            // 予備：長い形式
+            const payload = { n: name || '', p: party.map(slot => slot.megaVariant ? [slot.pokemonKey, slot.itemName, slot.megaVariant] : [slot.pokemonKey, slot.itemName]) };
+            return 'PBP1:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+        }
     }
     function decodePartyShareCode(text) {
         try {
-            const m = String(text || '').trim().match(/PBP1:([A-Za-z0-9+/=_-]+)/);
+            const raw = String(text || '').trim();
+            // 長い形式（予備）
+            const long = raw.match(/PBP1:([A-Za-z0-9+/=_-]+)/);
+            if (long) {
+                const payload = JSON.parse(decodeURIComponent(escape(atob(long[1].replace(/-/g, '+').replace(/_/g, '/')))));
+                if (!payload || !Array.isArray(payload.p)) return null;
+                const party = payload.p.map(a => {
+                    const slot = { pokemonKey: String(a[0] || ''), itemName: String(a[1] || '') };
+                    if (a[2]) slot.megaVariant = String(a[2]);
+                    return slot;
+                });
+                return isValidSavedParty(party) ? { name: String(payload.n || '').slice(0, PARTY_NAME_MAX), party } : null;
+            }
+            // 短い形式
+            const bodyLen = 6 * (PARTY_CODE_HASH_LEN * 2 + 1);
+            const m = raw.match(new RegExp('(?:^|[^0-9A-Za-z])(P[0-9A-Za-z]{' + (bodyLen + 2) + '})(?![0-9A-Za-z])', 'i'));
             if (!m) return null;
-            const payload = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
-            if (!payload || !Array.isArray(payload.p)) return null;
-            const party = payload.p.map(a => {
-                const slot = { pokemonKey: String(a[0] || ''), itemName: String(a[1] || '') };
-                if (a[2]) slot.megaVariant = String(a[2]);
-                return slot;
-            });
-            if (!isValidSavedParty(party)) return null;
-            return { name: String(payload.n || '').slice(0, PARTY_NAME_MAX), party };
+            const code = m[1].toUpperCase();
+            const body = code.slice(1, 1 + bodyLen);
+            if (partyCodeChecksum(body) !== code.slice(1 + bodyLen)) return null;
+            const pokeTable = buildPartyCodeTable(Object.keys(pokemonBaseData));
+            const itemTable = buildPartyCodeTable(Object.keys(items));
+            const party = [];
+            for (let i = 0; i < 6; i++) {
+                const chunk = body.slice(i * (PARTY_CODE_HASH_LEN * 2 + 1), (i + 1) * (PARTY_CODE_HASH_LEN * 2 + 1));
+                const pokemonKey = pokeTable.get(chunk.slice(0, PARTY_CODE_HASH_LEN));
+                const itemName = itemTable.get(chunk.slice(PARTY_CODE_HASH_LEN, PARTY_CODE_HASH_LEN * 2));
+                if (!pokemonKey || !itemName) return null;
+                const slot = { pokemonKey, itemName };
+                const vi = parseInt(chunk.slice(-1), 36);
+                if (vi > 0) {
+                    const pk = pokemonBaseData[pokemonKey];
+                    const list = pk && getMegaVariantList(pk.name);
+                    if (list && list[vi - 1]) slot.megaVariant = list[vi - 1].key;
+                }
+                party.push(slot);
+            }
+            return isValidSavedParty(party) ? { name: '', party } : null;
         } catch (error) {
             return null;
         }
@@ -4008,14 +4078,14 @@ document.getElementById("reset-no-button");
         if (partyShareCode) { partyShareCode.value = code; partyShareCode.select(); }
         let copied = false;
         try { await navigator.clipboard.writeText(code); copied = true; } catch (error) { try { copied = document.execCommand('copy'); } catch (e) { copied = false; } }
-        partyRegisterStatus.textContent = copied ? '共有コードをコピーしました。相手に送って、「コードを読み込む」で使ってもらえます。' : '共有コードを表示しました。枠内の文字列をコピーして送ってください。';
+        partyRegisterStatus.textContent = copied ? '共有コードをコピーしました（英数字のみ・パーティー名は含まれません）。相手に送って、「コードを読み込む」で使ってもらえます。' : '共有コードを表示しました。枠内の文字列をコピーして送ってください。';
     });
     // 共有コードを読み込み、フォームに反映する（保存はしない）
     partyShareLoadButton?.addEventListener('click', () => {
         const decoded = decodePartyShareCode(partyShareCode?.value);
         if (!decoded) { partyRegisterStatus.textContent = '共有コードを読み取れませんでした。コードをそのまま貼り付けてください。'; return; }
         renderPartyRegisterSlots(decoded.party);
-        if (partyNameInput) partyNameInput.value = decoded.name;
+        if (partyNameInput && decoded.name) partyNameInput.value = decoded.name;
         partyRegisterStatus.textContent = '共有コードを読み込みました。このパーティーに保存するには「登録内容を保存」を押してください。';
     });
     useRegisteredPartyButton?.addEventListener('click', () => {
