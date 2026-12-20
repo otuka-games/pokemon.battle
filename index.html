@@ -12235,6 +12235,8 @@ playerPokemon.statStages = {
     spDefense: 0,
     speed: 0
 };
+// 表示（能力上昇・下降のマーク）も、リセットしたあとの状態に更新する
+refreshStatDisplays();
 
     const playerShown =
         playerPokemon.disguiseData ||
