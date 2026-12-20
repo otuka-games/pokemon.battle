@@ -12058,8 +12058,8 @@ function setupTooltips() {
         const shownPokemon =
             pokemon.disguiseData || pokemon;
 
-        // 相手のS32振り（無補正）時の素早さ実数値（Lv.50・個体値31）
-        const s32Speed = Math.floor((2 * shownPokemon.baseSpeed + 31) * 50 / 100) + 5 + 32;
+        // 相手のS32振り・素早さ上昇補正（1.1倍）ありの素早さ実数値（Lv.50・個体値31）
+        const s32Speed = Math.floor((Math.floor((2 * shownPokemon.baseSpeed + 31) * 50 / 100) + 5 + 32) * 1.1);
 
         const usedMoves = (pokemon.revealedMoveNames || [])
             .map(n => (pokemon.moves || []).find(mv => mv && mv.name === n)).filter(Boolean)
@@ -12067,7 +12067,7 @@ function setupTooltips() {
         const oppItem = pokemon.item && pokemon.item.name && pokemon.item.used ? `${pokemon.item.name}（消費済）` : null;
         opponent.tooltip.innerHTML = buildPokemonInfoCardHtml({
             name: shownPokemon.name, id: shownPokemon.id, types: shownPokemon.types || [],
-            rows: [['とくせい', shownPokemon.ability || '？？？'], ['もちもの', oppItem, 'ibc-item'], ['S32振り時の素早さ', s32Speed]],
+            rows: [['とくせい', shownPokemon.ability || '？？？'], ['もちもの', oppItem, 'ibc-item'], ['S32振り・性格補正ありの素早さ', s32Speed]],
             movesTitle: '使った技', moves: usedMoves
         });
 
@@ -17558,6 +17558,12 @@ if (move.name === 'ふきとばし') {
 
     if (defender.isProtected) {
         await showMessage(`${defender.name} は こうげきから みをまもった！`);
+        return false;
+    }
+
+    // ダイマックスしている相手は、ふきとばせない
+    if (defender.dynamaxActive) {
+        await showMessage('しかし ダイマックスしていて ふきとばせなかった！');
         return false;
     }
 
