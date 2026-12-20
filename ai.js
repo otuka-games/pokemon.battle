@@ -128,10 +128,13 @@ function ultimateAIUsableMoves(attacker, defender) {
 
     }
 
+    // 登場して最初の技のときだけ成功する技は、2ターン目以降は選ばない
+    const firstTurnOnly = ['ねこだまし', 'であいがしら'];
     return moves.filter(
         move =>
             move &&
-            (move.currentPp ?? 0) > 0
+            (move.currentPp ?? 0) > 0 &&
+            !(attacker.firstMovePending === false && firstTurnOnly.includes(move.name))
     );
 
 }
