@@ -16672,7 +16672,8 @@ if (move.name === 'トリプルアクセル') {
     ) break;
 
     const hitMove = { ...move, power: 20 * (i + 1) };
-    const { damage, effectivenessMessage } = calculateDamage(hitMove, attacker, defender);
+    const { damage, effectivenessMessage, powerMessage } = calculateDamage(hitMove, attacker, defender);
+    if (i === 0 && powerMessage) await showMessage(powerMessage);
     if (i === 0 && effectivenessMessage) await showMessage(effectivenessMessage);
 
     const result = await applyDamageWithSurvival(attacker, defender, damage, hitMove, defenderUI);
@@ -17812,7 +17813,8 @@ async function handleMultiHit(attacker, defender, move) {
         const hitMove = move.name === 'トリプルアクセル'
             ? { ...move, power: 20 * (i + 1) }
             : move;
-        const { damage, effectivenessMessage } = calculateDamage(hitMove, attacker, defender);
+        const { damage, effectivenessMessage, powerMessage } = calculateDamage(hitMove, attacker, defender);
+        if (i === 0 && powerMessage) await showMessage(powerMessage);
         if (i === 0 && effectivenessMessage) await showMessage(effectivenessMessage);
 
         const hitSubstitute = defender.hasSubstitute && !move.isSound;
@@ -17975,13 +17977,14 @@ if (isMultiHitMove(move)) {
 }
 
 
-        const { damage, effectivenessMessage, healing } = calculateDamage(move, attacker, defender);
+        const { damage, effectivenessMessage, powerMessage, healing } = calculateDamage(move, attacker, defender);
         let finalDamage = damage;
         // 通常のまもるはZワザ・ダイマックスわざを1/4に軽減。ダイウォールはhandleAttack側で完全に防ぐ。
         if (defender.isProtected && !defender.isMaxGuard && (move?.isZMove || move?.isDynamaxMove)) {
             finalDamage = Math.max(1, Math.floor(finalDamage / 4));
         }
         
+        if (powerMessage) await showMessage(powerMessage);
         if(effectivenessMessage === 'きゅうしょにあたった！') await showMessage(effectivenessMessage);
 
         if (healing > 0 && attacker.currentHp < attacker.maxHp) {
@@ -21428,6 +21431,7 @@ function calculateDamage(move, attacker, defender) {
     let attackType = attackTypes[0];
 
     let effectivenessMessage = '';
+    let powerMessage = '';   // 威力が2倍になったときの専用メッセージ
     const level = 50;
     const critStage = move.critPriority || 0;
 
@@ -21621,7 +21625,10 @@ if (defender.ability === "わざわいのうつわ") {
             movePower = Math.min(150, Math.floor(25 * getAIEffectiveStat(defender, 'speed') / getAIEffectiveStat(attacker, 'speed')) + 1);
         }
         // きまぐレーザー：30%の確率で威力が2倍になる
-        if (move.name === 'きまぐレーザー' && Math.random() < 0.3) movePower *= 2;
+        if (move.name === 'きまぐレーザー' && Math.random() < 0.3) {
+            movePower *= 2;
+            powerMessage = `${attacker.name}は本気を出した！`;
+        }
         if ( move.name === "からげんき" && ( attacker.status === "burn" ||attacker.status === "poison" ||attacker.status === "toxic" ||attacker.status === "paralyze" )) { movePower *= 2; }
         if ( move.name === "ふっとう" && ( attacker.status === "burn" )) { movePower *= 2; }
         if (move.name === "てんびんのさいだん") {
@@ -21863,6 +21870,7 @@ const finalDamage = blockedByPsychicField
 return {
     damage: finalDamage,
     effectivenessMessage,
+    powerMessage,
     healing
 };
     }
