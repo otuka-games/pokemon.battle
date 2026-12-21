@@ -6213,7 +6213,7 @@ const pokemonBaseData = {
         IronMoth: { name: "テツノドクガ", id: "ironmoth", types: ["ほのお", "どく"], baseHp: 80, baseAttack: 70, baseDefense: 60, baseSpAttack: 140, baseSpDefense: 110, baseSpeed: 110, ability: "クォークチャージ", evs: { hp: 2, atk: 0, def: 0, spa: 32, spd: 0, spe: 32 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ヘドロウェーブ", power: 95, pp: 16, type: "どく", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'poison' } }, { name: "オーバーヒート", power: 130, pp: 8, type: "ほのお", category: "special", accuracy: 90, self: { stats: [{stat: 'spAttack', stage: -2}]} }, { name: "エナジーボール", power: 90, pp: 16, type: "くさ", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "めざめるパワー氷", power: 60, pp: 24, type: "こおり", category: "special", accuracy: 100 }] },
         IronCrown: { name: "テツノカシラ", id: "ironcrown", types: ["はがね", "エスパー"], baseHp: 90, baseAttack: 72, baseDefense: 100, baseSpAttack: 122, baseSpDefense: 108, baseSpeed: 98, ability: "クォークチャージ", evs: { hp: 2, atk: 0, def: 0, spa: 32, spd: 0, spe: 32 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "タキオンカッター", power: 50, pp: 16, type: "はがね", category: "special", accuracy: 101 }, { name: "サイコキネシス", power: 90, pp: 16, type: "エスパー", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ボルトチェンジ", power: 70, pp: 32, type: "でんき", category: "special", accuracy: 100 }, { name: "めいそう", type: "エスパー", pp: 32, category: "status", accuracy: 101 }] },
         Indeedee: { name: "イエッサン♂", id: "indeedee", types: ["エスパー", "ノーマル"], baseHp: 60, baseAttack: 65, baseDefense: 55, baseSpAttack: 105, baseSpDefense: 95, baseSpeed: 95, ability: "サイコメイカー", evs: { hp: 2, atk: 0, def: 0, spa: 32, spd: 0, spe: 32 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "ワイドフォース", power: 80, pp: 16, type: "エスパー", category: "special", accuracy: 100 }, { name: "ハイパーボイス", power: 90, pp: 16, type: "ノーマル", category: "special", accuracy: 100 }, { name: "シャドーボール", power: 80, pp: 24, type: "ゴースト", category: "special", accuracy: 100, secondary: { chance: 20, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "めいそう", type: "エスパー", pp: 32, category: "status", accuracy: 101 }] },
-        Sinistcha: { name: "ヤバソチャ", id: "sinistcha", types: ["くさ", "ゴースト"], baseHp: 71, baseAttack: 60, baseDefense: 106, baseSpAttack: 121, baseSpDefense: 80, baseSpeed: 70, ability: "おもてなし", evs: { hp: 32, atk: 0, def: 0, spa: 32, spd: 2, spe: 0 }, ai: "aggressive", nature: "ひかえめ", moves: [{ name: "シャカシャカほう", power: 80, pp: 24, type: "くさ", category: "special", accuracy: 90, secondary: { chance: 20, effect: 'status', status: 'burn' } }, { name: "シャドーボール", power: 80, pp: 24, type: "ゴースト", category: "special", accuracy: 100, secondary: { chance: 20, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "エナジーボール", power: 90, pp: 16, type: "くさ", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "めいそう", type: "エスパー", pp: 32, category: "status", accuracy: 101 }] },
+        Hydrapple: { name: "カミツオロチ", id: "hydrapple", types: ["くさ", "ドラゴン"], baseHp: 106, baseAttack: 80, baseDefense: 110, baseSpAttack: 120, baseSpDefense: 80, baseSpeed: 44, ability: "さいせいりょく", evs: { hp: 32, atk: 0, def: 0, spa: 32, spd: 2, spe: 0 }, ai: "aggressive", nature: "れいせい", moves: [{ name: "きまぐレーザー", power: 80, pp: 8, type: "ドラゴン", category: "special", accuracy: 100 }, { name: "エナジーボール", power: 90, pp: 16, type: "くさ", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'stat', stat: 'spDefense', stage: -1 } }, { name: "ジャイロボール", power: 100, pp: 8, type: "はがね", category: "physical", accuracy: 100, isContact: true }, { name: "ふいうち", power: 70, pp: 8, type: "あく", category: "physical", accuracy: 100, priority: 1, isContact: true }] },
         Maushold: { name: "イッカネズミ", id: "maushold", types: ["ノーマル"], baseHp: 74, baseAttack: 75, baseDefense: 70, baseSpAttack: 65, baseSpDefense: 75, baseSpeed: 111, ability: "テクニシャン", evs: { hp: 0, atk: 32, def: 2, spa: 0, spd: 0, spe: 32 }, ai: "aggressive", nature: "ようき", moves: [{ name: "ネズミざん", power: 20, pp: 16, type: "ノーマル", category: "physical", accuracy: 90, isContact: true }, { name: "タネマシンガン", power: 25, pp: 48, type: "くさ", category: "physical", accuracy: 100 }, { name: "かみつく", power: 60, pp: 40, type: "あく", category: "physical", accuracy: 100, isContact: true, secondary: { chance: 30, effect: 'flinch' } }, { name: "まもる", pp: 16, type: "ノーマル", category: "status", accuracy: 101, priority: 4 }] },
         Regieleki: { name: "レジエレキ", id: "regieleki", types: ["でんき"], baseHp: 80, baseAttack: 100, baseDefense: 50, baseSpAttack: 100, baseSpDefense: 50, baseSpeed: 200, ability: "トランジスタ", evs: { hp: 2, atk: 0, def: 0, spa: 32, spd: 0, spe: 32 }, ai: "aggressive", nature: "おくびょう", moves: [{ name: "ボルトチェンジ", power: 70, pp: 32, type: "でんき", category: "special", accuracy: 100 }, { name: "10まんボルト", power: 90, pp: 24, type: "でんき", category: "special", accuracy: 100, secondary: { chance: 10, effect: 'status', status: 'paralyze' } }, { name: "めざめるパワー氷", power: 60, pp: 24, type: "こおり", category: "special", accuracy: 100 }, { name: "でんじは", type: "でんき", pp: 32, category: "status", accuracy: 90 }] },
         Skeledirge: { name: "ラウドボーン", id: "skeledirge", types: ["ほのお", "ゴースト"], baseHp: 104, baseAttack: 75, baseDefense: 100, baseSpAttack: 110, baseSpDefense: 75, baseSpeed: 66, ability: "てんねん", evs: { hp: 32, atk: 0, def: 32, spa: 0, spd: 2, spe: 0 }, ai: "defensive", nature: "ずぶとい", moves: [{ name: "フレアソング", power: 80, pp: 16, type: "ほのお", category: "special", accuracy: 100, isSound: true, self: { stats: [{ stat: "spAttack", stage: 1 }] } }, { name: "たたりめ", power: 65, pp: 16, type: "ゴースト", category: "special", accuracy: 100 }, { name: "おにび", type: "ほのお", pp: 24, category: "status", accuracy: 85 }, { name: "なまける", type: "ノーマル", category: "status", pp: 8, accuracy: 101 }] },
@@ -6353,7 +6353,7 @@ const pokemonBaseData = {
         "IronMoth": 994,
         "IronCrown": 1023,
         "Indeedee": 876,
-        "Sinistcha": 1013,
+        "Hydrapple": 1019,
         "Maushold": 925,
         "Regieleki": 894,
         "Skeledirge": 911,
@@ -12047,6 +12047,7 @@ let effectiveness =
         case 'バレットパンチ': return '先制で 攻撃する。優先度+1 ';
         case 'こおりのつぶて': return '先制で 攻撃する。優先度+1 ';
         case 'であいがしら': return '登場して最初の技のときだけ成功。先制で 攻撃する。優先度+2 ';
+        case 'きまぐレーザー': return '30%の確率で 威力が2倍になる。';
         case 'シャドークロー': return '急所に 当たりやすい。急所率+1 ';
         case 'ツタこんぼう': return '急所に 当たりやすい。オーガポンの お面に よって タイプが かわる。急所率+1 ';
         case 'フレアソング': return '攻撃後に 自分の とくこうが 1段階 あがる。';
@@ -13730,6 +13731,7 @@ function getAIDamage(move, attacker, defender) {
     if (move.name === 'ジャイロボール') {
         power = Math.min(150, Math.floor(25 * getAIEffectiveStat(defender, 'speed') / getAIEffectiveStat(attacker, 'speed')) + 1);
     }
+    if (move.name === 'きまぐレーザー') power *= 1.3;   // 30%で2倍の期待値
 
     // すいりゅうれんだ
     if (move.name === "すいりゅうれんだ") {
@@ -21618,6 +21620,8 @@ if (defender.ability === "わざわいのうつわ") {
         if (move.name === 'ジャイロボール') {
             movePower = Math.min(150, Math.floor(25 * getAIEffectiveStat(defender, 'speed') / getAIEffectiveStat(attacker, 'speed')) + 1);
         }
+        // きまぐレーザー：30%の確率で威力が2倍になる
+        if (move.name === 'きまぐレーザー' && Math.random() < 0.3) movePower *= 2;
         if ( move.name === "からげんき" && ( attacker.status === "burn" ||attacker.status === "poison" ||attacker.status === "toxic" ||attacker.status === "paralyze" )) { movePower *= 2; }
         if ( move.name === "ふっとう" && ( attacker.status === "burn" )) { movePower *= 2; }
         if (move.name === "てんびんのさいだん") {
