@@ -3570,6 +3570,7 @@ document.getElementById("reset-no-button");
         selectedPlayerKeys = [];
         selectedPlayerItemNames = [];
         selectedPlayerTeraTypes = [];
+        selectedPlayerShinies = {}; selectedOpponentShinies = {};
         selectedOpponentKeys = [];
         selectedOpponentItemNames = [];
         selectedOpponentTeraTypes = [];
@@ -3983,7 +3984,42 @@ document.getElementById("reset-no-button");
                     infoBox.appendChild(line4);
                 }
             };
+            // テラスタイプ・色違いの入力欄（登録の時点で決める）
+            const extraRow = document.createElement('div');
+            extraRow.style.cssText = 'grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:.78rem;';
+            const teraLabel = document.createElement('span');
+            teraLabel.textContent = 'テラスタイプ：';
+            teraLabel.style.fontWeight = '700';
+            const teraSelect = document.createElement('select');
+            teraSelect.style.cssText = 'min-width:0;padding:6px 5px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;font-size:.8rem;';
+            TERA_TYPES_WITH_STELLAR.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; teraSelect.appendChild(o); });
+            const shinyLabel = document.createElement('label');
+            shinyLabel.style.cssText = 'display:flex;align-items:center;gap:4px;font-weight:700;';
+            const shinyCheck = document.createElement('input');
+            shinyCheck.type = 'checkbox';
+            shinyCheck.checked = !!saved[i]?.shiny;
+            shinyLabel.append(shinyCheck, document.createTextNode('色違い✨'));
+            extraRow.append(teraLabel, teraSelect, shinyLabel);
+            let lastTeraKey = null;
+            const syncTeraSelect = () => {
+                const key = pokemonSelect.value;
+                const pkt = pokemonBaseData[key];
+                extraRow.style.display = pkt ? 'flex' : 'none';
+                if (!pkt) { lastTeraKey = null; return; }
+                const fixed = getOgerponFixedTeraType(pkt, itemSelect.value);
+                if (fixed) {              // オーガポンはお面でテラスタイプが決まる
+                    teraSelect.value = fixed; teraSelect.disabled = true; lastTeraKey = key; return;
+                }
+                teraSelect.disabled = false;
+                if (lastTeraKey !== key) {
+                    // ポケモンを変えたら、保存済みの値（同じポケモンのとき）か元の1つ目のタイプに合わせる
+                    const savedTera = saved[i]?.pokemonKey === key ? saved[i]?.teraType : null;
+                    teraSelect.value = (savedTera && TERA_TYPES_WITH_STELLAR.includes(savedTera)) ? savedTera : ([].concat(pkt.types)[0] || 'ノーマル');
+                    lastTeraKey = key;
+                }
+            };
             const updateSlotImages = () => {
+                syncTeraSelect();
                 updateSlotInfo();
                 pokemonImageBox.replaceChildren();
                 itemImageBox.replaceChildren();
@@ -3998,7 +4034,7 @@ document.getElementById("reset-no-button");
                     pokemonImage.alt = pokemon.name;
                     pokemonImage.className = 'w-full h-full object-contain';
                     pokemonImageBox.appendChild(pokemonImage);
-                    setPokemonSprite(pokemonImage, {id:pokemon.id}, false);
+                    setPokemonSprite(pokemonImage, {id:pokemon.id, isShiny: shinyCheck.checked, _shinySoundPlayed: true}, false);
                 }
                 const itemName = itemSelect.value;
                 if (itemName) {
@@ -4017,9 +4053,10 @@ document.getElementById("reset-no-button");
             itemSelect.value = saved[i]?.itemName || '';
             pokemonSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
             itemSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
-            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,itemSelect,variantRow,infoBox);
+            shinyCheck.addEventListener('change', () => updateSlotImages());
+            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,itemSelect,variantRow,extraRow,infoBox);
             partyRegisterSlots.appendChild(row);
-            partyRegisterSelects.push({pokemonSelect,itemSelect,variantSelect});
+            partyRegisterSelects.push({pokemonSelect,itemSelect,variantSelect,teraSelect,shinyCheck});
             updateSlotImages();
         }
         refreshPartyDuplicates();
@@ -4060,10 +4097,12 @@ document.getElementById("reset-no-button");
     partyRegisterCloseButton?.addEventListener('click', () => { partyRegisterModal.style.display = 'none'; });
     partyRegisterModal?.addEventListener('click', event => { if (event.target === partyRegisterModal) partyRegisterModal.style.display = 'none'; });
     partyRegisterSaveButton?.addEventListener('click', () => {
-        const party = partyRegisterSelects.map(({pokemonSelect,itemSelect,variantSelect}) => {
+        const party = partyRegisterSelects.map(({pokemonSelect,itemSelect,variantSelect,teraSelect,shinyCheck}) => {
             const slot = {pokemonKey:pokemonSelect.value,itemName:itemSelect.value};
             const pkv = pokemonBaseData[slot.pokemonKey];
             if (slot.itemName === 'メガストーン' && pkv && getMegaVariantList(pkv.name) && variantSelect.value) slot.megaVariant = variantSelect.value;
+            if (teraSelect && TERA_TYPES_WITH_STELLAR.includes(teraSelect.value)) slot.teraType = teraSelect.value;
+            if (shinyCheck && shinyCheck.checked) slot.shiny = true;
             return slot;
         });
         if (party.some(slot => !slot.pokemonKey || !slot.itemName)) { partyRegisterStatus.textContent = '6匹すべてのポケモンと持ち物を選んでください。'; return; }
@@ -4103,7 +4142,7 @@ document.getElementById("reset-no-button");
         if (partyShareCode) { partyShareCode.value = code; partyShareCode.select(); }
         let copied = false;
         try { await navigator.clipboard.writeText(code); copied = true; } catch (error) { try { copied = document.execCommand('copy'); } catch (e) { copied = false; } }
-        partyRegisterStatus.textContent = copied ? '共有コードをコピーしました（英数字16文字・パーティー名は含まれません）。相手に送って、「コードを読み込む」で使ってもらえます。' : '共有コードを表示しました。枠内の文字列をコピーして送ってください。';
+        partyRegisterStatus.textContent = copied ? '共有コードをコピーしました（英数字16文字。パーティー名・テラスタイプ・色違いは含まれません）。相手に送って、「コードを読み込む」で使ってもらえます。' : '共有コードを表示しました。枠内の文字列をコピーして送ってください。';
     });
     // 共有コードを読み込み、フォームに反映する（保存はしない）
     partyShareLoadButton?.addEventListener('click', () => {
@@ -4121,8 +4160,21 @@ document.getElementById("reset-no-button");
         selectedPlayerItemNames = party.map(slot => slot.itemName);
         selectedPlayerMegaVariants = {};
         party.forEach(slot => { if (slot.itemName === 'メガストーン' && slot.megaVariant) selectedPlayerMegaVariants[slot.pokemonKey] = slot.megaVariant; });
+        // 登録の時点で決めた色違い
+        selectedPlayerShinies = {};
+        party.forEach(slot => { if (slot.shiny) selectedPlayerShinies[slot.pokemonKey] = true; });
         currentPlayerItemIndex = getPickCount();
-        startSixTeraSelection(() => proceedAfterPlayerLoadout('登録パーティーを送信しました。相手の選出を待っています…'));
+        const afterLoadout = () => proceedAfterPlayerLoadout('登録パーティーを送信しました。相手の選出を待っています…');
+        // 登録の時点で決めたテラスタイプがそろっていれば、テラスタイプの選択画面は出さずにそのまま進む。
+        // （古い登録など、テラスタイプが入っていない枠があるときは、従来どおり選択画面を出す）
+        const registeredTeraOk = party.every(slot => slot.teraType && TERA_TYPES_WITH_STELLAR.includes(slot.teraType));
+        if (teraRuleEnabled && registeredTeraOk) {
+            selectedPlayerTeraTypes = party.map(slot => getOgerponFixedTeraType(pokemonBaseData[slot.pokemonKey], slot.itemName) || slot.teraType);
+            teraSelectionStage = 'final';
+            afterLoadout();
+        } else {
+            startSixTeraSelection(afterLoadout);
+        }
     });
     // 登録データの参照はポケモン・持ち物データの初期化後、選択画面を開くときに行う。
 
@@ -4431,7 +4483,7 @@ function onlineSanitizePokemon(pokemon) {
     }));
 }
 
-function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations = true, megaVariants = {}) {
+function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations = true, megaVariants = {}, shinies = {}) {
     return keys.map((key, index) => {
         let teamBaseData = usePlayerCustomizations ? (pokemonBaseData[key] || customOriginalPokemonBaseData[key]) : (customOriginalPokemonBaseData[key] || pokemonBaseData[key]);
         let variantKey = null;
@@ -4442,6 +4494,7 @@ function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations
         teamBaseData = applyOgerponMaskForm(teamBaseData, itemNames[index]);
         const pokemon = createPokemonInstance(teamBaseData);
         pokemon.megaVariant = variantKey;
+        if (shinies && shinies[key]) pokemon.isShiny = true;
         pokemon.gmaxChoice = usePlayerCustomizations ? (selectedPlayerGmax[key] !== false) : true;
         pokemon.item = { name: itemNames[index], used: false };
         pokemon.usedZMove = false;
@@ -4465,7 +4518,7 @@ function onlineMakeTeam(keys, itemNames, teraTypes = [], usePlayerCustomizations
 }
 
 function onlineTeamPayload() {
-    return { keys: [...selectedPlayerKeys], items: [...selectedPlayerItemNames], megaVariants: { ...selectedPlayerMegaVariants }, teraTypes: [...selectedPlayerTeraTypes], teraRuleEnabled: !!teraRuleEnabled, dynamaxRuleEnabled: !!dynamaxRuleEnabled };
+    return { keys: [...selectedPlayerKeys], items: [...selectedPlayerItemNames], megaVariants: { ...selectedPlayerMegaVariants }, shinies: { ...selectedPlayerShinies }, teraTypes: [...selectedPlayerTeraTypes], teraRuleEnabled: !!teraRuleEnabled, dynamaxRuleEnabled: !!dynamaxRuleEnabled };
 }
 
 function onlineWaitForAction() {
@@ -5033,6 +5086,7 @@ function setupOnlineConnection(conn, role) {
         onlineRemoteItemsReady = false;
         onlineTeraSelectionStarted = false;
         onlineRemoteTeamData = null;
+        selectedPlayerShinies = {}; selectedOpponentShinies = {};
         selectedPlayerKeys = [];
         selectedPlayerItemNames = [];
         selectedOpponentKeys = [];
@@ -5087,6 +5141,7 @@ function onlineTryStartHostBattle() {
     selectedOpponentKeys = [...onlineRemoteTeamData.keys];
     selectedOpponentItemNames = [...onlineRemoteTeamData.items];
     selectedOpponentMegaVariants = { ...(onlineRemoteTeamData.megaVariants || {}) };
+    selectedOpponentShinies = { ...(onlineRemoteTeamData.shinies || {}) };
     selectedOpponentTeraTypes = Array.isArray(onlineRemoteTeamData.teraTypes) ? [...onlineRemoteTeamData.teraTypes] : [];
     onlineShowWaiting('あなたと相手の両方の選出が完了しました。対戦を開始します…');
     onlineSend({type:'battle-start', team: onlineTeamPayload()});
@@ -5189,6 +5244,7 @@ function handleOnlineData(data) {
         selectedOpponentKeys = [...data.team.keys];
         selectedOpponentItemNames = [...data.team.items];
         selectedOpponentMegaVariants = { ...(data.team.megaVariants || {}) };
+        selectedOpponentShinies = { ...(data.team.shinies || {}) };
         selectedOpponentTeraTypes = Array.isArray(data.team.teraTypes) ? [...data.team.teraTypes] : [];
         // 対人戦のテラスタルルールはルーム作成者（ホスト）の設定を共通ルールとする。
         teraRuleEnabled = data.team.teraRuleEnabled !== false;
@@ -5316,8 +5372,8 @@ function onlineSubmitLocalTeam() {
 }
 
 function onlineStartGuestBattle(hostTeam) {
-    playerTeam = onlineMakeTeam(selectedPlayerKeys, selectedPlayerItemNames, selectedPlayerTeraTypes, true, selectedPlayerMegaVariants);
-    opponentTeam = onlineMakeTeam(hostTeam.keys, hostTeam.items, hostTeam.teraTypes || [], false, hostTeam.megaVariants || {});
+    playerTeam = onlineMakeTeam(selectedPlayerKeys, selectedPlayerItemNames, selectedPlayerTeraTypes, true, selectedPlayerMegaVariants, selectedPlayerShinies);
+    opponentTeam = onlineMakeTeam(hostTeam.keys, hostTeam.items, hostTeam.teraTypes || [], false, hostTeam.megaVariants || {}, hostTeam.shinies || {});
         opponentAppearedIds.clear();
     playerActiveIndex=0; opponentActiveIndex=0;
     playerPokemon=playerTeam[0]; opponentPokemon=opponentTeam[0];
@@ -7851,6 +7907,8 @@ MEGA_VARIANTS["ライチュウ"] = [
 ];
 // 選んだ型（ポケモンのキー → 'X' / 'Y'）。メガストーンを持たせたときだけ使われる。
 var selectedPlayerMegaVariants = {};
+var selectedPlayerShinies = {};     // 登録パーティーで指定した色違い（ポケモンのキー → true）
+var selectedOpponentShinies = {};   // 対人戦：相手が指定した色違い
 var selectedPlayerGmax = {}; // pokemonKey -> true(キョダイマックスする) / false(ふつうのダイマックス)
 var selectedOpponentMegaVariants = {};
 
@@ -9602,6 +9660,7 @@ function startGame(difficultyLevel) {
         playerBaseData = applyOgerponMaskForm(playerBaseData, selectedPlayerItemNames[index]);
         const pokemon = createPokemonInstance(playerBaseData);
         pokemon.megaVariant = playerVariantKey;
+        if (selectedPlayerShinies[key]) pokemon.isShiny = true;   // 登録パーティーで色違いにしたポケモン
         pokemon.gmaxChoice = selectedPlayerGmax[key] !== false;
 
         pokemon.item = {
@@ -9651,6 +9710,7 @@ function startGame(difficultyLevel) {
         pokemon.usedZMove = false;
         pokemon.pendingMega = false;
         pokemon.megaEvolved = false;
+        if (onlineMode && selectedOpponentShinies[key]) pokemon.isShiny = true;   // 対人戦：相手が指定した色違い
         if (selectedOpponentTeraTypes[index] && TERA_TYPES_WITH_STELLAR.includes(selectedOpponentTeraTypes[index])) pokemon.teraType = selectedOpponentTeraTypes[index];
         if (pokemon.fixedTeraType) pokemon.teraType = pokemon.fixedTeraType; // オーガポンはお面のタイプ固定
 
@@ -22451,6 +22511,7 @@ function endGame(playerWon) {
     opponentTeam = [];
     playerActiveIndex = 0;
     opponentActiveIndex = 0;
+    selectedPlayerShinies = {}; selectedOpponentShinies = {};
     selectedPlayerKeys = [];
     selectedPlayerItemNames = [];
     selectedOpponentKeys = [];
