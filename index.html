@@ -8041,6 +8041,59 @@ function openMegaVariantChooser(pokemonKey, onChoose) {
     document.body.appendChild(overlay);
 }
 
+// カミツオロチを選んだときの型選択ポップアップ（アタッカー型／サポート型）
+const HYDRAPPLE_KEYS = ['Hydrapple', 'HydrappleSupport'];
+const HYDRAPPLE_STYLE_LABEL = { Hydrapple: 'アタッカー型', HydrappleSupport: 'サポート型' };
+function openHydrappleTypeChooser(onChoose) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#fff;color:#111;border:4px solid #111;border-radius:8px;padding:14px;max-width:560px;width:100%;max-height:95vh;overflow-y:auto;';
+    const title = document.createElement('p');
+    title.style.cssText = 'font-weight:700;font-size:.95rem;margin-bottom:4px;';
+    title.textContent = 'カミツオロチの 型を えらんでくれ！';
+    const sub = document.createElement('p');
+    sub.style.cssText = 'font-size:.75rem;color:#475569;margin-bottom:10px;';
+    sub.textContent = '選んだ型の性格・能力ポイント・技で戦います。';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;';
+    const close = () => overlay.remove();
+    HYDRAPPLE_KEYS.forEach(k => {
+        const p = pokemonBaseData[k];
+        if (!p) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.cssText = 'flex:1 1 220px;text-align:left;background:#f8fafc;color:#111;border:3px solid #334155;border-radius:8px;padding:10px;cursor:pointer;font-size:.74rem;line-height:1.6;';
+        const img = document.createElement('img');
+        img.alt = p.name;
+        img.style.cssText = 'display:block;margin:0 auto 6px;height:80px;object-fit:contain;image-rendering:pixelated;';
+        setPokemonSprite(img, { id: p.id }, false);
+        const head = document.createElement('div');
+        head.style.cssText = 'font-weight:700;font-size:.85rem;text-align:center;';
+        head.textContent = `カミツオロチ（${HYDRAPPLE_STYLE_LABEL[k]}）`;
+        const body = document.createElement('div');
+        body.innerHTML = buildPokemonInfoCardHtml({
+            noHead: true, name: p.name,
+            rows: [['タイプ', (p.types || []).map(picTypeChip).join(' ')], ['とくせい', p.ability], ['せいかく', p.nature]],
+            statsTitle: `種族値（合計${picBaseTotal(p)}）`, stats: picBaseStats(p),
+            evsTitle: '能力ポイント', evs: picPoints(p),
+            movesTitle: 'わざ', moves: (p.moves || []).map(m => ({ name: m.name, type: m.type }))
+        });
+        btn.append(img, head, body);
+        btn.onclick = () => { close(); onChoose(k); };
+        row.appendChild(btn);
+    });
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'やめる';
+    cancel.style.cssText = 'margin-top:10px;padding:6px 14px;border:2px solid #334155;border-radius:6px;background:#e2e8f0;color:#111;cursor:pointer;';
+    cancel.onclick = close;
+    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+    box.append(title, sub, row, cancel);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+}
+
 const AEGISLASH_FORM = {
     shield: {
         attack: 50,
@@ -8847,6 +8900,7 @@ function getShownName(pokemon){
         pokemonSelectionGrid.innerHTML = '';
         ensurePokemonToolbar('player'); resetPokemonFilters('player');
         for (const key in pokemonBaseData) {
+            if (key === 'HydrappleSupport') continue;   // カミツオロチのカードから型を選ぶ
             const p = pokemonBaseData[key];
             const card = document.createElement('div');
             card.className = "nes-container bg-white p-2 text-center cursor-pointer pokemon-card";
@@ -8928,7 +8982,8 @@ function updatePokemonSelectionPreview(side) {
     }
     if (typeof pokemonFilterState !== 'undefined' && pokemonFilterState[side]) applyPokemonFilters(side);
     grid.querySelectorAll('.pokemon-card').forEach(card => {
-        const selected = keys.includes(card.dataset.pokemonKey);
+        const cardKey = card.dataset.pokemonKey;
+        const selected = keys.includes(cardKey) || (cardKey === 'Hydrapple' && keys.includes('HydrappleSupport'));
         card.classList.toggle('is-selected', selected);
         card.classList.remove('ring-4', 'ring-red-500');
         card.setAttribute('aria-pressed', String(selected));
@@ -8945,7 +9000,16 @@ function updatePokemonSelectionPreview(side) {
     }
 }
 
-function handlePlayerPokemonSelect(key) {
+function handlePlayerPokemonSelect(key, typeChosen) {
+    if (HYDRAPPLE_KEYS.includes(key) && !typeChosen) {
+        const cur = selectedPlayerKeys.find(k => HYDRAPPLE_KEYS.includes(k));
+        if (cur) { key = cur; }   // 選択済みなら解除
+        else {
+            if (selectedPlayerKeys.length >= getPickCount()) return;
+            openHydrappleTypeChooser(k => handlePlayerPokemonSelect(k, true));
+            return;
+        }
+    }
     const selectedIndex = selectedPlayerKeys.indexOf(key);
     if (selectedIndex >= 0) {
         selectedPlayerKeys.splice(selectedIndex, 1);
@@ -9325,6 +9389,7 @@ function handlePlayerItemSelect(itemName) {
         opponentPokemonSelectionGrid.innerHTML = '';
         ensurePokemonToolbar('opponent'); resetPokemonFilters('opponent');
          for (const key in pokemonBaseData) {
+            if (key === 'HydrappleSupport') continue;   // カミツオロチのカードから型を選ぶ
             const p = pokemonBaseData[key];
             const card = document.createElement('div');
             card.className = "nes-container bg-white p-2 text-center cursor-pointer pokemon-card";
@@ -9375,7 +9440,16 @@ card.addEventListener('mousemove', (e) => {
         updatePokemonSelectionPreview('opponent');
         randomOpponentButton.onclick = selectRandomOpponentAndItem;
     }
-    function handleOpponentPokemonSelect(key) {
+    function handleOpponentPokemonSelect(key, typeChosen) {
+    if (HYDRAPPLE_KEYS.includes(key) && !typeChosen) {
+        const cur = selectedOpponentKeys.find(k => HYDRAPPLE_KEYS.includes(k));
+        if (cur) { key = cur; }   // 選択済みなら解除
+        else {
+            if (selectedOpponentKeys.length >= getPickCount()) return;
+            openHydrappleTypeChooser(k => handleOpponentPokemonSelect(k, true));
+            return;
+        }
+    }
     const selectedIndex = selectedOpponentKeys.indexOf(key);
     if (selectedIndex >= 0) {
         selectedOpponentKeys.splice(selectedIndex, 1);
