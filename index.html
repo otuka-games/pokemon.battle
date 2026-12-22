@@ -7983,6 +7983,34 @@ function buildSelectionTooltipHtml(p) {
         return `<div style="min-width:150px;${i > 0 ? 'border-left:2px dashed #94a3b8;padding-left:10px;' : ''}">${buildSelectionTooltipPanel(vp, `【${v.label}用・${v.styleLabel}】`)}${megaInfo}</div>`;
     }).join('') + '</div>';
 }
+// 型選択ポップアップ共通のスタイル（ダークモードでも数字が読める／型を横に並べる）
+function ensureVariantChooserStyle() {
+    if (document.getElementById('variant-chooser-style')) return;
+    const st = document.createElement('style');
+    st.id = 'variant-chooser-style';
+    st.textContent = `
+        .variant-chooser-box { width:min(860px,100%); }
+        .variant-chooser-row { display:flex; flex-wrap:nowrap; gap:10px; overflow-x:auto; align-items:stretch; }
+        .variant-chooser-btn { flex:1 1 0; min-width:250px; }
+        body.dark-mode .variant-chooser-box { background:#1f2a3a !important; color:#e5edf8 !important; border-color:#526780 !important; }
+        body.dark-mode .variant-chooser-box p { color:#c3d2e5 !important; }
+        body.dark-mode .variant-chooser-btn { background:#24364f !important; color:#e5edf8 !important; border-color:#526f90 !important; }
+        body.dark-mode .variant-chooser-btn * { color:#e5edf8; }
+        body.dark-mode .variant-chooser-btn .ibc-stat { background:#2b3b52 !important; }
+        body.dark-mode .variant-chooser-btn .ibc-stat b { color:#ffffff !important; }
+        body.dark-mode .variant-chooser-btn .ibc-label,
+        body.dark-mode .variant-chooser-btn .ibc-title { color:#9db4d0 !important; }
+        body.dark-mode .variant-chooser-btn .ibc-stat.up span { color:#f87171 !important; }
+        body.dark-mode .variant-chooser-btn .ibc-stat.down span { color:#60a5fa !important; }
+        body.dark-mode .variant-chooser-btn .ibc-move { border-color:#3a4d68 !important; }
+        body.dark-mode .variant-chooser-btn .ibc-type.text-white { color:#fff !important; }
+        body.dark-mode .variant-chooser-btn .ibc-type.text-black { color:#000 !important; }
+        body.dark-mode .variant-chooser-btn .ibc-type.bg-gray-200,
+        body.dark-mode .variant-chooser-btn .ibc-type.bg-gray-100 { background-color:#e5e7eb !important; color:#111827 !important; }
+        body.dark-mode .variant-chooser-box button:not(.variant-chooser-btn) { background:#2a405b !important; color:#e5edf8 !important; border-color:#526f90 !important; }
+    `;
+    document.head.appendChild(st);
+}
 // メガストーンを選んだときの型選択ポップアップ
 function openMegaVariantChooser(pokemonKey, onChoose) {
     const base = pokemonBaseData[pokemonKey];
@@ -7991,7 +8019,9 @@ function openMegaVariantChooser(pokemonKey, onChoose) {
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;';
     const box = document.createElement('div');
-    box.style.cssText = 'background:#fff;color:#111;border:4px solid #111;border-radius:8px;padding:14px;max-width:560px;width:100%;max-height:95vh;overflow-y:auto;';
+    box.style.cssText = 'background:#fff;color:#111;border:4px solid #111;border-radius:8px;padding:14px;max-height:95vh;overflow-y:auto;';
+    box.className = 'variant-chooser-box';
+    ensureVariantChooserStyle();
     const title = document.createElement('p');
     title.style.cssText = 'font-weight:700;font-size:.95rem;margin-bottom:4px;';
     title.textContent = `${base.name}の メガシンカの型を えらんでくれ！`;
@@ -7999,14 +8029,15 @@ function openMegaVariantChooser(pokemonKey, onChoose) {
     sub.style.cssText = 'font-size:.75rem;color:#475569;margin-bottom:10px;';
     sub.textContent = '選んだ型の性格・能力ポイント・技で戦います。';
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;';
+    row.className = 'variant-chooser-row';
     const close = () => overlay.remove();
     list.forEach(v => {
         const vp = applyMegaVariantSet(base, v.key);
         const f = v.form;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.style.cssText = 'flex:1 1 220px;text-align:left;background:#f8fafc;color:#111;border:3px solid #334155;border-radius:8px;padding:10px;cursor:pointer;font-size:.74rem;line-height:1.6;';
+        btn.className = 'variant-chooser-btn';
+        btn.style.cssText = 'text-align:left;background:#f8fafc;color:#111;border:3px solid #334155;border-radius:8px;padding:10px;cursor:pointer;font-size:.74rem;line-height:1.6;';
         const img = document.createElement('img');
         img.src = f.spriteFront; img.alt = f.name;
         img.style.cssText = 'display:block;margin:0 auto 6px;height:80px;object-fit:contain;image-rendering:pixelated;';
@@ -8048,7 +8079,9 @@ function openHydrappleTypeChooser(onChoose) {
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;';
     const box = document.createElement('div');
-    box.style.cssText = 'background:#fff;color:#111;border:4px solid #111;border-radius:8px;padding:14px;max-width:560px;width:100%;max-height:95vh;overflow-y:auto;';
+    box.style.cssText = 'background:#fff;color:#111;border:4px solid #111;border-radius:8px;padding:14px;max-height:95vh;overflow-y:auto;';
+    box.className = 'variant-chooser-box';
+    ensureVariantChooserStyle();
     const title = document.createElement('p');
     title.style.cssText = 'font-weight:700;font-size:.95rem;margin-bottom:4px;';
     title.textContent = 'カミツオロチの 型を えらんでくれ！';
@@ -8056,14 +8089,15 @@ function openHydrappleTypeChooser(onChoose) {
     sub.style.cssText = 'font-size:.75rem;color:#475569;margin-bottom:10px;';
     sub.textContent = '選んだ型の性格・能力ポイント・技で戦います。';
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;';
+    row.className = 'variant-chooser-row';
     const close = () => overlay.remove();
     HYDRAPPLE_KEYS.forEach(k => {
         const p = pokemonBaseData[k];
         if (!p) return;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.style.cssText = 'flex:1 1 220px;text-align:left;background:#f8fafc;color:#111;border:3px solid #334155;border-radius:8px;padding:10px;cursor:pointer;font-size:.74rem;line-height:1.6;';
+        btn.className = 'variant-chooser-btn';
+        btn.style.cssText = 'text-align:left;background:#f8fafc;color:#111;border:3px solid #334155;border-radius:8px;padding:10px;cursor:pointer;font-size:.74rem;line-height:1.6;';
         const img = document.createElement('img');
         img.alt = p.name;
         img.style.cssText = 'display:block;margin:0 auto 6px;height:80px;object-fit:contain;image-rendering:pixelated;';
