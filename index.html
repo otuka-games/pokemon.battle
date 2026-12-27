@@ -273,20 +273,6 @@
         #battle-effect-layer::before { content:""; position:absolute; left:50%; top:50%; width:10px; height:10px; border:3px solid rgba(255,255,255,.9); border-radius:50%; transform:translate(-50%,-50%); animation:transformation-ring .85s ease-out both; }
         @keyframes transformation-ring { 0% { opacity:.95; width:8px; height:8px; } 100% { opacity:0; width:min(100%,190px); height:min(100%,190px); } }
         @media (prefers-reduced-motion:reduce) { .battle-transformation-flash,#battle-effect-layer::before { animation-duration:.25s; } }
-        /* Zワザのカットイン：色は技のタイプ（--z） */
-        .z-cutin { position:fixed; inset:0; z-index:9999; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; background:rgba(5,8,24,.88); animation:z-fade 2s ease both; }
-        .z-cutin::before { content:""; position:absolute; left:50%; top:50%; width:200vmax; height:200vmax; margin:-100vmax; background:repeating-conic-gradient(var(--z) 0 4deg,transparent 4deg 15deg); -webkit-mask:radial-gradient(circle,transparent 6%,#000 30%); mask:radial-gradient(circle,transparent 6%,#000 30%); opacity:.45; animation:z-spin 2s linear both; }
-        .z-cutin > * { position:relative; }
-        .z-core { width:180px; height:180px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:radial-gradient(circle,#fff 0 18%,var(--z) 48%,transparent 70%); animation:z-charge 1s cubic-bezier(.2,1.6,.4,1) both; }
-        .z-core::after { content:"Z"; position:absolute; font:italic 900 110px/1 sans-serif; color:#fff; text-shadow:0 0 12px var(--z),4px 4px 0 #111; }
-        .z-core img { position:absolute; bottom:0; right:0; z-index:1; width:56px; height:56px; image-rendering:pixelated; }
-        .z-user { color:#fff; font-weight:700; text-shadow:2px 2px 0 #000; }
-        .z-name { width:100%; padding:10px 8px; text-align:center; font-weight:900; font-size:clamp(22px,7vw,48px); color:#fff; text-shadow:0 0 10px #000,3px 3px 0 #000; background:linear-gradient(90deg,transparent,var(--z) 20% 80%,transparent); animation:z-slam .45s .65s cubic-bezier(.2,1.4,.4,1) both; }
-        @keyframes z-fade { 0% { opacity:0; } 8%,86% { opacity:1; } 100% { opacity:0; } }
-        @keyframes z-spin { to { transform:rotate(70deg); } }
-        @keyframes z-charge { from { transform:scale(.1) rotate(-200deg); } to { transform:none; } }
-        @keyframes z-slam { from { opacity:0; transform:translateX(-100%) skewX(-20deg); } to { opacity:1; transform:none; } }
-        @media (prefers-reduced-motion:reduce) { .z-cutin::before,.z-core,.z-name { animation:none; } }
         body.dark-mode #sound-volume + b { color:#e5edf8; }
         body.dark-mode #opening-screen label[for="sound-volume"],
         body.dark-mode #opening-screen label:has(#sound-volume) {
@@ -16744,25 +16730,9 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
         return false;
     }
 
-    const Z_CUTIN_COLORS = { ノーマル:'#9a9a8a', ほのお:'#ef5a28', みず:'#3b82f6', でんき:'#eab308', くさ:'#22a447', こおり:'#38bdd8', かくとう:'#b92f2f', どく:'#9333ea', じめん:'#b7791f', ひこう:'#7c8cf8', エスパー:'#ec4899', むし:'#84a81a', いわ:'#8d7335', ゴースト:'#5b3fa8', ドラゴン:'#5145d6', あく:'#4b3f4f', はがね:'#718096', フェアリー:'#f472b6' };
-    async function playZMoveCutIn(attacker, move) {
-        const make = (cls, text) => { const el = document.createElement('div'); el.className = cls; if (text) el.textContent = text; return el; };
-        const overlay = make('z-cutin');
-        overlay.setAttribute('aria-hidden', 'true');
-        overlay.style.setProperty('--z', Z_CUTIN_COLORS[[].concat(move.type)[0]] || '#d4a017');
-        const core = make('z-core');
-        const icon = createBattleAssetImage(getItemIconUrl(attacker.item?.name), '', '');
-        if (icon) core.appendChild(icon);
-        overlay.append(make('z-user', `${attacker.name} の ゼンリョク！`), core, make('z-name', move.name));
-        document.body.appendChild(overlay);
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        overlay.remove();
-    }
-
     async function handleAttackCore(attacker, defender, move, isFirstAttacker) {
         if (move?.isZMove && !move._zVisualPlayed) {
             move._zVisualPlayed = true;
-            await playZMoveCutIn(attacker, move);
             await playBattleTransformationEffect('zmove', attacker);
         }
         const isPlayerAttacking = attacker === playerPokemon;
