@@ -5691,6 +5691,7 @@ let isBattleInProgress = false;
         'いのちのたま': 'life-orb',
         'かまどのめん': 'hearthflame-mask',
         'いしずえのめん': 'cornerstone-mask',
+        'パワフルハーブ': 'power-herb',
         'いどのめん': 'wellspring-mask',
         'ふうせん': 'air-balloon',
         'じゃくてんほけん': 'weakness-policy',
@@ -5823,6 +5824,7 @@ let isBattleInProgress = false;
         'いのちのたま': { name: 'いのちのたま', description: '技の威力が1.3倍。攻撃するとHPが1/10減る。'},
         'かまどのめん': { name: 'かまどのめん', description: 'オーガポン専用。ほのおタイプのお面。技の威力が1.2倍。'},
         ...Object.fromEntries(Object.entries(LEGEND_ITEMS).map(([n, v]) => [n, { name: n, description: `${n === 'ウルトラネクロZ' ? '日食・月食ネクロズマ' : EXCLUSIVE_Z[n]?.[0].join('・') || v[0]}専用。${v[1]}。` }])),
+        'パワフルハーブ': { name: 'パワフルハーブ', description: '溜め技をすぐに出せる。1回だけ。'},
         'いしずえのめん': { name: 'いしずえのめん', description: 'オーガポン専用。いわタイプのお面。技の威力が1.2倍。'},
         'いどのめん': { name: 'いどのめん', description: 'オーガポン専用。みずタイプのお面。技の威力が1.2倍。'},
         'ふうせん': { name: 'ふうせん', description: 'じめん技を受けない。攻撃を受けると割れる。'},
@@ -6072,7 +6074,11 @@ let isBattleInProgress = false;
         const selected = new Set(ctx.keys());
         const cards = Array.from(ctx.grid.querySelectorAll('[data-pokemon-key]'));
         const order = {};
-        Object.keys(pokemonBaseData).forEach((k, i) => { order[k] = i; });
+        Object.keys(pokemonBaseData).forEach((k, i) => {
+            const name = pokemonBaseData[k].name;
+            const hit = DEX.filter(d => name.includes(d.ja)).sort((x, y) => y.ja.length - x.ja.length)[0];
+            order[k] = (hit ? hit.n : 9999) * 1000 + i;
+        });
         let shown = 0;
         cards.forEach(card => {
             const key = card.dataset.pokemonKey;
@@ -6601,7 +6607,7 @@ const pokemonBaseData = {
         ダイマックスほう: N('ダイマックスほう',100,'ドラゴン','special',100,{recharge:true}), アストラルビット: N('アストラルビット',120,'ゴースト','special'),
         ブリザードランス: N('ブリザードランス',120,'こおり','physical'),
         アクセルブレイク: N('アクセルブレイク',100,'かくとう','physical',100,{isContact:true}),
-        イナズマドライブ: N('イナズマドライブ',100,'でんき','special'), かみなり: N('かみなり',110,'でんき','special',70), フォトンゲイザー: N('フォトンゲイザー',100,'エスパー','special'), つららおとし: N('つららおとし',85,'こおり','physical',90)
+        イナズマドライブ: N('イナズマドライブ',100,'でんき','special'), かみなり: N('かみなり',110,'でんき','special',70), ジオコントロール: N('ジオコントロール',0,'フェアリー','status',101,{pp:16}), フォトンゲイザー: N('フォトンゲイザー',100,'エスパー','special'), つららおとし: N('つららおとし',85,'こおり','physical',90)
       };
       const mv = n => ({ ...(special[n] || known[n]) });
       // key|名前|画像id|タイプ|HP,攻,防,特攻,特防,素早さ|とくせい|性格|努力値の型(A/C)|技
@@ -6616,7 +6622,7 @@ Palkia|パルキア|palkia|みず,ドラゴン|90,120,100,150,120,100|プレッ�
 Giratina|ギラティナ|giratina-altered|ゴースト,ドラゴン|150,100,120,100,120,90|プレッシャー|いじっぱり|A|シャドーダイブ,かげうち,おにび,ドラゴンテール
 Reshiram|レシラム|reshiram|ドラゴン,ほのお|100,120,100,150,120,90|ターボブレイズ|ひかえめ|C|あおいほのお,りゅうせいぐん,だいちのちから,めいそう
 Zekrom|ゼクロム|zekrom|ドラゴン,でんき|100,150,120,120,100,90|テラボルテージ|いじっぱり|A|らいげき,げきりん,りゅうのまい,かみくだく
-Xerneas|ゼルネアス|xerneas|フェアリー|126,131,95,131,98,99|フェアリーオーラ|ひかえめ|C|ムーンフォース,サイコキネシス,めいそう,だいちのちから
+Xerneas|ゼルネアス|xerneas|フェアリー|126,131,95,131,98,99|フェアリーオーラ|ひかえめ|C|ジオコントロール,ムーンフォース,サイコキネシス,だいちのちから
 Yveltal|イベルタル|yveltal|あく,ひこう|126,131,95,131,98,99|ダークオーラ|ひかえめ|C|デスウイング,あくのはどう,ふいうち,とんぼがえり
 Solgaleo|ソルガレオ|solgaleo|エスパー,はがね|137,137,107,113,89,97|メタルプロテクト|いじっぱり|A|メテオドライブ,インファイト,じしん,かみくだく
 Lunala|ルナアーラ|lunala|エスパー,ゴースト|137,113,89,137,107,97|ファントムガード|ひかえめ|C|シャドーレイ,サイコキネシス,ムーンフォース,めいそう
@@ -10211,6 +10217,7 @@ safeSessionStorage.setItem(
     }
 
 function determineOpponentItem(pokemon) {
+    if (pokemon.name === 'ゼルネアス') return 'パワフルハーブ';
     const own = Object.keys(LEGEND_ITEMS).find(n => ownsLegendItem(n, pokemon.name) && (zRuleEnabled || !(EXCLUSIVE_Z[n] || n === 'ウルトラネクロZ')));
     if (own) return own;
 
@@ -12376,6 +12383,7 @@ let effectiveness =
             case 'めいそう': return '自分の とくこうと とくぼうを 1段階ずつ あげる。';
             case 'わるだくみ': return '自分の とくこうを 2段階 あげる。';
             case 'こうそくいどう': return '自分の すばやさを 2段階と あげる。';
+            case 'ジオコントロール': return '1ターンためて とくこう とくぼう すばやさを 2段階ずつ あげる。';
             case 'ちょうのまい': return '自分の とくこう とくぼう すばやさを 1段階ずつ あげる。';
             case 'しょうりのまい': return '自分の こうげき ぼうぎょ すばやさを 1段階ずつ あげる。';
             case 'のろい': return '自分の すばやさを 1段階 さげ,こうげき ぼうぎょを 1段階ずつ あげる。';
@@ -16448,6 +16456,13 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
                     if (typeof move.currentPp === 'number' && typeof move.pp === 'number' && move.currentPp < move.pp) move.currentPp++;
                     move = chargedMove;
                 }
+            } else if (['ソーラービーム','ゴーストダイブ','ジオコントロール'].includes(move.name) && attacker.item?.name === 'パワフルハーブ' && !attacker.item.used) {
+                attacker.item.used = true;
+                await showMessage(`${getShownName(attacker)} は パワフルハーブで\nちからが みなぎった！`);
+            } else if (move.name === 'ジオコントロール') {
+                attacker.chargingMoveName = move.name;
+                await showMessage(`${getShownName(attacker)} は\nパワーを ためこんでいる！`);
+                return false;
             } else if (move.name === 'ソーラービーム' && attacker.ability !== 'メガソーラー') {
                 attacker.chargingMoveName = move.name;
                 await showMessage(`${getShownName(attacker)} は\nひかりを きゅうしゅうした！`);
@@ -19727,6 +19742,7 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
             case 'コスモパワー': attacker.statStages.defense = Math.min(6, attacker.statStages.defense + 1); attacker.statStages.spDefense = Math.min(6, attacker.statStages.spDefense + 1); message = `${attacker.name} の ぼうぎょと とくぼうが あがった！`; break;
             case 'わるだくみ': attacker.statStages.spAttack = Math.min(6, attacker.statStages.spAttack + 2); message = `${attacker.name} の とくこうが ぐーんと あがった！`; break;
             case 'こうそくいどう': attacker.statStages.speed = Math.min(6, attacker.statStages.speed + 2); message = `${attacker.name} の すばやさが ぐーんと あがった！`; break;
+            case 'ジオコントロール': ['spAttack','spDefense','speed'].forEach(k => { attacker.statStages[k] = Math.min(6, attacker.statStages[k] + 2); }); message = `${attacker.name} の とくこうと とくぼうと すばやさが ぐーんと あがった！`; break;
             case 'ちょうのまい': attacker.statStages.spAttack = Math.min(6, attacker.statStages.spAttack + 1); attacker.statStages.spDefense = Math.min(6, attacker.statStages.spDefense + 1); attacker.statStages.speed = Math.min(6, attacker.statStages.speed + 1); message = `${attacker.name} の とくこうと とくぼうと すばやさが あがった！`; break;
             case 'しょうりのまい': attacker.statStages.attack = Math.min(6, attacker.statStages.attack + 1); attacker.statStages.defense = Math.min(6, attacker.statStages.defense + 1); attacker.statStages.speed = Math.min(6, attacker.statStages.speed + 1); message = `${attacker.name} の こうげきと ぼうぎょと すばやさが あがった！`; break;
             case 'からをやぶる': attacker.statStages.attack = Math.min(6, attacker.statStages.attack + 2); attacker.statStages.spAttack = Math.min(6, attacker.statStages.spAttack + 2); attacker.statStages.speed = Math.min(6, attacker.statStages.speed + 2); attacker.statStages.defense = Math.max(-6, attacker.statStages.defense - 1); attacker.statStages.spDefense = Math.max(-6, attacker.statStages.spDefense - 1);  message = `${attacker.name} の こうげきと とくこうと すばやさが ぐーんとあがって ぼうぎょと とくぼうが さがった！`; break;
