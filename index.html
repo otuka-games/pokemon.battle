@@ -1830,7 +1830,16 @@ const EXCLUSIVE_Z = {
     'ミミッキュZ': [['ミミッキュ'], 'じゃれつく', 'ぽかぼかフレンドタイム', 190, 'フェアリー'],
     'カビゴンZ': [['カビゴン'], 'ギガインパクト', 'ほんきをだす こうげき', 210, 'ノーマル'],
     'ソルガレオZ': [['ソルガレオ','日食ネクロズマ'], 'メテオドライブ', 'サンシャインスマッシャー', 200, 'はがね'],
-    'ルナアーラZ': [['ルナアーラ','月食ネクロズマ'], 'シャドーレイ', 'ムーンライトブラスター', 200, 'ゴースト']
+    'ルナアーラZ': [['ルナアーラ','月食ネクロズマ'], 'シャドーレイ', 'ムーンライトブラスター', 200, 'ゴースト'],
+    'ピカチュウZ': [['ピカチュウ'], 'ボルテッカー', 'ひっさつのピカチュート', 210, 'でんき'],
+    'サトピカZ': [['ピカチュウ'], '10まんボルト', '1000まんボルト', 195, 'でんき'],
+    'アロライZ': [['アローラライチュウ'], '10まんボルト', 'ライトニングサーフライド', 175, 'でんき'],
+    'イーブイZ': [['イーブイ'], 'とっておき', 'ナインエボルブースト', 0, 'ノーマル'],
+    'ミュウZ': [['ミュウ'], 'サイコキネシス', 'オリジンズスーパーノヴァ', 185, 'エスパー'],
+    'カプZ': [['カプ・コケコ','カプ・テテフ','カプ・ブルル','カプ・レヒレ'], 'しぜんのいかり', 'ガーディアン・デ・アローラ', 0, 'フェアリー'],
+    'マーシャドーZ': [['マーシャドー'], 'シャドースチール', 'しちせいだっこんたい', 195, 'ゴースト'],
+    'ルガルガンZ': [['ルガルガン'], 'ストーンエッジ', 'ラジアルエッジストーム', 190, 'いわ'],
+    'ジャラランガZ': [['ジャラランガ'], 'スケイルノイズ', 'ブレイジングソウルビート', 185, 'ドラゴン']
 };
 const LEGEND_ITEMS = {
     ...Object.fromEntries(Object.entries(EXCLUSIVE_Z).map(([n, z]) => [n, [z[0][0], `${z[1]}が専用Zワザになる`, {}]])),
@@ -1841,11 +1850,21 @@ const LEGEND_ITEMS = {
     'くちたたて': ['ザマゼンタ', '盾の王になる', { id:'zamazenta-crowned', types:['かくとう','はがね'], baseDefense:140, baseSpDefense:140, baseSpeed:128 }, ['アイアンヘッド','きょじゅうだん']],
     'だいこんごうだま': ['ディアルガ', 'オリジンフォルムになる', { id:'dialga-origin', baseAttack:100, baseSpDefense:120 }],
     'だいしらたま': ['パルキア', 'オリジンフォルムになる', { id:'palkia-origin', baseDefense:100, baseSpeed:120 }],
-    'だいはっきんだま': ['ギラティナ', 'オリジンフォルムになる', { id:'giratina-origin', baseAttack:120, baseDefense:100, baseSpAttack:120, baseSpDefense:100, ability:'ふゆう' }]
+    'だいはっきんだま': ['ギラティナ', 'オリジンフォルムになる', { id:'giratina-origin', baseAttack:120, baseDefense:100, baseSpAttack:120, baseSpDefense:100, ability:'ふゆう' }],
+    'こんごうだま': ['ディアルガ', 'はがね・ドラゴン技の威力が1.2倍になる', {}],
+    'しらたま': ['パルキア', 'みず・ドラゴン技の威力が1.2倍になる', {}],
+    'はっきんだま': ['ギラティナ', 'ゴースト・ドラゴン技の威力が1.2倍になる', {}],
+    'こころのしずく': [['ラティアス','ラティオス'], 'エスパー・ドラゴン技の威力が1.2倍になる', {}]
 };
-const ownsLegendItem = (item, name) => !!EXCLUSIVE_Z[item]?.[0].includes(name) || LEGEND_ITEMS[item]?.[0] === name || (item === 'ウルトラネクロZ' && name === '月食ネクロズマ');
+const ownsLegendItem = (item, name) => !!EXCLUSIVE_Z[item]?.[0].includes(name) || [].concat(LEGEND_ITEMS[item]?.[0]).includes(name) || (item === 'ウルトラネクロZ' && name === '月食ネクロズマ');
 const isUltraReady = p => p?.item?.name === 'ウルトラネクロZ' && ['日食ネクロズマ','月食ネクロズマ'].includes(p.name) && zRuleEnabled;
-const LEGEND_BOOST_TYPES = { 'ディアルガ':['だいこんごうだま',['はがね','ドラゴン']], 'パルキア':['だいしらたま',['みず','ドラゴン']], 'ギラティナ':['だいはっきんだま',['ゴースト','ドラゴン']] };
+const LEGEND_BOOST_TYPES = {
+    'ディアルガ': [['だいこんごうだま','こんごうだま'], ['はがね','ドラゴン']],
+    'パルキア': [['だいしらたま','しらたま'], ['みず','ドラゴン']],
+    'ギラティナ': [['だいはっきんだま','はっきんだま'], ['ゴースト','ドラゴン']],
+    'ラティアス': [['こころのしずく'], ['エスパー','ドラゴン']],
+    'ラティオス': [['こころのしずく'], ['エスパー','ドラゴン']]
+};
 
 document.addEventListener('DOMContentLoaded', () => {
     // localStorage が無効・容量超過・プライベートモード等でもゲーム本体を停止させない。
@@ -2186,13 +2205,13 @@ document.addEventListener('DOMContentLoaded', () => {
         showOpponentItemSelection();
     });
     confirmPlayerItemsButton?.addEventListener('click', () => {
-        if (selectedPlayerItemNames.length !== getPickCount()) return;
+        if (countItems(selectedPlayerItemNames) !== getPickCount()) return;
         currentPlayerItemIndex = 3;
         // 持ち物を決めたら、6匹分のテラスタイプをここで決める（見せ合いで3匹が決まったら、その3匹分を引き継ぐ）
         startSixTeraSelection(() => proceedAfterPlayerLoadout());
     });
     confirmOpponentItemsButton?.addEventListener('click', () => {
-        if (selectedOpponentItemNames.length !== getPickCount()) return;
+        if (countItems(selectedOpponentItemNames) !== getPickCount()) return;
         currentOpponentItemIndex = getPickCount();
         showDifficultySelection();
     });
@@ -5689,6 +5708,10 @@ let isBattleInProgress = false;
         'たつじんのおび': 'expert-belt',
         'ひかりのねんど': 'light-clay',
         'いのちのたま': 'life-orb',
+        'こんごうだま': 'adamant-orb',
+        'しらたま': 'lustrous-orb',
+        'はっきんだま': 'griseous-orb',
+        'こころのしずく': 'soul-dew',
         'かまどのめん': 'hearthflame-mask',
         'いしずえのめん': 'cornerstone-mask',
         'パワフルハーブ': 'power-herb',
@@ -5726,7 +5749,7 @@ let isBattleInProgress = false;
     };
     // ===== タイプ別Zクリスタル =====
     const Z_CRYSTAL_TYPES = {'ノーマルZ': 'ノーマル', 'ほのおZ': 'ほのお', 'みずZ': 'みず', 'でんきZ': 'でんき', 'くさZ': 'くさ', 'こおりZ': 'こおり', 'かくとうZ': 'かくとう', 'どくZ': 'どく', 'じめんZ': 'じめん', 'ひこうZ': 'ひこう', 'エスパーZ': 'エスパー', 'むしZ': 'むし', 'いわZ': 'いわ', 'ゴーストZ': 'ゴースト', 'ドラゴンZ': 'ドラゴン', 'あくZ': 'あく', 'はがねZ': 'はがね', 'フェアリーZ': 'フェアリー'};
-    const Z_CRYSTAL_SLUGS = {'ノーマルZ': 'normalium-z', 'ほのおZ': 'firium-z', 'みずZ': 'waterium-z', 'でんきZ': 'electrium-z', 'くさZ': 'grassium-z', 'こおりZ': 'icium-z', 'かくとうZ': 'fightinium-z', 'どくZ': 'poisonium-z', 'じめんZ': 'groundium-z', 'ひこうZ': 'flyinium-z', 'エスパーZ': 'psychium-z', 'むしZ': 'buginium-z', 'いわZ': 'rockium-z', 'ゴーストZ': 'ghostium-z', 'ドラゴンZ': 'dragonium-z', 'あくZ': 'darkinium-z', 'はがねZ': 'steelium-z', 'フェアリーZ': 'fairium-z'};
+    const Z_CRYSTAL_SLUGS = {'ノーマルZ': 'normalium-z', 'ほのおZ': 'firium-z', 'みずZ': 'waterium-z', 'でんきZ': 'electrium-z', 'くさZ': 'grassium-z', 'こおりZ': 'icium-z', 'かくとうZ': 'fightinium-z', 'どくZ': 'poisonium-z', 'じめんZ': 'groundium-z', 'ひこうZ': 'flyinium-z', 'エスパーZ': 'psychium-z', 'むしZ': 'buginium-z', 'いわZ': 'rockium-z', 'ゴーストZ': 'ghostium-z', 'ドラゴンZ': 'dragonium-z', 'あくZ': 'darkinium-z', 'はがねZ': 'steelium-z', 'フェアリーZ': 'fairium-z', 'ガオガエンZ': 'incinium-z', 'アシレーヌZ': 'primarium-z', 'ジュナイパーZ': 'decidium-z', 'ミミッキュZ': 'mimikium-z', 'カビゴンZ': 'snorlium-z', 'ソルガレオZ': 'solganium-z', 'ルナアーラZ': 'lunalium-z', 'ウルトラネクロZ': 'ultranecrozium-z', 'ピカチュウZ': 'pikanium-z', 'サトピカZ': 'pikashunium-z', 'アロライZ': 'aloraichium-z', 'イーブイZ': 'eevium-z', 'ミュウZ': 'mewnium-z', 'カプZ': 'tapunium-z', 'マーシャドーZ': 'marshadium-z', 'ルガルガンZ': 'lycanium-z', 'ジャラランガZ': 'kommonium-z'};
     const Z_CRYSTAL_ITEM_ENTRIES = Object.fromEntries(Object.keys(Z_CRYSTAL_TYPES).map(n => [n, { name: n, description: `${Z_CRYSTAL_TYPES[n]}タイプのわざを Zワザにできる。` }]));
     function getZCrystalType(pokemon) {
         const item = pokemon?.item?.name;
@@ -5823,7 +5846,7 @@ let isBattleInProgress = false;
         'ひかりのねんど': { name: 'ひかりのねんど', description: 'リフレクター・ひかりのかべ・オーロラベールが8ターン続く。'},
         'いのちのたま': { name: 'いのちのたま', description: '技の威力が1.3倍。攻撃するとHPが1/10減る。'},
         'かまどのめん': { name: 'かまどのめん', description: 'オーガポン専用。ほのおタイプのお面。技の威力が1.2倍。'},
-        ...Object.fromEntries(Object.entries(LEGEND_ITEMS).map(([n, v]) => [n, { name: n, description: `${n === 'ウルトラネクロZ' ? '日食・月食ネクロズマ' : EXCLUSIVE_Z[n]?.[0].join('・') || v[0]}専用。${v[1]}。` }])),
+        ...Object.fromEntries(Object.entries(LEGEND_ITEMS).map(([n, v]) => [n, { name: n, description: `${n === 'ウルトラネクロZ' ? '日食・月食ネクロズマ' : EXCLUSIVE_Z[n]?.[0].join('・') || [].concat(v[0]).join('・')}専用。${v[1]}。` }])),
         'パワフルハーブ': { name: 'パワフルハーブ', description: '溜め技をすぐに出せる。1回だけ。'},
         'いしずえのめん': { name: 'いしずえのめん', description: 'オーガポン専用。いわタイプのお面。技の威力が1.2倍。'},
         'いどのめん': { name: 'いどのめん', description: 'オーガポン専用。みずタイプのお面。技の威力が1.2倍。'},
@@ -6131,7 +6154,9 @@ let isBattleInProgress = false;
         'きあいのタスキ': ['survive'], 'きあいのハチマキ': ['survive'], 'ふうせん': ['survive'], 'おんみつマント': ['survive'],
         'かえんだま': ['special'], 'どくどくだま': ['special'], 'しろいハーブ': ['special'], 'ブーストエナジー': ['special'],
         'じゃくてんほけん': ['special'], 'レッドカード': ['special'], 'だっしゅつパック': ['special'],
-        'メガストーン': ['mega'], ...Object.fromEntries(Object.keys(Z_CRYSTAL_TYPES).map(n => [n, ['mega']])),
+        'メガストーン': ['mega'], 'ウルトラネクロZ': ['mega'], ...Object.fromEntries(Object.keys(EXCLUSIVE_Z).map(n => [n, ['mega']])),
+        'こんごうだま': ['attack'], 'しらたま': ['attack'], 'はっきんだま': ['attack'], 'こころのしずく': ['attack'],
+        ...Object.fromEntries(Object.keys(Z_CRYSTAL_TYPES).map(n => [n, ['mega']])),
         'ひかりのねんど': ['field'], 'あついいわ': ['field'], 'しめったいわ': ['field'], 'さらさらいわ': ['field'], 'つめたいいわ': ['field'],
         'なにも持たせない': ['other']
     };
@@ -6254,6 +6279,14 @@ const OGERPON_BASE_NAME = 'オーガポン';
 const OGERPON_MASK_ITEM_NAMES = Object.keys(OGERPON_MASK_FORMS);
 // お面を持たせると、オーガポンはそのお面の型（タイプ・特性・技）に変わる
 function applyOgerponMaskForm(base, itemName) {
+    // カプZは元の技「しぜんのいかり」が必要なので、持たせると4番目の技と入れ替える
+    if (itemName === 'カプZ' && base && ownsLegendItem(itemName, base.name)) {
+        const moves = JSON.parse(JSON.stringify(base.moves));
+        if (!moves.some(m => m.name === 'しぜんのいかり')) {
+            moves[Math.min(moves.length, 3)] = { name: 'しぜんのいかり', type: 'フェアリー', category: 'special', power: 1, accuracy: 90, pp: 16 };
+        }
+        return { ...base, evs: { ...base.evs }, moves };
+    }
     const li = LEGEND_ITEMS[itemName];
     if (li && base && base.name === li[0]) {
         const swap = li[3];
@@ -9479,7 +9512,31 @@ function selectRandomPlayerPokemon() {
     // 持ち物選択画面の「味方ポケモンの情報」パネルの表示状態（前回の状態を記憶。初期は非表示）
     let itemBuildPanelVisible = false;
     try { itemBuildPanelVisible = safeStorage.getItem('itemBuildPanelVisible') === 'true'; } catch (e) {}
-    function updateItemSelectionPreview(side) {
+    // 持ち物の枠はポケモンの順番と対応。途中の枠が空いていてもよい
+const countItems = names => names.filter(Boolean).length;
+function nextItemSlot(names) {
+    let i = 0;
+    while (names[i]) i++;
+    return i;
+}
+const isOwnerOnlyItem = itemName => !!LEGEND_ITEMS[itemName] || OGERPON_MASK_ITEM_NAMES.includes(itemName);
+// 専用の持ち物は、順番に関係なく持ち主の枠に入れる。それ以外は空いている最初の枠
+function assignItem(keys, names, itemName) {
+    let slot = nextItemSlot(names);
+    if (isOwnerOnlyItem(itemName)) {
+        const owners = [...Array(getPickCount()).keys()].filter(i => keys[i] && !isOgerponMaskItemForbidden(itemName, pokemonBaseData[keys[i]]));
+        // 持ち主が複数いるときは、専用の持ち物をまだ持っていない子を優先する
+        slot = owners.find(i => !isOwnerOnlyItem(names[i])) ?? owners[0] ?? -1;
+        // 持ち主がふつうの持ち物を持っていたら、消さずに空いている枠へ移す
+        const held = names[slot];
+        if (held && held !== 'random' && held !== 'メガストーン' && !isOwnerOnlyItem(held)) {
+            const free = nextItemSlot(names);
+            if (free < getPickCount()) names[free] = held;
+        }
+    }
+    if (slot >= 0 && slot < getPickCount()) names[slot] = itemName;
+}
+function updateItemSelectionPreview(side) {
     const isPlayer = side === 'player';
     const keys = isPlayer ? selectedPlayerKeys : selectedOpponentKeys;
     const names = isPlayer ? selectedPlayerItemNames : selectedOpponentItemNames;
@@ -9490,18 +9547,18 @@ function selectRandomPlayerPokemon() {
 
     // お面はオーガポン専用：持たせる順番がずれてオーガ以外にお面が回った場合は外す
     for (let i = 0; i < names.length; i++) {
-        if (isOgerponMaskItemForbidden(names[i], pokemonBaseData[keys[i]])) { names.splice(i, 1); i = -1; }
+        if (isOgerponMaskItemForbidden(names[i], pokemonBaseData[keys[i]])) { delete names[i]; }
     }
     if (!document.getElementById('ogerpon-mask-lock-style')) {
         const st = document.createElement('style');
         st.id = 'ogerpon-mask-lock-style';
-        st.textContent = '.ogerpon-mask-locked{display:none !important;}';
+        st.textContent = '.ogerpon-mask-locked{opacity:.45;cursor:not-allowed !important;}.ogerpon-mask-locked::after{content:"持てるポケモンが選出にいません";display:block;margin-top:6px;font-size:.7rem;font-weight:700;}';
         document.head.appendChild(st);
     }
 
     root.innerHTML = '';
     const heading = document.createElement('strong');
-    heading.textContent = `持ち物 ${names.length}/${getPickCount()}`;
+    heading.textContent = `持ち物 ${countItems(names)}/${getPickCount()}`;
     root.appendChild(heading);
 
     for (let i = 0; i < getPickCount(); i++) {
@@ -9522,8 +9579,8 @@ function selectRandomPlayerPokemon() {
                 slot.style.cursor = 'pointer';
                 slot.title = 'タップで持ち物を外す';
                 slot.onclick = () => {
-                    names.splice(i, 1);
-                    if (isPlayer) currentPlayerItemIndex = names.length; else currentOpponentItemIndex = names.length;
+                    delete names[i];
+                    if (isPlayer) currentPlayerItemIndex = countItems(names); else currentOpponentItemIndex = countItems(names);
                     updateItemSelectionPreview(side);
                 };
             }
@@ -9561,19 +9618,18 @@ function selectRandomPlayerPokemon() {
                     }
                 } catch (e) { shown = base; }
                 const card = document.createElement('div');
-                card.className = 'build-card' + (i === names.length ? ' is-current' : '');
-                card.innerHTML = buildItemSelectCardHtml(shown, itemLabel, i === names.length);
+                card.className = 'build-card' + (i === nextItemSlot(names) ? ' is-current' : '');
+                card.innerHTML = buildItemSelectCardHtml(shown, itemLabel, i === nextItemSlot(names));
                 panel.appendChild(card);
             }
         }
     }
 
-    // 次に持ち物を決めるポケモンがオーガポンのときだけ、お面を候補に出す（選択済みのお面は外せるよう残す）
-    const nextPokemon = pokemonBaseData[keys[names.length]];
+    // 専用の持ち物は、持ち主が選出にいるときだけ候補に出す（選択済みのものは外せるよう残す）
     grid.querySelectorAll('.item-card').forEach(card => {
         const itemName = card.dataset.itemName;
         const selected = names.includes(itemName);
-        card.classList.toggle('ogerpon-mask-locked', !selected && isOgerponMaskItemForbidden(itemName, nextPokemon));
+        card.classList.toggle('ogerpon-mask-locked', !selected && keys.slice(0, getPickCount()).every(k => isOgerponMaskItemForbidden(itemName, pokemonBaseData[k])));
         const takenByOther = names.includes(itemName) && !selected;
         card.classList.toggle('is-selected', selected);
         const countLabel = card.querySelector('p');
@@ -9585,8 +9641,8 @@ function selectRandomPlayerPokemon() {
         card.setAttribute('aria-pressed', String(selected));
     });
     if (confirmButton) {
-        confirmButton.disabled = names.length !== getPickCount();
-        confirmButton.textContent = names.length === getPickCount() ? `この${getPickCount()}匹の持ち物で決定` : `あと ${getPickCount() - names.length}個選ぶと決定できます`;
+        confirmButton.disabled = countItems(names) !== getPickCount();
+        confirmButton.textContent = countItems(names) === getPickCount() ? `この${getPickCount()}匹の持ち物で決定` : `あと ${getPickCount() - countItems(names)}個選ぶと決定できます`;
     }
 }
 
@@ -9626,38 +9682,37 @@ function showItemSelection() {
 function handlePlayerItemSelect(itemName) {
     // メガストーンだけは何回でも選べる（追加で選ぶ。枠がいっぱいのときに押すと1個外れる）。
     if (itemName === 'メガストーン') {
-        if (selectedPlayerItemNames.length < getPickCount()) {
+        if (countItems(selectedPlayerItemNames) < getPickCount()) {
             // メガシンカが2種類あるポケモンは、ここで型（X/Yなど）を選ぶ
-            const targetKey = selectedPlayerKeys[selectedPlayerItemNames.length];
+            const targetKey = selectedPlayerKeys[nextItemSlot(selectedPlayerItemNames)];
             const targetBase = pokemonBaseData[targetKey];
             if (targetBase && getMegaVariantList(targetBase.name)) {
                 openMegaVariantChooser(targetKey, variantKey => {
                     if (!variantKey) return;
-                    if (selectedPlayerItemNames.length >= getPickCount()) return;
+                    if (countItems(selectedPlayerItemNames) >= getPickCount()) return;
                     selectedPlayerMegaVariants[targetKey] = variantKey;
-                    selectedPlayerItemNames.push(itemName);
-                    currentPlayerItemIndex = selectedPlayerItemNames.length;
+                    assignItem(selectedPlayerKeys, selectedPlayerItemNames, itemName);
+                    currentPlayerItemIndex = countItems(selectedPlayerItemNames);
                     updateItemSelectionPreview('player');
                 });
                 return;
             }
-            selectedPlayerItemNames.push(itemName);
+            assignItem(selectedPlayerKeys, selectedPlayerItemNames, itemName);
         } else if (selectedPlayerItemNames.includes(itemName)) {
-            selectedPlayerItemNames.splice(selectedPlayerItemNames.lastIndexOf(itemName), 1);
+            delete selectedPlayerItemNames[selectedPlayerItemNames.lastIndexOf(itemName)];
         }
-        currentPlayerItemIndex = selectedPlayerItemNames.length;
+        currentPlayerItemIndex = countItems(selectedPlayerItemNames);
         updateItemSelectionPreview('player');
         return;
     }
     const selectedIndex = selectedPlayerItemNames.indexOf(itemName);
-    if (selectedIndex < 0 && isOgerponMaskItemForbidden(itemName, pokemonBaseData[selectedPlayerKeys[selectedPlayerItemNames.length]])) return;
     if (selectedIndex >= 0) {
-        selectedPlayerItemNames.splice(selectedIndex, 1);
+        delete selectedPlayerItemNames[selectedIndex];
     } else {
-        if (selectedPlayerItemNames.length >= getPickCount()) return;
-        selectedPlayerItemNames.push(itemName);
+        if (!isOwnerOnlyItem(itemName) && countItems(selectedPlayerItemNames) >= getPickCount()) return;
+        assignItem(selectedPlayerKeys, selectedPlayerItemNames, itemName);
     }
-    currentPlayerItemIndex = selectedPlayerItemNames.length;
+    currentPlayerItemIndex = countItems(selectedPlayerItemNames);
     updateItemSelectionPreview('player');
 }
     
@@ -9812,38 +9867,37 @@ function selectRandomOpponentAndItem() {
 function handleOpponentItemSelect(itemName) {
     // メガストーンだけは何回でも選べる（追加で選ぶ。枠がいっぱいのときに押すと1個外れる）。
     if (itemName === 'メガストーン') {
-        if (selectedOpponentItemNames.length < getPickCount()) {
+        if (countItems(selectedOpponentItemNames) < getPickCount()) {
             // メガシンカが2種類あるポケモンは、ここで型（X/Yなど）を選ぶ
-            const targetKey = selectedOpponentKeys[selectedOpponentItemNames.length];
+            const targetKey = selectedOpponentKeys[nextItemSlot(selectedOpponentItemNames)];
             const targetBase = pokemonBaseData[targetKey];
             if (targetBase && getMegaVariantList(targetBase.name)) {
                 openMegaVariantChooser(targetKey, variantKey => {
                     if (!variantKey) return;
-                    if (selectedOpponentItemNames.length >= getPickCount()) return;
+                    if (countItems(selectedOpponentItemNames) >= getPickCount()) return;
                     selectedOpponentMegaVariants[targetKey] = variantKey;
-                    selectedOpponentItemNames.push(itemName);
-                    currentOpponentItemIndex = selectedOpponentItemNames.length;
+                    assignItem(selectedOpponentKeys, selectedOpponentItemNames, itemName);
+                    currentOpponentItemIndex = countItems(selectedOpponentItemNames);
                     updateItemSelectionPreview('opponent');
                 });
                 return;
             }
-            selectedOpponentItemNames.push(itemName);
+            assignItem(selectedOpponentKeys, selectedOpponentItemNames, itemName);
         } else if (selectedOpponentItemNames.includes(itemName)) {
-            selectedOpponentItemNames.splice(selectedOpponentItemNames.lastIndexOf(itemName), 1);
+            delete selectedOpponentItemNames[selectedOpponentItemNames.lastIndexOf(itemName)];
         }
-        currentOpponentItemIndex = selectedOpponentItemNames.length;
+        currentOpponentItemIndex = countItems(selectedOpponentItemNames);
         updateItemSelectionPreview('opponent');
         return;
     }
     const selectedIndex = selectedOpponentItemNames.indexOf(itemName);
-    if (selectedIndex < 0 && isOgerponMaskItemForbidden(itemName, pokemonBaseData[selectedOpponentKeys[selectedOpponentItemNames.length]])) return;
     if (selectedIndex >= 0) {
-        selectedOpponentItemNames.splice(selectedIndex, 1);
+        delete selectedOpponentItemNames[selectedIndex];
     } else {
-        if (selectedOpponentItemNames.length >= getPickCount()) return;
-        selectedOpponentItemNames.push(itemName);
+        if (!isOwnerOnlyItem(itemName) && countItems(selectedOpponentItemNames) >= getPickCount()) return;
+        assignItem(selectedOpponentKeys, selectedOpponentItemNames, itemName);
     }
-    currentOpponentItemIndex = selectedOpponentItemNames.length;
+    currentOpponentItemIndex = countItems(selectedOpponentItemNames);
     updateItemSelectionPreview('opponent');
 }
     
@@ -10218,7 +10272,7 @@ safeSessionStorage.setItem(
 
 function determineOpponentItem(pokemon) {
     if (pokemon.name === 'ゼルネアス') return 'パワフルハーブ';
-    const own = Object.keys(LEGEND_ITEMS).find(n => ownsLegendItem(n, pokemon.name) && (zRuleEnabled || !(EXCLUSIVE_Z[n] || n === 'ウルトラネクロZ')));
+    const own = Object.keys(LEGEND_ITEMS).find(n => !['こころのしずく','カプZ'].includes(n) && ownsLegendItem(n, pokemon.name) && (zRuleEnabled || !(EXCLUSIVE_Z[n] || n === 'ウルトラネクロZ')));
     if (own) return own;
 
     // ===== ポケモンごとの固定・候補 =====
@@ -12412,6 +12466,7 @@ let effectiveness =
     function generateAttackMoveDescription(moveName) {
     switch(moveName) {
         case 'ねこだまし': return '登場して最初の技のときだけ成功。先制で攻撃し、相手をひるませる。優先度+3 ';
+        case 'しぜんのいかり': return '相手の現在HPの半分のダメージを与える。';
         case 'カタストロフィ': return '相手の現在HPの半分のダメージを与える。';
         case 'もろはのずつき': return '与えたダメージの 1/2を 自分も うける。';
         case 'きゅうけつ': return '与えた ダメージの 半分の HPを 回復 できる。';
@@ -14382,7 +14437,7 @@ function getAIDamage(move, attacker, defender) {
         if (defender.ability === 'ファントムガード' && defender.currentHp === defender.maxHp) damage *= 0.5;
         if (either('デルタストリーム') && [].concat(defender.types).includes('ひこう') && moveTypes.some(t => ['でんき','こおり','いわ'].includes(t))) damage *= 0.5;
         const boost = LEGEND_BOOST_TYPES[attacker.name];
-        if (boost && attacker.item?.name === boost[0] && moveTypes.some(t => boost[1].includes(t))) damage *= 1.2;
+        if (boost && boost[0].includes(attacker.item?.name) && moveTypes.some(t => boost[1].includes(t))) damage *= 1.2;
     }
 
     if (['アクセルブレイク','イナズマドライブ'].includes(move.name) && effectiveness > 1) damage *= 5461 / 4096;
@@ -21976,6 +22031,11 @@ const defStageFix = (stage) =>
         }
         if (defender.ability === 'コンデンサー' && attackTypes.includes('でんき')) return { damage: 0, effectivenessMessage: `${defender.name} の コンデンサー` };
 
+        // しぜんのいかり：現在HPの半分。Zワザ（ガーディアン・デ・アローラ）は4分の3
+        if (move.name === 'しぜんのいかり' || move.name === 'ガーディアン・デ・アローラ') {
+            const rate = move.name === 'しぜんのいかり' ? 0.5 : 0.75;
+            return { damage: Math.max(1, Math.floor(defender.currentHp * rate)), effectivenessMessage: '' };
+        }
         // カタストロフィ：相手の現在HPの半分を固定ダメージで与える
         if (move.name === 'カタストロフィ') {
             return { damage: Math.max(1, Math.floor(defender.currentHp / 2)), effectivenessMessage: '' };
