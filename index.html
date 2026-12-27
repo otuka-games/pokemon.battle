@@ -1434,6 +1434,14 @@ body.smartphone-mode #opponent-item-selection-grid .item-card p.text-xs { font-s
             </div>
 
             <div class="opening-section-label">せってい</div>
+            <div class="opening-button-row opening-button-row-2">
+                <button id="restricted-rule-toggle-button" class="opening-button btn-success" type="button">禁伝：あり</button>
+                <button id="sublegend-rule-toggle-button" class="opening-button btn-success" type="button">準伝：あり</button>
+            </div>
+            <div class="opening-button-row opening-button-row-2">
+                <button id="z-rule-toggle-button" class="opening-button btn-success" type="button">Zワザ：ON</button>
+                <button id="mega-rule-toggle-button" class="opening-button btn-success" type="button">メガシンカ：ON</button>
+            </div>
             <div class="opening-button-row opening-button-row-6">
                 <button id="smartphone-mode-toggle-button" class="opening-button btn-neutral">スマホモード
 OFF</button>
@@ -1813,6 +1821,32 @@ class="col-span-1 border-2 border-gray-800 rounded p-1 btn-neutral">
     </div>
 
 <script>
+// 伝説の専用持ち物。[持ち主, 説明, 変化後の姿]
+// 専用Zクリスタル：[使えるポケモン, 元の技, Zワザ名, 威力, タイプ]
+const EXCLUSIVE_Z = {
+    'ガオガエンZ': [['ガオガエン'], 'ダークラリアット', 'ハイパーダーククラッシャー', 180, 'あく'],
+    'アシレーヌZ': [['アシレーヌ'], 'うたかたのアリア', 'わだつみのシンフォニア', 195, 'みず'],
+    'ジュナイパーZ': [['ジュナイパー'], 'かげぬい', 'シャドーアローズストライク', 180, 'ゴースト'],
+    'ミミッキュZ': [['ミミッキュ'], 'じゃれつく', 'ぽかぼかフレンドタイム', 190, 'フェアリー'],
+    'カビゴンZ': [['カビゴン'], 'ギガインパクト', 'ほんきをだす こうげき', 210, 'ノーマル'],
+    'ソルガレオZ': [['ソルガレオ','日食ネクロズマ'], 'メテオドライブ', 'サンシャインスマッシャー', 200, 'はがね'],
+    'ルナアーラZ': [['ルナアーラ','月食ネクロズマ'], 'シャドーレイ', 'ムーンライトブラスター', 200, 'ゴースト']
+};
+const LEGEND_ITEMS = {
+    ...Object.fromEntries(Object.entries(EXCLUSIVE_Z).map(([n, z]) => [n, [z[0][0], `${z[1]}が専用Zワザになる`, {}]])),
+    'ウルトラネクロZ': ['日食ネクロズマ', 'ウルトラバーストする', {}],
+    'べにいろのたま': ['グラードン', 'ゲンシカイキする', { id:'groudon-primal', types:['じめん','ほのお'], baseAttack:180, baseDefense:160, baseSpAttack:150, baseSpDefense:90, ability:'おわりのだいち' }],
+    'あいいろのたま': ['カイオーガ', 'ゲンシカイキする', { id:'kyogre-primal', baseAttack:150, baseSpAttack:180, baseSpDefense:160, ability:'はじまりのうみ' }],
+    'くちたけん': ['ザシアン', '剣の王になる', { id:'zacian-crowned', types:['フェアリー','はがね'], baseAttack:150, baseSpeed:148 }, ['アイアンヘッド','きょじゅうざん']],
+    'くちたたて': ['ザマゼンタ', '盾の王になる', { id:'zamazenta-crowned', types:['かくとう','はがね'], baseDefense:140, baseSpDefense:140, baseSpeed:128 }, ['アイアンヘッド','きょじゅうだん']],
+    'だいこんごうだま': ['ディアルガ', 'オリジンフォルムになる', { id:'dialga-origin', baseAttack:100, baseSpDefense:120 }],
+    'だいしらたま': ['パルキア', 'オリジンフォルムになる', { id:'palkia-origin', baseDefense:100, baseSpeed:120 }],
+    'だいはっきんだま': ['ギラティナ', 'オリジンフォルムになる', { id:'giratina-origin', baseAttack:120, baseDefense:100, baseSpAttack:120, baseSpDefense:100, ability:'ふゆう' }]
+};
+const ownsLegendItem = (item, name) => !!EXCLUSIVE_Z[item]?.[0].includes(name) || LEGEND_ITEMS[item]?.[0] === name || (item === 'ウルトラネクロZ' && name === '月食ネクロズマ');
+const isUltraReady = p => p?.item?.name === 'ウルトラネクロZ' && ['日食ネクロズマ','月食ネクロズマ'].includes(p.name) && zRuleEnabled;
+const LEGEND_BOOST_TYPES = { 'ディアルガ':['だいこんごうだま',['はがね','ドラゴン']], 'パルキア':['だいしらたま',['みず','ドラゴン']], 'ギラティナ':['だいはっきんだま',['ゴースト','ドラゴン']] };
+
 document.addEventListener('DOMContentLoaded', () => {
     // localStorage が無効・容量超過・プライベートモード等でもゲーム本体を停止させない。
     const safeStorage = {
@@ -4156,6 +4190,11 @@ document.getElementById("reset-no-button");
         const partyIndex = Number(registeredPartySelect?.value || 0);
         const party = readSavedParties()[partyIndex];
         if (!isValidSavedParty(party)) { updateUseRegisteredPartyButton(); return; }
+        const banned = party.filter(slot => !isPokemonAllowed(slot.pokemonKey));
+        if (banned.length) {
+            alert(`今のルールでは使えないポケモンがいます：${banned.map(slot => pokemonBaseData[slot.pokemonKey].name).join('、')}`);
+            return;
+        }
         selectedPlayerKeys = party.map(slot => slot.pokemonKey);
         selectedPlayerItemNames = party.map(slot => slot.itemName);
         selectedPlayerMegaVariants = {};
@@ -4878,7 +4917,7 @@ function onlineGuestSendZMove(moveIndex) {
     if (onlineRole !== 'guest' || onlineWaitingForRemote || !playerPokemon) return;
 
     const move = playerPokemon.moves[moveIndex];
-    if (!move || !canUseZMove(playerPokemon) || move.type !== getZCrystalType(playerPokemon)) return;
+    if (!move || !canUseZMove(playerPokemon) || !isZTarget(playerPokemon, move)) return;
     if (isChoiceMoveLocked(playerPokemon, move)) {
         messageText.textContent = `${playerPokemon.name} は ${getLockedMoveName(playerPokemon)} しか だせない！`;
         return;
@@ -5103,6 +5142,7 @@ function setupOnlineConnection(conn, role) {
         // 「ランダムにえらぶ」だけが表示される状態になっていた。
         showPlayerSelection();
         if (role === 'guest') onlineSend({type:'hello'});
+        else onlineSend({type:'hello', legendRules: { restricted: restrictedAllowed, sublegend: sublegendAllowed, z: zRuleEnabled, mega: megaRuleEnabled }});
     });
     conn.on('data', data => handleOnlineData(data));
     conn.on('close', () => {
@@ -5209,6 +5249,16 @@ function handleOnlineData(data) {
         return;
     }
     if (data.type === 'hello') {
+        if (onlineRole === 'guest' && data.legendRules) {
+            restrictedAllowed = data.legendRules.restricted !== false;
+            sublegendAllowed = data.legendRules.sublegend !== false;
+            zRuleEnabled = data.legendRules.z !== false;
+            megaRuleEnabled = data.legendRules.mega !== false;
+            updateLegendRuleButtons();
+            selectedPlayerKeys = selectedPlayerKeys.filter(isPokemonAllowed);
+            updatePokemonSelectionPreview('player');
+            return;
+        }
         onlineLobbyStatus.textContent = '相手が接続しました。自分の6匹を選んでください。';
         return;
     }
@@ -5395,6 +5445,12 @@ function onlineStartGuestBattle(hostTeam) {
 }
 
 function onlineCleanup() {
+    // ホストから受け取ったルールを、この端末の設定に戻す
+    restrictedAllowed = safeStorage.getItem('restrictedAllowed') !== 'false';
+    sublegendAllowed = safeStorage.getItem('sublegendAllowed') !== 'false';
+    zRuleEnabled = safeStorage.getItem('zRuleEnabled') !== 'false';
+    megaRuleEnabled = safeStorage.getItem('megaRuleEnabled') !== 'false';
+    updateLegendRuleButtons();
     safeSessionStorage.removeItem('pokemonBattleInProgress');
     onlineMode=false; onlineRole=null; onlineLocalReady=false; onlineRemoteReady=false; onlineLocalItemsReady=false; onlineRemoteItemsReady=false; onlineLocalPartySent=false; onlineRemotePartyKeys=null; onlineRemoteProfile=null; onlinePreviewShown=false; if (typeof stopTeamPreviewTimer === 'function') stopTeamPreviewTimer(); if (typeof teamPreviewScreen !== 'undefined' && teamPreviewScreen) teamPreviewScreen.style.display='none'; onlineTeraSelectionStarted=false; onlineRemoteTeamData=null; onlineBattleStarted=false; onlineBattleStartSent=false;
     // 接続終了時に行動待ちの Promise を解放し、次の対戦へ古い入力を持ち越さない。
@@ -5451,6 +5507,67 @@ let selectedOpponentItemName;
         };
     }
 
+    // ---------- 禁伝・準伝の あり／なし ----------
+    // 端末ごとに保存。未設定時は「あり」。対人戦ではルーム作成者の設定を使う。
+    // 禁伝（禁止級伝説）は名前で判定。今後追加しても自動で対象になる。
+    const RESTRICTED_NAMES = ['ミュウツー','ルギア','ホウオウ','カイオーガ','グラードン','レックウザ','ディアルガ','パルキア','ギラティナ','レシラム','ゼクロム','キュレム','ゼルネアス','イベルタル','コスモッグ','コスモウム','ソルガレオ','ルナアーラ','ネクロズマ','ザシアン','ザマゼンタ','ムゲンダイナ','バドレックス','コライドン','ミライドン','テラパゴス'];
+    // 準伝（ウルトラビーストを含む。パラドックスと幻は含めない）。pokemonBaseData のキーで指定。
+    const SUBLEGEND_KEYS = new Set(['zapdos','Entei','Latias','Latios','Heatran','Cresselia','Cobalion','Terrakion','Virizion','Regice','Regieleki','Landorus','landorus','ThundurusTherian','TornadusTherian','TapuKoko','TapuLele','TapuBulu','TapuFini','Pheromosa','Celesteela','kartana','Buzzwole','Urshifu','Urshifu1','Glastrier','Ogerpon','ChienPao','TingLu','ChiYu']);
+    let restrictedAllowed = safeStorage.getItem('restrictedAllowed') !== 'false';
+    let sublegendAllowed = safeStorage.getItem('sublegendAllowed') !== 'false';
+
+    let zRuleEnabled = safeStorage.getItem('zRuleEnabled') !== 'false';
+    let megaRuleEnabled = safeStorage.getItem('megaRuleEnabled') !== 'false';
+    function isPokemonAllowed(key) {
+        const name = String(pokemonBaseData[key]?.name || '');
+        if (!restrictedAllowed && RESTRICTED_NAMES.some(n => name.includes(n))) return false;
+        if (!sublegendAllowed && SUBLEGEND_KEYS.has(key)) return false;
+        return true;
+    }
+    function allowedPokemonKeys() {
+        return Object.keys(pokemonBaseData).filter(isPokemonAllowed);
+    }
+    function updateLegendRuleButtons() {
+        [['z-rule-toggle-button', 'Zワザ', zRuleEnabled], ['mega-rule-toggle-button', 'メガシンカ', megaRuleEnabled]].forEach(([id, label, on]) => {
+            const b = document.getElementById(id);
+            if (!b) return;
+            b.textContent = `${label}：${on ? 'ON' : 'OFF'}`;
+            b.classList.toggle('btn-success', on);
+            b.classList.toggle('btn-neutral', !on);
+            b.setAttribute('aria-pressed', String(on));
+        });
+        [['restricted-rule-toggle-button', '禁伝', restrictedAllowed],
+         ['sublegend-rule-toggle-button', '準伝', sublegendAllowed]].forEach(([id, label, on]) => {
+            const b = document.getElementById(id);
+            if (!b) return;
+            b.textContent = `${label}：${on ? 'あり' : 'なし'}`;
+            b.classList.toggle('btn-success', on);
+            b.classList.toggle('btn-neutral', !on);
+            b.setAttribute('aria-pressed', String(on));
+        });
+    }
+    document.getElementById('restricted-rule-toggle-button')?.addEventListener('click', () => {
+        restrictedAllowed = !restrictedAllowed;
+        safeStorage.setItem('restrictedAllowed', String(restrictedAllowed));
+        updateLegendRuleButtons();
+    });
+    document.getElementById('sublegend-rule-toggle-button')?.addEventListener('click', () => {
+        sublegendAllowed = !sublegendAllowed;
+        safeStorage.setItem('sublegendAllowed', String(sublegendAllowed));
+        updateLegendRuleButtons();
+    });
+    document.getElementById('z-rule-toggle-button')?.addEventListener('click', () => {
+        zRuleEnabled = !zRuleEnabled;
+        safeStorage.setItem('zRuleEnabled', String(zRuleEnabled));
+        updateLegendRuleButtons();
+    });
+    document.getElementById('mega-rule-toggle-button')?.addEventListener('click', () => {
+        megaRuleEnabled = !megaRuleEnabled;
+        safeStorage.setItem('megaRuleEnabled', String(megaRuleEnabled));
+        updateLegendRuleButtons();
+    });
+    updateLegendRuleButtons();
+
     // テラスタルルールは端末ごとに保存。未設定時はON。オンラインではホストの設定を採用する。
     let teraRuleEnabled = safeStorage.getItem('teraRuleEnabled') !== 'false';
     const teraRuleToggleButton = document.getElementById('tera-rule-toggle-button');
@@ -5505,7 +5622,22 @@ let selectedOpponentItemName;
     })();
     let gameId = 0;
     let currentTurn = 1;
-let weather = { type: 'none', turns: 0 };
+// weather への代入をすべてここで受ける（エアロック・強い天気のため）
+let weatherNow;
+const activeMons = () => { try { return [playerPokemon, opponentPokemon].filter(m => m && m.currentHp > 0); } catch (e) { return []; } };
+const STRONG_WEATHER = ['おわりのだいち','はじまりのうみ','デルタストリーム'];
+const strongHeld = () => weatherNow?.strong && activeMons().some(m => m.ability === weatherNow.strong);
+function makeWeather(v) {
+    let type = v.type;
+    const w = { turns: v.turns, strong: v.strong || null,
+        get type() { return activeMons().some(m => m.ability === 'エアロック') ? 'none' : type; },
+        set type(t) { if (!strongHeld()) { type = t; w.strong = null; } },
+        setStrong(t, ability) { type = t; w.strong = ability; w.turns = 9999; },
+        toJSON() { return { type, turns: w.turns, strong: w.strong }; } };
+    return w;
+}
+Object.defineProperty(window, 'weather', { configurable: true, get: () => weatherNow, set: v => { if (!strongHeld()) weatherNow = makeWeather(v); } });
+weather = { type: 'none', turns: 0 };
 let field = { type: 'none', turns: 0 };
 
 let playerStealthRock = false;
@@ -5595,7 +5727,18 @@ let isBattleInProgress = false;
     const Z_CRYSTAL_TYPES = {'ノーマルZ': 'ノーマル', 'ほのおZ': 'ほのお', 'みずZ': 'みず', 'でんきZ': 'でんき', 'くさZ': 'くさ', 'こおりZ': 'こおり', 'かくとうZ': 'かくとう', 'どくZ': 'どく', 'じめんZ': 'じめん', 'ひこうZ': 'ひこう', 'エスパーZ': 'エスパー', 'むしZ': 'むし', 'いわZ': 'いわ', 'ゴーストZ': 'ゴースト', 'ドラゴンZ': 'ドラゴン', 'あくZ': 'あく', 'はがねZ': 'はがね', 'フェアリーZ': 'フェアリー'};
     const Z_CRYSTAL_SLUGS = {'ノーマルZ': 'normalium-z', 'ほのおZ': 'firium-z', 'みずZ': 'waterium-z', 'でんきZ': 'electrium-z', 'くさZ': 'grassium-z', 'こおりZ': 'icium-z', 'かくとうZ': 'fightinium-z', 'どくZ': 'poisonium-z', 'じめんZ': 'groundium-z', 'ひこうZ': 'flyinium-z', 'エスパーZ': 'psychium-z', 'むしZ': 'buginium-z', 'いわZ': 'rockium-z', 'ゴーストZ': 'ghostium-z', 'ドラゴンZ': 'dragonium-z', 'あくZ': 'darkinium-z', 'はがねZ': 'steelium-z', 'フェアリーZ': 'fairium-z'};
     const Z_CRYSTAL_ITEM_ENTRIES = Object.fromEntries(Object.keys(Z_CRYSTAL_TYPES).map(n => [n, { name: n, description: `${Z_CRYSTAL_TYPES[n]}タイプのわざを Zワザにできる。` }]));
-    function getZCrystalType(pokemon) { return Z_CRYSTAL_TYPES[pokemon?.item?.name] || null; }
+    function getZCrystalType(pokemon) {
+        const item = pokemon?.item?.name;
+        if (!zRuleEnabled) return null;
+        if (item === 'ウルトラネクロZ') return ownsLegendItem(item, pokemon.name) || pokemon.ultraBurst ? 'エスパー' : null;
+        if (EXCLUSIVE_Z[item]) return ownsLegendItem(item, pokemon.name) ? EXCLUSIVE_Z[item][4] : null;
+        return Z_CRYSTAL_TYPES[item] || null;
+    }
+    function isZTarget(pokemon, move) {
+        const item = pokemon?.item?.name;
+        const base = item === 'ウルトラネクロZ' ? 'フォトンゲイザー' : EXCLUSIVE_Z[item]?.[1];
+        return !!move && move.type === getZCrystalType(pokemon) && (!base || move.name === base);
+    }
     function getTypeIconUrl(type) {
         const id = TYPE_API_IDS[type];
         return id ? `${POKEAPI_SPRITE_ROOT}types/generation-viii/sword-shield/${id}.png` : null;
@@ -5679,6 +5822,7 @@ let isBattleInProgress = false;
         'ひかりのねんど': { name: 'ひかりのねんど', description: 'リフレクター・ひかりのかべ・オーロラベールが8ターン続く。'},
         'いのちのたま': { name: 'いのちのたま', description: '技の威力が1.3倍。攻撃するとHPが1/10減る。'},
         'かまどのめん': { name: 'かまどのめん', description: 'オーガポン専用。ほのおタイプのお面。技の威力が1.2倍。'},
+        ...Object.fromEntries(Object.entries(LEGEND_ITEMS).map(([n, v]) => [n, { name: n, description: `${n === 'ウルトラネクロZ' ? '日食・月食ネクロズマ' : EXCLUSIVE_Z[n]?.[0].join('・') || v[0]}専用。${v[1]}。` }])),
         'いしずえのめん': { name: 'いしずえのめん', description: 'オーガポン専用。いわタイプのお面。技の威力が1.2倍。'},
         'いどのめん': { name: 'いどのめん', description: 'オーガポン専用。みずタイプのお面。技の威力が1.2倍。'},
         'ふうせん': { name: 'ふうせん', description: 'じめん技を受けない。攻撃を受けると割れる。'},
@@ -5933,7 +6077,7 @@ let isBattleInProgress = false;
         cards.forEach(card => {
             const key = card.dataset.pokemonKey;
             const p = pokemonBaseData[key];
-            let ok = !!p;
+            let ok = !!p && isPokemonAllowed(key);
             if (ok && query.trim()) ok = pokemonSearchMatchesImpl(query, key, p);
             if (ok && st.types.size) { const t = [].concat(p.types || []); ok = [...st.types].every(x => t.includes(x)); }
             if (ok && st.mega) ok = isMegaCapablePokemon(p);
@@ -5956,7 +6100,7 @@ let isBattleInProgress = false;
         if (st.types.size) active.push('タイプ：' + [...st.types].join('・'));
         if (st.mega) active.push('メガ可');
         if (st.selectedOnly) active.push('選出済み');
-        st.countEl.textContent = `${shown}匹 / 全${cards.length}匹を表示` + (active.length ? `（${active.join('、')}）` : '');
+        st.countEl.textContent = `${shown}匹 / 全${cards.filter(c => isPokemonAllowed(c.dataset.pokemonKey)).length}匹を表示` + (active.length ? `（${active.join('、')}）` : '');
         st.emptyEl.hidden = shown !== 0;
     }
 
@@ -6104,6 +6248,11 @@ const OGERPON_BASE_NAME = 'オーガポン';
 const OGERPON_MASK_ITEM_NAMES = Object.keys(OGERPON_MASK_FORMS);
 // お面を持たせると、オーガポンはそのお面の型（タイプ・特性・技）に変わる
 function applyOgerponMaskForm(base, itemName) {
+    const li = LEGEND_ITEMS[itemName];
+    if (li && base && base.name === li[0]) {
+        const swap = li[3];
+        return { ...base, ...li[2], evs: { ...base.evs }, moves: JSON.parse(JSON.stringify(base.moves)).map(m => swap && m.name === swap[0] ? { ...m, name: swap[1] } : m) };
+    }
     if (base && base.name === OGERPON_BASE_NAME && OGERPON_MASK_FORMS[itemName]) {
         const f = OGERPON_MASK_FORMS[itemName];
         return { ...f, evs: { ...f.evs }, moves: JSON.parse(JSON.stringify(f.moves)) };
@@ -6112,6 +6261,7 @@ function applyOgerponMaskForm(base, itemName) {
 }
 // お面はオーガポン専用：他のポケモンの持ち物候補には出さない
 function isOgerponMaskItemForbidden(itemName, pokemon) {
+    if (LEGEND_ITEMS[itemName]) return !ownsLegendItem(itemName, pokemon?.name);
     return OGERPON_MASK_ITEM_NAMES.includes(itemName) && !(pokemon && pokemon.name === OGERPON_BASE_NAME);
 }
 // オーガポンのテラスタイプは持っているお面で固定：みどり=くさ / かまど=ほのお / いど=みず / いしずえ=いわ
@@ -6433,6 +6583,75 @@ const pokemonBaseData = {
     const customStatus = document.getElementById('customize-status');
     const customStatFields = [['hp','HP'],['atk','こうげき'],['def','ぼうぎょ'],['spa','とくこう'],['spd','とくぼう'],['spe','すばやさ']];
     // カスタマイズ適用前の基準データを保持し、相手側のチームにはプレイヤーの調整を混ぜない。
+    // ===== 禁止伝説 =====（パーティコードがずれないよう末尾に追加）
+    (() => {
+      const known = {};
+      Object.values(pokemonBaseData).forEach(p => (p.moves || []).forEach(m => { known[m.name] ??= m; }));
+      const N = (name, power, type, category, accuracy = 100, extra = {}) => ({ name, power, type, category, accuracy, pp: 8, ...extra });
+      const drop = (...st) => ({ self: { stats: st.map(stat => ({ effect: 'stat', stat, stage: -1 })) } });
+      const special = {
+        サイコブレイク: N('サイコブレイク',100,'エスパー','special'), エアロブラスト: N('エアロブラスト',100,'ひこう','special',95,{critPriority:1}),
+        こんげんのはどう: N('こんげんのはどう',110,'みず','special',85), だんがいのつるぎ: N('だんがいのつるぎ',120,'じめん','physical',85),
+        ガリョウテンセイ: N('ガリョウテンセイ',120,'ひこう','physical',100,drop('defense','spDefense')),
+        ときのほうこう: N('ときのほうこう',150,'ドラゴン','special',90,{recharge:true}), あくうせつだん: N('あくうせつだん',100,'ドラゴン','special',95,{critPriority:1}),
+        シャドーダイブ: N('シャドーダイブ',120,'ゴースト','physical'), あおいほのお: N('あおいほのお',130,'ほのお','special',85,{secondary:{chance:20,effect:'status',status:'burn'}}),
+        らいげき: N('らいげき',130,'でんき','physical',85,{isContact:true,secondary:{chance:20,effect:'status',status:'paralyze'}}), デスウイング: N('デスウイング',80,'ひこう','special'),
+        メテオドライブ: N('メテオドライブ',100,'はがね','physical'), シャドーレイ: N('シャドーレイ',100,'ゴースト','special'),
+        きょじゅうざん: N('きょじゅうざん',100,'はがね','physical',100,{isContact:true}), きょじゅうだん: N('きょじゅうだん',100,'はがね','physical'),
+        ダイマックスほう: N('ダイマックスほう',100,'ドラゴン','special',100,{recharge:true}), アストラルビット: N('アストラルビット',120,'ゴースト','special'),
+        ブリザードランス: N('ブリザードランス',120,'こおり','physical'),
+        アクセルブレイク: N('アクセルブレイク',100,'かくとう','physical',100,{isContact:true}),
+        イナズマドライブ: N('イナズマドライブ',100,'でんき','special'), かみなり: N('かみなり',110,'でんき','special',70), フォトンゲイザー: N('フォトンゲイザー',100,'エスパー','special'), つららおとし: N('つららおとし',85,'こおり','physical',90)
+      };
+      const mv = n => ({ ...(special[n] || known[n]) });
+      // key|名前|画像id|タイプ|HP,攻,防,特攻,特防,素早さ|とくせい|性格|努力値の型(A/C)|技
+      `Mewtwo|ミュウツー|mewtwo|エスパー|106,110,90,154,90,130|プレッシャー|おくびょう|C|サイコブレイク,はどうだん,れいとうビーム,じこさいせい
+Lugia|ルギア|lugia|エスパー,ひこう|106,90,130,90,154,110|マルチスケイル|おくびょう|C|エアロブラスト,じこさいせい,どくどく,ふきとばし
+HoOh|ホウオウ|ho-oh|ほのお,ひこう|106,130,90,110,154,90|プレッシャー|いじっぱり|A|せいなるほのお,ブレイブバード,じしん,じこさいせい
+Kyogre|カイオーガ|kyogre|みず|100,100,90,150,140,90|あめふらし|ひかえめ|C|こんげんのはどう,かみなり,れいとうビーム,ねっとう
+Groudon|グラードン|groudon|じめん|100,150,140,100,90,90|ひでり|いじっぱり|A|だんがいのつるぎ,ストーンエッジ,つるぎのまい,ほのおのパンチ
+Rayquaza|レックウザ|rayquaza|ドラゴン,ひこう|105,150,90,150,90,95|エアロック|いじっぱり|A|ガリョウテンセイ,しんそく,りゅうのまい,じしん
+Dialga|ディアルガ|dialga|はがね,ドラゴン|100,120,120,150,100,90|プレッシャー|ひかえめ|C|ときのほうこう,ラスターカノン,だいちのちから,りゅうせいぐん
+Palkia|パルキア|palkia|みず,ドラゴン|90,120,100,150,120,100|プレッシャー|ひかえめ|C|あくうせつだん,ハイドロポンプ,かみなり,りゅうせいぐん
+Giratina|ギラティナ|giratina-altered|ゴースト,ドラゴン|150,100,120,100,120,90|プレッシャー|いじっぱり|A|シャドーダイブ,かげうち,おにび,ドラゴンテール
+Reshiram|レシラム|reshiram|ドラゴン,ほのお|100,120,100,150,120,90|ターボブレイズ|ひかえめ|C|あおいほのお,りゅうせいぐん,だいちのちから,めいそう
+Zekrom|ゼクロム|zekrom|ドラゴン,でんき|100,150,120,120,100,90|テラボルテージ|いじっぱり|A|らいげき,げきりん,りゅうのまい,かみくだく
+Xerneas|ゼルネアス|xerneas|フェアリー|126,131,95,131,98,99|フェアリーオーラ|ひかえめ|C|ムーンフォース,サイコキネシス,めいそう,だいちのちから
+Yveltal|イベルタル|yveltal|あく,ひこう|126,131,95,131,98,99|ダークオーラ|ひかえめ|C|デスウイング,あくのはどう,ふいうち,とんぼがえり
+Solgaleo|ソルガレオ|solgaleo|エスパー,はがね|137,137,107,113,89,97|メタルプロテクト|いじっぱり|A|メテオドライブ,インファイト,じしん,かみくだく
+Lunala|ルナアーラ|lunala|エスパー,ゴースト|137,113,89,137,107,97|ファントムガード|ひかえめ|C|シャドーレイ,サイコキネシス,ムーンフォース,めいそう
+Zacian|ザシアン|zacian|フェアリー|92,120,115,80,115,138|ふとうのけん|いじっぱり|A|アイアンヘッド,じゃれつく,インファイト,つるぎのまい
+Zamazenta|ザマゼンタ|zamazenta|かくとう|92,120,115,80,115,138|ふくつのたて|いじっぱり|A|アイアンヘッド,インファイト,かみくだく,ボディプレス
+Eternatus|ムゲンダイナ|eternatus|どく,ドラゴン|140,85,95,145,95,130|プレッシャー|おくびょう|C|ダイマックスほう,ヘドロばくだん,かえんほうしゃ,じこさいせい
+CalyrexShadow|黒馬バドレックス|calyrex-shadow|エスパー,ゴースト|100,85,80,165,100,150|じんばいったい|おくびょう|C|アストラルビット,サイコキネシス,わるだくみ,エナジーボール
+CalyrexIce|白馬バドレックス|calyrex-ice|エスパー,こおり|100,165,150,85,130,50|じんばいったい|いじっぱり|A|ブリザードランス,じしん,つるぎのまい,しねんのずつき
+Koraidon|コライドン|koraidon|かくとう,ドラゴン|100,135,115,85,100,135|ひひいろのこどう|いじっぱり|A|アクセルブレイク,フレアドライブ,げきりん,とんぼがえり
+Miraidon|ミライドン|miraidon|でんき,ドラゴン|100,85,100,135,115,135|ハドロンエンジン|ひかえめ|C|イナズマドライブ,りゅうせいぐん,ボルトチェンジ,マジカルシャイン
+Necrozma|ネクロズマ|necrozma|エスパー|97,107,101,127,89,79|プリズムアーマー|ひかえめ|C|フォトンゲイザー,めいそう,だいちのちから,じこさいせい
+NecrozmaDusk|日食ネクロズマ|necrozma-dusk|エスパー,はがね|97,157,127,113,109,77|プリズムアーマー|いじっぱり|A|フォトンゲイザー,メテオドライブ,じしん,りゅうのまい
+NecrozmaDawn|月食ネクロズマ|necrozma-dawn|エスパー,ゴースト|97,113,109,157,127,77|ファントムガード|ひかえめ|C|フォトンゲイザー,シャドーレイ,めいそう,じこさいせい
+Kyurem|キュレム|kyurem|ドラゴン,こおり|125,130,90,130,90,95|プレッシャー|おくびょう|C|れいとうビーム,りゅうせいぐん,だいちのちから,めいそう
+KyuremBlack|ブラックキュレム|kyurem-black|ドラゴン,こおり|125,170,100,120,90,95|テラボルテージ|いじっぱり|A|つららおとし,げきりん,らいげき,りゅうのまい
+KyuremWhite|ホワイトキュレム|kyurem-white|ドラゴン,こおり|125,120,90,170,100,95|ターボブレイズ|おくびょう|C|れいとうビーム,りゅうせいぐん,あおいほのお,だいちのちから`.split('\n').forEach(line => {
+        const [key, name, id, types, st, ability, nature, style, moves] = line.split('|');
+        const [baseHp, baseAttack, baseDefense, baseSpAttack, baseSpDefense, baseSpeed] = st.split(',').map(Number);
+        pokemonBaseData[key] = { name, id, types: types.split(','), baseHp, baseAttack, baseDefense, baseSpAttack, baseSpDefense, baseSpeed, ability, nature, ai: 'aggressive',
+          evs: { hp: 2, atk: style === 'A' ? 32 : 0, def: 0, spa: style === 'C' ? 32 : 0, spd: 0, spe: 32 },
+          moves: moves.split(',').filter(n => special[n] || known[n]).map(mv) };
+      });
+    })();
+
+    // ===== 専用Zワザの元になる技 =====
+    [['Incineroar','ダークラリアット',85,'あく',3], ['Decidueye','かげぬい',80,'ゴースト',3], ['snorlax','ギガインパクト',150,'ノーマル',1,true]].forEach(([key, name, power, type, slot, recharge]) => {
+        const moves = pokemonBaseData[key]?.moves;
+        if (moves && !moves.some(m => m.name === name)) moves[Math.min(slot, moves.length)] = { name, power, type, category: 'physical', accuracy: recharge ? 90 : 100, pp: recharge ? 8 : 16, isContact: true, ...(recharge ? { recharge: true } : {}) };
+    });
+
+    // ===== 技の数値を原作（第9世代）に合わせる =====（データ: PokeAPI / Pokémon Showdown）
+        const OFFICIAL_MOVES = {"ツタこんぼう":{"type":"くさ","category":"physical","accuracy":100,"pp":16,"priority":0,"power":100},"じゃれつく":{"type":"フェアリー","category":"physical","accuracy":90,"pp":16,"priority":0,"power":90},"ウッドハンマー":{"type":"くさ","category":"physical","accuracy":100,"pp":24,"priority":0,"power":120},"つるぎのまい":{"type":"ノーマル","category":"status","accuracy":101,"pp":32,"priority":0},"やどりぎのタネ":{"type":"くさ","category":"status","accuracy":90,"pp":16,"priority":0},"みがわり":{"type":"ノーマル","category":"status","accuracy":101,"pp":16,"priority":0},"アンコール":{"type":"ノーマル","category":"status","accuracy":100,"pp":8,"priority":0},"ウッドホーン":{"type":"くさ","category":"physical","accuracy":100,"pp":16,"priority":0,"power":75},"カウンター":{"type":"かくとう","category":"physical","accuracy":100,"pp":32,"priority":-5},"でんこうせっか":{"type":"ノーマル","category":"physical","accuracy":100,"pp":48,"priority":1,"power":40},"ギガドレイン":{"type":"くさ","category":"special","accuracy":100,"pp":16,"priority":0,"power":75},"ヘドロばくだん":{"type":"どく","category":"special","accuracy":100,"pp":16,"priority":0,"power":90,"secondary":{"chance":30,"effect":"status","status":"poison"}},"だいちのちから":{"type":"じめん","category":"special","accuracy":100,"pp":16,"priority":0,"power":90},"フレアドライブ":{"type":"ほのお","category":"physical","accuracy":100,"pp":24,"priority":0,"power":120,"secondary":{"chance":10,"effect":"status","status":"burn"}},"げきりん":{"type":"ドラゴン","category":"physical","accuracy":100,"pp":16,"priority":0,"power":120},"じしん":{"type":"じめん","category":"physical","accuracy":100,"pp":16,"priority":0,"power":100},"りゅうのまい":{"type":"ドラゴン","category":"status","accuracy":101,"pp":32,"priority":0},"ムーンフォース":{"type":"フェアリー","category":"special","accuracy":100,"pp":24,"priority":0,"power":95},"れいとうビーム":{"type":"こおり","category":"special","accuracy":100,"pp":16,"priority":0,"power":90,"secondary":{"chance":10,"effect":"status","status":"freeze"}},"オーロラベール":{"type":"こおり","category":"status","accuracy":101,"pp":32,"priority":0},"わるだくみ":{"type":"あく","category":"status","accuracy":101,"pp":32,"priority":0},"シェルアームズ":{"type":"どく","category":"special","accuracy":100,"pp":16,"priority":0,"power":90,"secondary":{"chance":20,"effect":"status","status":"poison"}},"サイコキネシス":{"type":"エスパー","category":"special","accuracy":100,"pp":16,"priority":0,"power":90},"かえんほうしゃ":{"type":"ほのお","category":"special","accuracy":100,"pp":24,"priority":0,"power":90,"secondary":{"chance":10,"effect":"status","status":"burn"}},"シャドーボール":{"type":"ゴースト","category":"special","accuracy":100,"pp":24,"priority":0,"power":80},"ヘドロウェーブ":{"type":"どく","category":"special","accuracy":100,"pp":16,"priority":0,"power":95,"secondary":{"chance":10,"effect":"status","status":"poison"}},"きあいだま":{"type":"かくとう","category":"special","accuracy":70,"pp":8,"priority":0,"power":120},"おんがえし":{"type":"ノーマル","category":"physical","accuracy":100,"pp":32,"priority":0},"ほのおのパンチ":{"type":"ほのお","category":"physical","accuracy":100,"pp":24,"priority":0,"power":75,"secondary":{"chance":10,"effect":"status","status":"burn"}},"ふいうち":{"type":"あく","category":"physical","accuracy":100,"pp":8,"priority":1,"power":70},"アクアブレイク":{"type":"みず","category":"physical","accuracy":100,"pp":16,"priority":0,"power":85},"しねんのずつき":{"type":"エスパー","category":"physical","accuracy":90,"pp":24,"priority":0,"power":80},"アイススピナー":{"type":"こおり","category":"physical","accuracy":100,"pp":24,"priority":0,"power":80},"アクアジェット":{"type":"みず","category":"physical","accuracy":100,"pp":32,"priority":1,"power":40},"たきのぼり":{"type":"みず","category":"physical","accuracy":100,"pp":24,"priority":0,"power":80},"かみくだく":{"type":"あく","category":"physical","accuracy":100,"pp":24,"priority":0,"power":80},"のしかかり":{"type":"ノーマル","category":"physical","accuracy":100,"pp":24,"priority":0,"power":85,"secondary":{"chance":30,"effect":"status","status":"paralyze"}},"じわれ":{"type":"じめん","category":"physical","accuracy":30,"pp":8,"priority":0},"あくび":{"type":"ノーマル","category":"status","accuracy":101,"pp":16,"priority":0},"のろい":{"type":"ゴースト","category":"status","accuracy":101,"pp":16,"priority":0},"はねやすめ":{"type":"ひこう","category":"status","accuracy":101,"pp":8,"priority":0},"ねっぷう":{"type":"ほのお","category":"special","accuracy":90,"pp":16,"priority":0,"power":95,"secondary":{"chance":10,"effect":"status","status":"burn"}},"しんそく":{"type":"ノーマル","category":"physical","accuracy":100,"pp":8,"priority":2,"power":80},"あくのはどう":{"type":"あく","category":"special","accuracy":100,"pp":24,"priority":0,"power":80},"どくどく":{"type":"どく","category":"status","accuracy":90,"pp":16,"priority":0},"つきのひかり":{"type":"フェアリー","category":"status","accuracy":101,"pp":8,"priority":0},"まもる":{"type":"ノーマル","category":"status","accuracy":101,"pp":16,"priority":4},"バレットパンチ":{"type":"はがね","category":"physical","accuracy":100,"pp":48,"priority":1,"power":40},"とんぼがえり":{"type":"むし","category":"physical","accuracy":100,"pp":32,"priority":0,"power":70},"インファイト":{"type":"かくとう","category":"physical","accuracy":100,"pp":8,"priority":0,"power":120},"トライアタック":{"type":"ノーマル","category":"special","accuracy":100,"pp":16,"priority":0,"power":80},"じこさいせい":{"type":"ノーマル","category":"status","accuracy":101,"pp":8,"priority":0},"でんじは":{"type":"でんき","category":"status","accuracy":90,"pp":32,"priority":0},"せいなるほのお":{"type":"ほのお","category":"physical","accuracy":95,"pp":8,"priority":0,"power":100,"secondary":{"chance":50,"effect":"status","status":"burn"}},"アイアンヘッド":{"type":"はがね","category":"physical","accuracy":100,"pp":24,"priority":0,"power":80},"くさわけ":{"type":"くさ","category":"physical","accuracy":100,"pp":32,"priority":0,"power":50},"ストーンエッジ":{"type":"いわ","category":"physical","accuracy":80,"pp":8,"priority":0,"power":100},"れいとうパンチ":{"type":"こおり","category":"physical","accuracy":100,"pp":24,"priority":0,"power":75,"secondary":{"chance":10,"effect":"status","status":"freeze"}},"かみなりパンチ":{"type":"でんき","category":"physical","accuracy":100,"pp":24,"priority":0,"power":75,"secondary":{"chance":10,"effect":"status","status":"paralyze"}},"タネばくだん":{"type":"くさ","category":"physical","accuracy":100,"pp":24,"priority":0,"power":80},"マッハパンチ":{"type":"かくとう","category":"physical","accuracy":100,"pp":48,"priority":1,"power":40},"キノコのほうし":{"type":"くさ","category":"status","accuracy":100,"pp":24,"priority":0},"はたきおとす":{"type":"あく","category":"physical","accuracy":100,"pp":32,"priority":0,"power":65},"からげんき":{"type":"ノーマル","category":"physical","accuracy":100,"pp":32,"priority":0,"power":70},"ねこだまし":{"type":"ノーマル","category":"physical","accuracy":100,"pp":16,"priority":3,"power":40},"フリーズドライ":{"type":"こおり","category":"special","accuracy":100,"pp":32,"priority":0,"power":70,"secondary":{"chance":10,"effect":"status","status":"freeze"}},"ぜったいれいど":{"type":"こおり","category":"special","accuracy":30,"pp":8,"priority":0},"すてみタックル":{"type":"ノーマル","category":"physical","accuracy":100,"pp":24,"priority":0,"power":120},"ミストボール":{"type":"エスパー","category":"special","accuracy":100,"pp":8,"priority":0,"power":95},"はどうだん":{"type":"かくとう","category":"special","accuracy":101,"pp":32,"priority":0,"power":80},"めいそう":{"type":"エスパー","category":"status","accuracy":101,"pp":32,"priority":0},"りゅうせいぐん":{"type":"ドラゴン","category":"special","accuracy":90,"pp":8,"priority":0,"power":130},"ラスターパージ":{"type":"エスパー","category":"special","accuracy":100,"pp":8,"priority":0,"power":95},"メタルバースト":{"type":"はがね","category":"physical","accuracy":100,"pp":16,"priority":0},"ねむる":{"type":"エスパー","category":"status","accuracy":101,"pp":8,"priority":0},"ねごと":{"type":"ノーマル","category":"status","accuracy":101,"pp":16,"priority":0},"ほのおのキバ":{"type":"ほのお","category":"physical","accuracy":95,"pp":24,"priority":0,"power":65},"ラスターカノン":{"type":"はがね","category":"special","accuracy":100,"pp":16,"priority":0,"power":80},"りゅうのはどう":{"type":"ドラゴン","category":"special","accuracy":100,"pp":16,"priority":0,"power":85},"しんくうは":{"type":"かくとう","category":"special","accuracy":100,"pp":48,"priority":1,"power":40},"ステルスロック":{"type":"いわ","category":"status","accuracy":101,"pp":32,"priority":0},"なまける":{"type":"ノーマル","category":"status","accuracy":101,"pp":8,"priority":0},"エアスラッシュ":{"type":"ひこう","category":"special","accuracy":95,"pp":24,"priority":0,"power":75},"マジカルシャイン":{"type":"フェアリー","category":"special","accuracy":100,"pp":16,"priority":0,"power":80},"ハイドロポンプ":{"type":"みず","category":"special","accuracy":80,"pp":8,"priority":0,"power":110},"ボルトチェンジ":{"type":"でんき","category":"special","accuracy":100,"pp":32,"priority":0,"power":70},"おにび":{"type":"ほのお","category":"status","accuracy":85,"pp":24,"priority":0},"オーバーヒート":{"type":"ほのお","category":"special","accuracy":90,"pp":8,"priority":0,"power":130},"マグマストーム":{"type":"ほのお","category":"special","accuracy":75,"pp":8,"priority":0,"power":100},"パワージェム":{"type":"いわ","category":"special","accuracy":100,"pp":32,"priority":0,"power":80},"うらみつらみ":{"type":"ゴースト","category":"special","accuracy":100,"pp":16,"priority":0,"power":75},"ハイパーボイス":{"type":"ノーマル","category":"special","accuracy":100,"pp":16,"priority":0,"power":90},"かげうち":{"type":"ゴースト","category":"physical","accuracy":100,"pp":48,"priority":1,"power":40},"ジャイロボール":{"type":"はがね","category":"physical","accuracy":100,"pp":8,"priority":0},"ほのおのまい":{"type":"ほのお","category":"special","accuracy":100,"pp":16,"priority":0,"power":80},"ちょうのまい":{"type":"むし","category":"status","accuracy":101,"pp":32,"priority":0},"あさのひざし":{"type":"ノーマル","category":"status","accuracy":101,"pp":8,"priority":0},"ロックブラスト":{"type":"いわ","category":"physical","accuracy":90,"pp":16,"priority":0},"みずしゅりけん":{"type":"みず","category":"special","accuracy":100,"pp":32,"priority":1},"キングシールド":{"type":"はがね","category":"status","accuracy":101,"pp":16,"priority":4},"うたかたのアリア":{"type":"みず","category":"special","accuracy":100,"pp":16,"priority":0,"power":90},"クイックターン":{"type":"みず","category":"physical","accuracy":100,"pp":32,"priority":0,"power":60},"であいがしら":{"type":"むし","category":"physical","accuracy":100,"pp":16,"priority":2,"power":90},"きゅうけつ":{"type":"むし","category":"physical","accuracy":100,"pp":16,"priority":0,"power":80},"シャドークロー":{"type":"ゴースト","category":"physical","accuracy":100,"pp":24,"priority":0,"power":70},"とびかかる":{"type":"むし","category":"physical","accuracy":100,"pp":24,"priority":0,"power":80},"ギガインパクト":{"type":"ノーマル","category":"physical","accuracy":90,"pp":8,"priority":0,"power":150},"フェイント":{"type":"ノーマル","category":"physical","accuracy":100,"pp":16,"priority":2,"power":30},"ヘビーボンバー":{"type":"はがね","category":"physical","accuracy":100,"pp":16,"priority":0},"スマートホーン":{"type":"はがね","category":"physical","accuracy":101,"pp":16,"priority":0,"power":70},"リーフブレード":{"type":"くさ","category":"physical","accuracy":100,"pp":24,"priority":0,"power":90},"グラススライダー":{"type":"くさ","category":"physical","accuracy":100,"pp":32,"priority":0,"power":55},"かえんボール":{"type":"ほのお","category":"physical","accuracy":90,"pp":8,"priority":0,"power":120,"secondary":{"chance":10,"effect":"status","status":"burn"}},"とびひざげり":{"type":"かくとう","category":"physical","accuracy":90,"pp":16,"priority":0,"power":130},"ボディプレス":{"type":"かくとう","category":"physical","accuracy":100,"pp":16,"priority":0,"power":80},"てっぺき":{"type":"はがね","category":"status","accuracy":101,"pp":24,"priority":0},"ドラゴンアロー":{"type":"ドラゴン","category":"physical","accuracy":100,"pp":16,"priority":0},"ゴーストダイブ":{"type":"ゴースト","category":"physical","accuracy":100,"pp":16,"priority":0,"power":90},"すいりゅうれんだ":{"type":"みず","category":"physical","accuracy":100,"pp":8,"priority":0},"あんこくきょうだ":{"type":"あく","category":"physical","accuracy":100,"pp":8,"priority":0,"power":75},"つららおとし":{"type":"こおり","category":"physical","accuracy":90,"pp":16,"priority":0,"power":85},"ブラッドムーン":{"type":"ノーマル","category":"special","accuracy":100,"pp":8,"priority":0,"power":140},"ウェーブタックル":{"type":"みず","category":"physical","accuracy":100,"pp":16,"priority":0,"power":120},"おはかまいり":{"type":"ゴースト","category":"physical","accuracy":100,"pp":16,"priority":0,"power":50},"こうそくいどう":{"type":"エスパー","category":"status","accuracy":101,"pp":48,"priority":0},"トリックフラワー":{"type":"くさ","category":"physical","accuracy":101,"pp":16,"priority":0,"power":70},"トリプルアクセル":{"type":"こおり","category":"physical","accuracy":90,"pp":16,"priority":0},"ドゲザン":{"type":"あく","category":"physical","accuracy":101,"pp":16,"priority":0,"power":85},"かわらわり":{"type":"かくとう","category":"physical","accuracy":100,"pp":24,"priority":0,"power":75},"マジカルフレイム":{"type":"ほのお","category":"special","accuracy":100,"pp":16,"priority":0,"power":75},"せいなるつるぎ":{"type":"かくとう","category":"physical","accuracy":100,"pp":24,"priority":0,"power":90},"カタストロフィ":{"type":"あく","category":"special","accuracy":90,"pp":16,"priority":0},"ふきとばし":{"type":"ノーマル","category":"status","accuracy":101,"pp":32,"priority":-6},"じんらい":{"type":"でんき","category":"special","accuracy":100,"pp":8,"priority":1,"power":70},"ブレイブバード":{"type":"ひこう","category":"physical","accuracy":100,"pp":24,"priority":0,"power":120},"パワーウィップ":{"type":"くさ","category":"physical","accuracy":85,"pp":16,"priority":0,"power":120},"ドレインパンチ":{"type":"かくとう","category":"physical","accuracy":100,"pp":16,"priority":0,"power":75},"ゴールドラッシュ":{"type":"はがね","category":"special","accuracy":100,"pp":8,"priority":0,"power":120},"ウェザーボール":{"type":"ノーマル","category":"special","accuracy":100,"pp":16,"priority":0,"power":50},"ソーラービーム":{"type":"くさ","category":"special","accuracy":100,"pp":16,"priority":0,"power":120},"こうごうせい":{"type":"くさ","category":"status","accuracy":101,"pp":8,"priority":0},"ドレインキッス":{"type":"フェアリー","category":"special","accuracy":100,"pp":16,"priority":0,"power":50},"へんしん":{"type":"ノーマル","category":"status","accuracy":101,"pp":16,"priority":0},"ソウルクラッシュ":{"type":"フェアリー","category":"physical","accuracy":100,"pp":24,"priority":0,"power":75},"ひかりのかべ":{"type":"エスパー","category":"status","accuracy":101,"pp":48,"priority":0},"リフレクター":{"type":"エスパー","category":"status","accuracy":101,"pp":32,"priority":0},"ぼうふう":{"type":"ひこう","category":"special","accuracy":70,"pp":16,"priority":0,"power":110},"ふぶき":{"type":"こおり","category":"special","accuracy":70,"pp":8,"priority":0,"power":110,"secondary":{"chance":10,"effect":"status","status":"freeze"}},"エナジーボール":{"type":"くさ","category":"special","accuracy":100,"pp":16,"priority":0,"power":90},"ねむりごな":{"type":"くさ","category":"status","accuracy":75,"pp":24,"priority":0},"ボルテッカー":{"type":"でんき","category":"physical","accuracy":100,"pp":24,"priority":0,"power":120,"secondary":{"chance":10,"effect":"status","status":"paralyze"}},"ワイルドボルト":{"type":"でんき","category":"physical","accuracy":100,"pp":24,"priority":0,"power":90},"タキオンカッター":{"type":"はがね","category":"special","accuracy":101,"pp":16,"priority":0},"ワイドフォース":{"type":"エスパー","category":"special","accuracy":100,"pp":16,"priority":0,"power":80},"きまぐレーザー":{"type":"ドラゴン","category":"special","accuracy":100,"pp":8,"priority":0,"power":80},"ネズミざん":{"type":"ノーマル","category":"physical","accuracy":90,"pp":16,"priority":0},"タネマシンガン":{"type":"くさ","category":"physical","accuracy":100,"pp":48,"priority":0},"かみつく":{"type":"あく","category":"physical","accuracy":100,"pp":40,"priority":0,"power":60},"フレアソング":{"type":"ほのお","category":"special","accuracy":100,"pp":16,"priority":0,"power":80},"たたりめ":{"type":"ゴースト","category":"special","accuracy":100,"pp":16,"priority":0,"power":65},"がんせきふうじ":{"type":"いわ","category":"physical","accuracy":95,"pp":24,"priority":0,"power":60},"へびにらみ":{"type":"ノーマル","category":"status","accuracy":100,"pp":48,"priority":0},"がむしゃら":{"type":"ノーマル","category":"physical","accuracy":100,"pp":8,"priority":0},"ミラーコート":{"type":"エスパー","category":"special","accuracy":100,"pp":32,"priority":-5},"フェイタルクロー":{"type":"どく","category":"physical","accuracy":100,"pp":24,"priority":0,"power":80},"ひけん・ちえなみ":{"type":"あく","category":"physical","accuracy":90,"pp":24,"priority":0,"power":65},"アクアカッター":{"type":"みず","category":"physical","accuracy":100,"pp":32,"priority":0,"power":70},"ねがいごと":{"type":"ノーマル","category":"status","accuracy":101,"pp":16,"priority":0},"いわなだれ":{"type":"いわ","category":"physical","accuracy":90,"pp":16,"priority":0,"power":75},"ねっとう":{"type":"みず","category":"special","accuracy":100,"pp":24,"priority":0,"power":80,"secondary":{"chance":30,"effect":"status","status":"burn"}},"タマゴうみ":{"type":"ノーマル","category":"status","accuracy":101,"pp":8,"priority":0},"ばかぢから":{"type":"かくとう","category":"physical","accuracy":100,"pp":8,"priority":0,"power":120},"メガホーン":{"type":"むし","category":"physical","accuracy":85,"pp":16,"priority":0,"power":120},"しおづけ":{"type":"いわ","category":"physical","accuracy":100,"pp":24,"priority":0,"power":40},"イカサマ":{"type":"あく","category":"physical","accuracy":100,"pp":24,"priority":0,"power":95},"プラズマフィスト":{"type":"でんき","category":"physical","accuracy":100,"pp":24,"priority":0,"power":100},"ドラゴンテール":{"type":"ドラゴン","category":"physical","accuracy":90,"pp":16,"priority":-6,"power":60},"スケイルショット":{"type":"ドラゴン","category":"physical","accuracy":90,"pp":32,"priority":0},"どくづき":{"type":"どく","category":"physical","accuracy":100,"pp":32,"priority":0,"power":80,"secondary":{"chance":30,"effect":"status","status":"poison"}},"ドラゴンクロー":{"type":"ドラゴン","category":"physical","accuracy":100,"pp":24,"priority":0,"power":80},"かみなり":{"type":"でんき","category":"special","accuracy":70,"pp":16,"priority":0,"power":110,"secondary":{"chance":30,"effect":"status","status":"paralyze"}},"かみなりのキバ":{"type":"でんき","category":"physical","accuracy":95,"pp":24,"priority":0,"power":65},"こおりのつぶて":{"type":"こおり","category":"physical","accuracy":100,"pp":48,"priority":1,"power":40},"じだんだ":{"type":"じめん","category":"physical","accuracy":100,"pp":16,"priority":0,"power":75},"だいもんじ":{"type":"ほのお","category":"special","accuracy":85,"pp":8,"priority":0,"power":110,"secondary":{"chance":10,"effect":"status","status":"burn"}},"ほうでん":{"type":"でんき","category":"special","accuracy":100,"pp":24,"priority":0,"power":80,"secondary":{"chance":30,"effect":"status","status":"paralyze"}},"むしのさざめき":{"type":"むし","category":"special","accuracy":100,"pp":16,"priority":0,"power":90},"アクロバット":{"type":"ひこう","category":"physical","accuracy":100,"pp":24,"priority":0,"power":55},"コメットパンチ":{"type":"はがね","category":"physical","accuracy":90,"pp":16,"priority":0,"power":90},"サイコノイズ":{"type":"エスパー","category":"special","accuracy":100,"pp":16,"priority":0,"power":75},"シザークロス":{"type":"むし","category":"physical","accuracy":100,"pp":24,"priority":0,"power":80},"ドラゴンダイブ":{"type":"ドラゴン","category":"physical","accuracy":75,"pp":16,"priority":0,"power":100},"ドリルくちばし":{"type":"ひこう","category":"physical","accuracy":100,"pp":32,"priority":0,"power":80},"ブレイズキック":{"type":"ほのお","category":"physical","accuracy":90,"pp":16,"priority":0,"power":85,"secondary":{"chance":10,"effect":"status","status":"burn"}},"つばめがえし":{"type":"ひこう","category":"physical","accuracy":101,"pp":32,"priority":0,"power":60},"アイアンテール":{"type":"はがね","category":"physical","accuracy":75,"pp":24,"priority":0,"power":100},"アクアテール":{"type":"みず","category":"physical","accuracy":90,"pp":16,"priority":0,"power":90},"エアカッター":{"type":"ひこう","category":"special","accuracy":95,"pp":40,"priority":0,"power":60},"グロウパンチ":{"type":"かくとう","category":"physical","accuracy":100,"pp":32,"priority":0,"power":40},"サイコショック":{"type":"エスパー","category":"special","accuracy":100,"pp":16,"priority":0,"power":80},"シグナルビーム":{"type":"むし","category":"special","accuracy":100,"pp":24,"priority":0,"power":75},"スカイアッパー":{"type":"かくとう","category":"physical","accuracy":90,"pp":24,"priority":0,"power":85},"ナイトバースト":{"type":"あく","category":"special","accuracy":95,"pp":16,"priority":0,"power":85},"ドラムアタック":{"type":"くさ","category":"physical","accuracy":100,"pp":16,"priority":0,"power":80},"ドリルライナー":{"type":"じめん","category":"physical","accuracy":95,"pp":16,"priority":0,"power":80},"ベノムショック":{"type":"どく","category":"special","accuracy":100,"pp":16,"priority":0,"power":65},"じならし":{"type":"じめん","category":"physical","accuracy":100,"pp":32,"priority":0,"power":60},"つじぎり":{"type":"あく","category":"physical","accuracy":100,"pp":24,"priority":0,"power":70},"ヘドロこうげき":{"type":"どく","category":"special","accuracy":100,"pp":32,"priority":0,"power":65,"secondary":{"chance":30,"effect":"status","status":"poison"}},"からてチョップ":{"type":"かくとう","category":"physical","accuracy":100,"pp":40,"priority":0,"power":50},"ブラストバーン":{"type":"ほのお","category":"special","accuracy":90,"pp":8,"priority":0,"power":150},"でんげきは":{"type":"でんき","category":"special","accuracy":101,"pp":32,"priority":0,"power":60},"ねっさのだいち":{"type":"じめん","category":"special","accuracy":100,"pp":16,"priority":0,"power":70,"secondary":{"chance":30,"effect":"status","status":"burn"}},"バークアウト":{"type":"あく","category":"special","accuracy":95,"pp":24,"priority":0,"power":55},"シャドーパンチ":{"type":"ゴースト","category":"physical","accuracy":101,"pp":32,"priority":0,"power":60},"こごえるかぜ":{"type":"こおり","category":"special","accuracy":95,"pp":24,"priority":0,"power":55},"みずのはどう":{"type":"みず","category":"special","accuracy":100,"pp":32,"priority":0,"power":60},"ドわすれ":{"type":"エスパー","category":"status","accuracy":101,"pp":32,"priority":0},"ボディパージ":{"type":"はがね","category":"status","accuracy":101,"pp":24,"priority":0},"エレキネット":{"type":"でんき","category":"special","accuracy":95,"pp":24,"priority":0,"power":55},"ビルドアップ":{"type":"かくとう","category":"status","accuracy":101,"pp":32,"priority":0},"コスモパワー":{"type":"エスパー","category":"status","accuracy":101,"pp":32,"priority":0},"からをやぶる":{"type":"ノーマル","category":"status","accuracy":101,"pp":24,"priority":0},"ほたるび":{"type":"むし","category":"status","accuracy":101,"pp":32,"priority":0},"きんぞくおん":{"type":"はがね","category":"status","accuracy":85,"pp":64,"priority":0},"フェザーダンス":{"type":"ひこう","category":"status","accuracy":100,"pp":24,"priority":0},"しょうりのまい":{"type":"かくとう","category":"status","accuracy":101,"pp":16,"priority":0},"コットンガード":{"type":"くさ","category":"status","accuracy":101,"pp":16,"priority":0},"さいみんじゅつ":{"type":"エスパー","category":"status","accuracy":60,"pp":32,"priority":0},"ロックカット":{"type":"いわ","category":"status","accuracy":101,"pp":32,"priority":0},"かたくなる":{"type":"ノーマル","category":"status","accuracy":101,"pp":48,"priority":0},"つめとぎ":{"type":"あく","category":"status","accuracy":101,"pp":24,"priority":0},"なきごえ":{"type":"ノーマル","category":"status","accuracy":100,"pp":64,"priority":0},"いやなおと":{"type":"ノーマル","category":"status","accuracy":85,"pp":64,"priority":0},"こわいかお":{"type":"ノーマル","category":"status","accuracy":100,"pp":16,"priority":0},"あまえる":{"type":"フェアリー","category":"status","accuracy":100,"pp":32,"priority":0},"しびれごな":{"type":"くさ","category":"status","accuracy":75,"pp":48,"priority":0},"すなあつめ":{"type":"じめん","category":"status","accuracy":101,"pp":8,"priority":0},"ひやみず":{"type":"みず","category":"special","accuracy":100,"pp":32,"priority":0,"power":50},"ねっさのあらし":{"type":"じめん","category":"special","accuracy":80,"pp":16,"priority":0,"power":100,"secondary":{"chance":20,"effect":"status","status":"burn"}},"にらみつける":{"type":"ノーマル","category":"status","accuracy":100,"pp":48,"priority":0},"うそなき":{"type":"あく","category":"status","accuracy":100,"pp":32,"priority":0},"なかよくする":{"type":"ノーマル","category":"status","accuracy":101,"pp":32,"priority":0},"かげぶんしん":{"type":"ノーマル","category":"status","accuracy":101,"pp":24,"priority":0},"あやしいひかり":{"type":"ゴースト","category":"status","accuracy":100,"pp":16,"priority":0},"いばる":{"type":"ノーマル","category":"status","accuracy":85,"pp":24,"priority":0},"どくのこな":{"type":"どく","category":"status","accuracy":75,"pp":56,"priority":0},"どくガス":{"type":"どく","category":"status","accuracy":90,"pp":64,"priority":0},"くさぶえ":{"type":"くさ","category":"status","accuracy":55,"pp":24,"priority":0},"うたう":{"type":"ノーマル","category":"status","accuracy":55,"pp":24,"priority":0},"ダークホール":{"type":"あく","category":"status","accuracy":50,"pp":16,"priority":0},"とぐろをまく":{"type":"どく","category":"status","accuracy":101,"pp":32,"priority":0},"ふるいたてる":{"type":"ノーマル","category":"status","accuracy":101,"pp":48,"priority":0},"ギアチェンジ":{"type":"はがね","category":"status","accuracy":101,"pp":16,"priority":0},"ちいさくなる":{"type":"ノーマル","category":"status","accuracy":101,"pp":16,"priority":0},"まるくなる":{"type":"ノーマル","category":"status","accuracy":101,"pp":64,"priority":0},"あまいかおり":{"type":"ノーマル","category":"status","accuracy":100,"pp":32,"priority":0},"すなかけ":{"type":"じめん","category":"status","accuracy":100,"pp":24,"priority":0},"くすぐる":{"type":"ノーマル","category":"status","accuracy":100,"pp":32,"priority":0},"いあいぎり":{"type":"ノーマル","category":"physical","accuracy":95,"pp":48,"priority":0,"power":50},"くさのちかい":{"type":"くさ","category":"special","accuracy":100,"pp":16,"priority":0,"power":80},"げんしのちから":{"type":"いわ","category":"special","accuracy":100,"pp":8,"priority":0,"power":60},"こおりのいぶき":{"type":"こおり","category":"special","accuracy":90,"pp":16,"priority":0,"power":60},"こなゆき":{"type":"こおり","category":"special","accuracy":100,"pp":40,"priority":0,"power":40,"secondary":{"chance":10,"effect":"status","status":"freeze"}},"じんつうりき":{"type":"エスパー","category":"special","accuracy":100,"pp":32,"priority":0,"power":80},"てっていこうせん":{"type":"はがね","category":"special","accuracy":95,"pp":8,"priority":0,"power":140},"でんじほう":{"type":"でんき","category":"special","accuracy":50,"pp":8,"priority":0,"power":120,"secondary":{"chance":100,"effect":"status","status":"paralyze"}},"どろかけ":{"type":"じめん","category":"special","accuracy":100,"pp":16,"priority":0,"power":20},"なみのり":{"type":"みず","category":"special","accuracy":100,"pp":24,"priority":0,"power":90},"はいよるいちげき":{"type":"むし","category":"physical","accuracy":90,"pp":16,"priority":0,"power":70},"はっぱカッター":{"type":"くさ","category":"physical","accuracy":95,"pp":40,"priority":0,"power":55},"ふみつけ":{"type":"ノーマル","category":"physical","accuracy":100,"pp":32,"priority":0,"power":65},"みずのちかい":{"type":"みず","category":"special","accuracy":100,"pp":16,"priority":0,"power":80},"みねうち":{"type":"ノーマル","category":"physical","accuracy":100,"pp":64,"priority":0,"power":40},"むしくい":{"type":"むし","category":"physical","accuracy":100,"pp":32,"priority":0,"power":60},"れんごく":{"type":"ほのお","category":"special","accuracy":50,"pp":8,"priority":0,"power":100,"secondary":{"chance":100,"effect":"status","status":"burn"}},"アシストパワー":{"type":"エスパー","category":"special","accuracy":100,"pp":16,"priority":0,"power":20},"サイコカッター":{"type":"エスパー","category":"physical","accuracy":100,"pp":32,"priority":0,"power":70},"スピードスター":{"type":"ノーマル","category":"special","accuracy":101,"pp":32,"priority":0,"power":60},"マジカルリーフ":{"type":"くさ","category":"special","accuracy":101,"pp":32,"priority":0,"power":60},"マッドショット":{"type":"じめん","category":"special","accuracy":95,"pp":24,"priority":0,"power":55},"リーフストーム":{"type":"くさ","category":"special","accuracy":90,"pp":8,"priority":0,"power":130},"ローキック":{"type":"かくとう","category":"physical","accuracy":100,"pp":32,"priority":0,"power":65},"フォトンゲイザー":{"type":"エスパー","category":"special","accuracy":100,"pp":8,"priority":0,"power":100},"メテオドライブ":{"type":"はがね","category":"physical","accuracy":100,"pp":8,"priority":0,"power":100}};
+        const fixMove = m => { const f = m && OFFICIAL_MOVES[m.name]; if (f) Object.assign(m, f, f.secondary ? { secondary: { ...f.secondary } } : {}); };
+        Object.values(pokemonBaseData).forEach(p => (p.moves || []).forEach(fixMove));
+
     const customOriginalPokemonBaseData = JSON.parse(JSON.stringify(pokemonBaseData));
     let customOverrides = {};
     // 能力ポイント制への移行：旧データ（能力ポイント・0〜252）は能力ポイントへ換算して読み込む。
@@ -7238,6 +7457,12 @@ const pokemonBaseData = {
     customApplyOverrides();
 
 const MEGA_DATA = {
+    "日食ネクロズマ": { stone: "ウルトラネクロZ", form: { name: "ウルトラネクロズマ", types: ["エスパー","ドラゴン"], ability: "ブレインフォース", baseAttack: 167, baseDefense: 97, baseSpAttack: 167, baseSpDefense: 97, baseSpeed: 129,
+        spriteFront: "https://play.pokemonshowdown.com/sprites/gen5/necrozma-ultra.png", spriteBack: "https://play.pokemonshowdown.com/sprites/gen5-back/necrozma-ultra.png" } },
+    "月食ネクロズマ": { stone: "ウルトラネクロZ", form: { name: "ウルトラネクロズマ", types: ["エスパー","ドラゴン"], ability: "ブレインフォース", baseAttack: 167, baseDefense: 97, baseSpAttack: 167, baseSpDefense: 97, baseSpeed: 129,
+        spriteFront: "https://play.pokemonshowdown.com/sprites/gen5/necrozma-ultra.png", spriteBack: "https://play.pokemonshowdown.com/sprites/gen5-back/necrozma-ultra.png" } },
+    "レックウザ": { stone: null, form: { name: "メガレックウザ", types: ["ドラゴン","ひこう"], ability: "デルタストリーム", baseAttack: 180, baseDefense: 100, baseSpAttack: 180, baseSpDefense: 100, baseSpeed: 115,
+        spriteFront: "https://play.pokemonshowdown.com/sprites/gen5/rayquaza-mega.png", spriteBack: "https://play.pokemonshowdown.com/sprites/gen5-back/rayquaza-mega.png" } },
     "ボーマンダ": {
         stone: "メガストーン",
         form: {
@@ -7928,6 +8153,8 @@ var selectedOpponentShinies = {};   // 対人戦：相手が指定した色違�
 var selectedPlayerGmax = {}; // pokemonKey -> true(キョダイマックスする) / false(ふつうのダイマックス)
 var selectedOpponentMegaVariants = {};
 
+        Object.values(MEGA_DATA).forEach(d => [d.form, d.ashForm?.form].forEach(f => (f?.moves || []).forEach(fixMove)));
+        Object.values(OGERPON_MASK_FORMS).forEach(f => (f.moves || []).forEach(fixMove));
 function getMegaVariantList(name) {
     return (typeof MEGA_VARIANTS !== 'undefined' && MEGA_VARIANTS[name]) || null;
 }
@@ -8290,7 +8517,7 @@ function canUseZMove(pokemon) {
         !pokemon.usedZMove &&
         !!crystalType &&
         Array.isArray(pokemon.moves) &&
-        pokemon.moves.some(m => m && m.type === crystalType && m.category !== undefined)
+        pokemon.moves.some(m => m && m.category !== undefined && isZTarget(pokemon, m))
     );
 }
 
@@ -8307,7 +8534,7 @@ function getMegaFormData(pokemon) {
 function teamHasAlreadyMegaEvolved(pokemon) {
     for (const team of [playerTeam, opponentTeam]) {
         if (Array.isArray(team) && team.includes(pokemon)) {
-            return team.some(member => member && member !== pokemon && member.megaEvolved);
+            return team.some(member => member && member !== pokemon && member.megaEvolved && !member.ultraBurst);
         }
     }
     return false;
@@ -8315,10 +8542,13 @@ function teamHasAlreadyMegaEvolved(pokemon) {
 
 function canMegaEvolve(pokemon) {
     if (pokemon.megaEvolved) return false;
+    if (isUltraReady(pokemon)) return true;   // ウルトラバーストはメガシンカの回数とは別
+    if (!megaRuleEnabled) return false;
     if (teamHasAlreadyMegaEvolved(pokemon)) return false;
     const mega = pokemon && MEGA_DATA[pokemon.name];
     const form = getMegaFormData(pokemon);
     if (!mega || !form) return false;
+    if (pokemon.name === 'レックウザ') return true;   // 持ち物に関係なくメガシンカできる
     const requiredStone = mega.ashForm && pokemon.item?.name === mega.ashForm.stone
         ? mega.ashForm.stone
         : mega.stone;
@@ -8327,6 +8557,17 @@ function canMegaEvolve(pokemon) {
     
 
 function createZMove(move) {
+    const z = createZMoveCore(move);
+    for (const m of [playerPokemon, opponentPokemon]) {
+        if (!z || !m || move.category === 'status' || !isZTarget(m, move)) continue;
+        const ex = EXCLUSIVE_Z[m.item?.name];
+        if (ex) return { ...z, name: ex[2], power: ex[3] };
+        if (m.name === 'ウルトラネクロズマ') return { ...z, name: 'てんこがすめつぼうのひかり', power: 200 };
+    }
+    return z;
+}
+
+function createZMoveCore(move) {
 
     if (move.category === "status") {
         return {
@@ -8364,7 +8605,7 @@ function useZMove(pokemon){
     if(
         pokemon.usedZMove ||
         !pokemon.selectedZMove ||
-        pokemon.selectedZMove.type !== getZCrystalType(pokemon)
+        !isZTarget(pokemon, pokemon.selectedZMove)
     ) return null;
 
     pokemon.usedZMove=true;
@@ -9064,7 +9305,7 @@ function handlePlayerPokemonSelect(key, typeChosen) {
 
 function selectRandomPlayerPokemon() {
 
-    const playerKeys = Object.keys(pokemonBaseData);
+    const playerKeys = allowedPokemonKeys();
 
     selectedPlayerKeys = [];
 
@@ -9504,7 +9745,7 @@ card.addEventListener('mousemove', (e) => {
 function selectRandomOpponentAndItem() {
 
     const opponentKeys =
-        Object.keys(pokemonBaseData);
+        allowedPokemonKeys();
 
     selectedOpponentKeys = [];
 
@@ -9942,7 +10183,7 @@ safeSessionStorage.setItem(
         return;
 
     const candidates =
-        Object.values(pokemonBaseData).filter(
+        allowedPokemonKeys().map(k => pokemonBaseData[k]).filter(
             p =>
                 p.name !== "ゾロアーク" &&
                 p.name !== "ヒスイゾロアーク"
@@ -9970,6 +10211,8 @@ safeSessionStorage.setItem(
     }
 
 function determineOpponentItem(pokemon) {
+    const own = Object.keys(LEGEND_ITEMS).find(n => ownsLegendItem(n, pokemon.name) && (zRuleEnabled || !(EXCLUSIVE_Z[n] || n === 'ウルトラネクロZ')));
+    if (own) return own;
 
     // ===== ポケモンごとの固定・候補 =====
     const pokemonItems = {
@@ -10862,6 +11105,7 @@ function determineOpponentItem(pokemon) {
     if (!mega) return;
 
     const oldName = pokemon.name;
+    if (isUltraReady(pokemon)) pokemon.ultraBurst = true;
     pokemon.name = mega.name;
     pokemon.types = mega.types;
     pokemon.ability = mega.ability;
@@ -10904,7 +11148,8 @@ function determineOpponentItem(pokemon) {
     setPokemonSprite(sprite, pokemon, isPlayer);
     updatePokemonFloatVisual(pokemon, sprite);
 
-    await showMessage(`${oldName} は メガシンカした！`);
+    await showMessage(pokemon.ultraBurst ? `${oldName} は ウルトラバーストした！` : `${oldName} は メガシンカした！`);
+    if (pokemon.ability === 'デルタストリーム') { weather.strong = null; weather.setStrong('none', pokemon.ability); await showMessage('なぞの らんきりゅうが ふきはじめた！'); }
     if (pokemon.ability === "エレキメイカー") {
         field.type = 'electric';
         field.turns = 5;
@@ -10930,7 +11175,7 @@ function determineOpponentItem(pokemon) {
         await syncParadoxFieldBoost(playerPokemon);
         await syncParadoxFieldBoost(opponentPokemon);
     }
-    if (pokemon.ability === "ブレインフォース") {
+    if (pokemon.ability === "ブレインフォース" && !pokemon.ultraBurst) {
 
     await showMessage(
         `${pokemon.name} は オーラをまとい のうりょくが あがった！`
@@ -11703,7 +11948,8 @@ if (
         megaBtn.className =
             "gimmick-btn gimmick-mega border-2 border-gray-800 rounded p-1 inline-flex items-center justify-center gap-1";
 
-        megaBtn.textContent = playerPokemon.pendingMega ? 'メガシンカを取りやめる' : 'メガシンカ';
+        const gimmickName = isUltraReady(playerPokemon) ? 'ウルトラバースト' : 'メガシンカ';
+        megaBtn.textContent = playerPokemon.pendingMega ? `${gimmickName}を取りやめる` : gimmickName;
         megaBtn.onclick = () => {
             // もう一度押した場合は、技を選ぶ前のメガシンカ予約を解除する。
             playerPokemon.pendingMega = !playerPokemon.pendingMega;
@@ -11754,7 +12000,7 @@ if (canUseZMove(playerPokemon)) {
             ) return;
 
             // タイプ別Zクリスタル：持っているZクリスタルと同じタイプの技だけZワザにできる
-            if (move.type !== getZCrystalType(playerPokemon)) return;
+            if (!zRuleEnabled || !isZTarget(playerPokemon, move)) return;
 
             const btn = document.createElement("button");
 
@@ -11765,6 +12011,7 @@ if (canUseZMove(playerPokemon)) {
             const zMove = createZMove(move);
 
             if (!zMove) return;
+            if (move.category !== "status") btn.textContent = zMove.name;
 
 btn.onmouseover = (e) => {
     moveTooltip.innerHTML = getMoveTooltipContent(zMove);
@@ -14094,6 +14341,7 @@ function getAIDamage(move, attacker, defender) {
     // マルチスケイル
     if (
         defender.ability === "マルチスケイル" &&
+        !["ターボブレイズ","テラボルテージ"].includes(attacker.ability) &&
         defender.currentHp === defender.maxHp &&
         !defender.hasSubstitute
     ) {
@@ -14116,6 +14364,21 @@ function getAIDamage(move, attacker, defender) {
         damage *= 0.5;
     }
 
+    {
+        const either = a => attacker.ability === a || defender.ability === a;
+        if (either('ダークオーラ') && moveTypes.includes('あく')) damage *= 4 / 3;
+                if (either('おわりのだいち') && moveTypes.includes('みず')) damage = 0;
+        if (either('はじまりのうみ') && moveTypes.includes('ほのお')) damage = 0;
+        if (attacker.ability === 'ひひいろのこどう' && weather.type === 'sun' && move.category === 'physical') damage *= 4 / 3;
+        if (attacker.ability === 'ハドロンエンジン' && field.type === 'electric' && move.category === 'special') damage *= 4 / 3;
+        if (defender.ability === 'ファントムガード' && defender.currentHp === defender.maxHp) damage *= 0.5;
+        if (either('デルタストリーム') && [].concat(defender.types).includes('ひこう') && moveTypes.some(t => ['でんき','こおり','いわ'].includes(t))) damage *= 0.5;
+        const boost = LEGEND_BOOST_TYPES[attacker.name];
+        if (boost && attacker.item?.name === boost[0] && moveTypes.some(t => boost[1].includes(t))) damage *= 1.2;
+    }
+
+    if (['アクセルブレイク','イナズマドライブ'].includes(move.name) && effectiveness > 1) damage *= 5461 / 4096;
+    if (defender.ability === 'プリズムアーマー' && effectiveness > 1) damage *= 0.75;
     damage *= effectiveness;
 
     // ブレインフォース
@@ -15837,7 +16100,7 @@ function getOpponentMoveCore() {
         try {
             const v12Move = window.AI_V12.getMove();
             if (v12Move) {
-                if (v12Move.category !== "status" && canUseZMove(attacker) && v12Move.type === getZCrystalType(attacker)) {
+                if (v12Move.category !== "status" && canUseZMove(attacker) && isZTarget(attacker, v12Move)) {
                     attacker.selectedZMove = v12Move;
                     const v12ZMove = useZMove(attacker);
                     if (v12ZMove) return v12ZMove;
@@ -15941,7 +16204,7 @@ function getOpponentMoveCore() {
         chosenMove &&
         chosenMove.category !== "status" &&
         canUseZMove(attacker) &&
-        chosenMove.type === getZCrystalType(attacker)
+        isZTarget(attacker, chosenMove)
     ) {
         attacker.selectedZMove = chosenMove;
         const zMove = useZMove(attacker);
@@ -20206,6 +20469,15 @@ async function applyBerryBasketEffect(pokemon, isPlayer) {
 }
 
 async function checkFainted(pokemon, isPlayer, attacker = null) {
+    if (pokemon && pokemon.currentHp <= 0 && !pokemon.neighCounted) {
+        const foe = pokemon === playerPokemon ? opponentPokemon : playerPokemon;
+        if (foe && foe.currentHp > 0 && foe.ability === 'じんばいったい') {
+            pokemon.neighCounted = true;
+            const st = foe.name.startsWith('白馬') ? 'attack' : 'spAttack';
+            foe.statStages[st] = Math.min(6, foe.statStages[st] + 1);
+            await showMessage(`${foe.name} の じんばいったい！`);
+        }
+    }
     
     // 同じポケモンの瀕死処理を二重に実行しない
     if (pokemon._faintProcessed) {
@@ -21559,6 +21831,24 @@ async function applyGeigekiScopeOnEnter(pokemon) {
     }
     
 function calculateDamage(move, attacker, defender) {
+    const saved = { ability: defender.ability, spDefense: defender.spDefense, stage: defender.statStages?.spDefense };
+    const breaks = ['かたやぶり','ターボブレイズ','テラボルテージ'].includes(attacker.ability) || ['メテオドライブ','シャドーレイ','サンシャインスマッシャー','ムーンライトブラスター','フォトンゲイザー','てんこがすめつぼうのひかり'].includes(move.name);
+    if (['フォトンゲイザー','てんこがすめつぼうのひかり'].includes(move.name) && attacker.attack > attacker.spAttack) move = { ...move, category: 'physical' };
+    // かたやぶりでも無視できない特性
+    const keep = ['ファントムガード','プリズムアーマー','おわりのだいち','はじまりのうみ','デルタストリーム','ダークオーラ','フェアリーオーラ'];
+    try {
+        if (breaks && !keep.includes(saved.ability)) defender.ability = '';
+        if (move.name === 'サイコブレイク') { defender.spDefense = defender.defense; if (defender.statStages) defender.statStages.spDefense = defender.statStages.defense; }
+        return calculateDamageCore(move, attacker, defender);
+    } finally {
+        // ばけのかわ等で特性が書き換わった場合は、その結果を残す
+        if (defender.ability === '') defender.ability = saved.ability;
+        defender.spDefense = saved.spDefense;
+        if (defender.statStages) defender.statStages.spDefense = saved.stage;
+    }
+}
+
+function calculateDamageCore(move, attacker, defender) {
 
     // 実際に攻撃に使うタイプ
     let attackTypes = move.dynamicAppliedType
@@ -21648,7 +21938,7 @@ const defStageFix = (stage) =>
     };
 }
 
-        if (defender.ability === 'ふゆう' && attackTypes.includes('じめん')) return { damage: 0, effectivenessMessage: `${defender.name} の ふゆう` };
+        if (defender.ability === 'ふゆう' && !['ターボブレイズ','テラボルテージ'].includes(attacker.ability) && attackTypes.includes('じめん')) return { damage: 0, effectivenessMessage: `${defender.name} の ふゆう` };
         if (defender.item?.name === 'ふうせん' && !defender.item.used && attackTypes.includes('じめん')) return { damage: 0, effectivenessMessage: `${defender.name} は ふうせんで ういている！` };
         if (defender.ability === 'れいたい' && attackTypes.includes('かくとう')) return { damage: 0, effectivenessMessage: `${defender.name} の れいたい` };
         // ちくでん：でんき技を受けず、受けた側がHPを最大HPの1/4回復する
@@ -22005,6 +22295,10 @@ let healing = 0;
 
 if (move.name === "ギガドレイン" || move.name === "ウッドホーン" || move.name === "シャカシャカほう") {
     healing = Math.floor(damage / 2);
+}
+
+if (move.name === "デスウイング") {
+    healing = Math.floor(damage * 3 / 4);
 }
 
 if (move.name === "きゅうけつ") {
@@ -22735,6 +23029,30 @@ isBattleInProgress = false;
         const pStages = pBefore?.statStages ? { ...pBefore.statStages } : null;
         const oStages = oBefore?.statStages ? { ...oBefore.statStages } : null;
         const result = await handleAbilityEffectsOnEntryCore(side);
+        for (const [s2, mon] of [['player', playerPokemon], ['opponent', opponentPokemon]]) {
+            if ((side !== s2 && side !== 'both') || !mon || mon.currentHp <= 0) continue;
+            const stat = { 'ふとうのけん': 'attack', 'ふくつのたて': 'defense' }[mon.ability];
+            if (stat && !mon.entryBoostUsed) {
+                mon.entryBoostUsed = true;
+                mon.statStages[stat] = Math.min(6, mon.statStages[stat] + 1);
+                await showMessage(`${mon.name} の ${mon.ability}！ ${stat === 'attack' ? 'こうげき' : 'ぼうぎょ'}が あがった！`);
+            }
+            const w = { 'おわりのだいち': 'sun', 'はじまりのうみ': 'rain', 'デルタストリーム': 'none', 'ひひいろのこどう': 'sun' }[mon.ability];
+            if (w) {
+                if (STRONG_WEATHER.includes(mon.ability)) { weather.strong = null; weather.setStrong(w, mon.ability); }
+                else { weather.type = w; weather.turns = getWeatherRockTurns(mon, w); }
+                await showMessage(`${mon.name} の ${mon.ability}！`);
+            }
+            if (mon.ability === 'ハドロンエンジン') {
+                field.type = 'electric'; field.turns = 5;
+                await showMessage(`${mon.name} の ハドロンエンジン！`);
+            }
+        }
+        // ゲンシカイキの天気は、本人が場を離れると終わる
+        if (weather.strong && !strongHeld()) {
+            weather.type = 'none'; weather.turns = 0;
+        }
+        updateWeatherIndicator();
         const playerEntered = side === "player" || side === "both";
         const opponentEntered = side === "opponent" || side === "both";
         // ふうせん：場に出たとき、浮いていることを知らせる
