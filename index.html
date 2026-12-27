@@ -1831,15 +1831,8 @@ const EXCLUSIVE_Z = {
     'カビゴンZ': [['カビゴン'], 'ギガインパクト', 'ほんきをだす こうげき', 210, 'ノーマル'],
     'ソルガレオZ': [['ソルガレオ','日食ネクロズマ'], 'メテオドライブ', 'サンシャインスマッシャー', 200, 'はがね'],
     'ルナアーラZ': [['ルナアーラ','月食ネクロズマ'], 'シャドーレイ', 'ムーンライトブラスター', 200, 'ゴースト'],
-    'ピカチュウZ': [['ピカチュウ'], 'ボルテッカー', 'ひっさつのピカチュート', 210, 'でんき'],
-    'サトピカZ': [['ピカチュウ'], '10まんボルト', '1000まんボルト', 195, 'でんき'],
-    'アロライZ': [['アローラライチュウ'], '10まんボルト', 'ライトニングサーフライド', 175, 'でんき'],
-    'イーブイZ': [['イーブイ'], 'とっておき', 'ナインエボルブースト', 0, 'ノーマル'],
-    'ミュウZ': [['ミュウ'], 'サイコキネシス', 'オリジンズスーパーノヴァ', 185, 'エスパー'],
     'カプZ': [['カプ・コケコ','カプ・テテフ','カプ・ブルル','カプ・レヒレ'], 'しぜんのいかり', 'ガーディアン・デ・アローラ', 0, 'フェアリー'],
-    'マーシャドーZ': [['マーシャドー'], 'シャドースチール', 'しちせいだっこんたい', 195, 'ゴースト'],
-    'ルガルガンZ': [['ルガルガン'], 'ストーンエッジ', 'ラジアルエッジストーム', 190, 'いわ'],
-    'ジャラランガZ': [['ジャラランガ'], 'スケイルノイズ', 'ブレイジングソウルビート', 185, 'ドラゴン']
+    'マーシャドーZ': [['マーシャドー'], 'シャドースチール', 'しちせいだっこんたい', 195, 'ゴースト']
 };
 const LEGEND_ITEMS = {
     ...Object.fromEntries(Object.entries(EXCLUSIVE_Z).map(([n, z]) => [n, [z[0][0], `${z[1]}が専用Zワザになる`, {}]])),
@@ -5708,6 +5701,8 @@ let isBattleInProgress = false;
         'たつじんのおび': 'expert-belt',
         'ひかりのねんど': 'light-clay',
         'いのちのたま': 'life-orb',
+        'べにいろのたま': 'red-orb',
+        'あいいろのたま': 'blue-orb',
         'こんごうだま': 'adamant-orb',
         'しらたま': 'lustrous-orb',
         'はっきんだま': 'griseous-orb',
@@ -5749,7 +5744,7 @@ let isBattleInProgress = false;
     };
     // ===== タイプ別Zクリスタル =====
     const Z_CRYSTAL_TYPES = {'ノーマルZ': 'ノーマル', 'ほのおZ': 'ほのお', 'みずZ': 'みず', 'でんきZ': 'でんき', 'くさZ': 'くさ', 'こおりZ': 'こおり', 'かくとうZ': 'かくとう', 'どくZ': 'どく', 'じめんZ': 'じめん', 'ひこうZ': 'ひこう', 'エスパーZ': 'エスパー', 'むしZ': 'むし', 'いわZ': 'いわ', 'ゴーストZ': 'ゴースト', 'ドラゴンZ': 'ドラゴン', 'あくZ': 'あく', 'はがねZ': 'はがね', 'フェアリーZ': 'フェアリー'};
-    const Z_CRYSTAL_SLUGS = {'ノーマルZ': 'normalium-z', 'ほのおZ': 'firium-z', 'みずZ': 'waterium-z', 'でんきZ': 'electrium-z', 'くさZ': 'grassium-z', 'こおりZ': 'icium-z', 'かくとうZ': 'fightinium-z', 'どくZ': 'poisonium-z', 'じめんZ': 'groundium-z', 'ひこうZ': 'flyinium-z', 'エスパーZ': 'psychium-z', 'むしZ': 'buginium-z', 'いわZ': 'rockium-z', 'ゴーストZ': 'ghostium-z', 'ドラゴンZ': 'dragonium-z', 'あくZ': 'darkinium-z', 'はがねZ': 'steelium-z', 'フェアリーZ': 'fairium-z', 'ガオガエンZ': 'incinium-z', 'アシレーヌZ': 'primarium-z', 'ジュナイパーZ': 'decidium-z', 'ミミッキュZ': 'mimikium-z', 'カビゴンZ': 'snorlium-z', 'ソルガレオZ': 'solganium-z', 'ルナアーラZ': 'lunalium-z', 'ウルトラネクロZ': 'ultranecrozium-z', 'ピカチュウZ': 'pikanium-z', 'サトピカZ': 'pikashunium-z', 'アロライZ': 'aloraichium-z', 'イーブイZ': 'eevium-z', 'ミュウZ': 'mewnium-z', 'カプZ': 'tapunium-z', 'マーシャドーZ': 'marshadium-z', 'ルガルガンZ': 'lycanium-z', 'ジャラランガZ': 'kommonium-z'};
+    const Z_CRYSTAL_SLUGS = {'ノーマルZ': 'normalium-z', 'ほのおZ': 'firium-z', 'みずZ': 'waterium-z', 'でんきZ': 'electrium-z', 'くさZ': 'grassium-z', 'こおりZ': 'icium-z', 'かくとうZ': 'fightinium-z', 'どくZ': 'poisonium-z', 'じめんZ': 'groundium-z', 'ひこうZ': 'flyinium-z', 'エスパーZ': 'psychium-z', 'むしZ': 'buginium-z', 'いわZ': 'rockium-z', 'ゴーストZ': 'ghostium-z', 'ドラゴンZ': 'dragonium-z', 'あくZ': 'darkinium-z', 'はがねZ': 'steelium-z', 'フェアリーZ': 'fairium-z', 'ガオガエンZ': 'incinium-z', 'アシレーヌZ': 'primarium-z', 'ジュナイパーZ': 'decidium-z', 'ミミッキュZ': 'mimikium-z', 'カビゴンZ': 'snorlium-z', 'ソルガレオZ': 'solganium-z', 'ルナアーラZ': 'lunalium-z', 'ウルトラネクロZ': 'ultranecrozium-z', 'カプZ': 'tapunium-z', 'マーシャドーZ': 'marshadium-z'};
     const Z_CRYSTAL_ITEM_ENTRIES = Object.fromEntries(Object.keys(Z_CRYSTAL_TYPES).map(n => [n, { name: n, description: `${Z_CRYSTAL_TYPES[n]}タイプのわざを Zワザにできる。` }]));
     function getZCrystalType(pokemon) {
         const item = pokemon?.item?.name;
@@ -6629,6 +6624,8 @@ const pokemonBaseData = {
       const N = (name, power, type, category, accuracy = 100, extra = {}) => ({ name, power, type, category, accuracy, pp: 8, ...extra });
       const drop = (...st) => ({ self: { stats: st.map(stat => ({ effect: 'stat', stat, stage: -1 })) } });
       const special = {
+        シャドースチール: N('シャドースチール',90,'ゴースト','physical',100,{pp:16,isContact:true}),
+        サイコブースト: N('サイコブースト',140,'エスパー','special',90,{self:{stats:[{effect:'stat',stat:'spAttack',stage:-2}]}}),
         サイコブレイク: N('サイコブレイク',100,'エスパー','special'), エアロブラスト: N('エアロブラスト',100,'ひこう','special',95,{critPriority:1}),
         こんげんのはどう: N('こんげんのはどう',110,'みず','special',85), だんがいのつるぎ: N('だんがいのつるぎ',120,'じめん','physical',85),
         ガリョウテンセイ: N('ガリョウテンセイ',120,'ひこう','physical',100,drop('defense','spDefense')),
@@ -6671,7 +6668,9 @@ NecrozmaDusk|日食ネクロズマ|necrozma-dusk|エスパー,はがね|97,157,1
 NecrozmaDawn|月食ネクロズマ|necrozma-dawn|エスパー,ゴースト|97,113,109,157,127,77|ファントムガード|ひかえめ|C|フォトンゲイザー,シャドーレイ,めいそう,じこさいせい
 Kyurem|キュレム|kyurem|ドラゴン,こおり|125,130,90,130,90,95|プレッシャー|おくびょう|C|れいとうビーム,りゅうせいぐん,だいちのちから,めいそう
 KyuremBlack|ブラックキュレム|kyurem-black|ドラゴン,こおり|125,170,100,120,90,95|テラボルテージ|いじっぱり|A|つららおとし,げきりん,らいげき,りゅうのまい
-KyuremWhite|ホワイトキュレム|kyurem-white|ドラゴン,こおり|125,120,90,170,100,95|ターボブレイズ|おくびょう|C|れいとうビーム,りゅうせいぐん,あおいほのお,だいちのちから`.split('\n').forEach(line => {
+KyuremWhite|ホワイトキュレム|kyurem-white|ドラゴン,こおり|125,120,90,170,100,95|ターボブレイズ|おくびょう|C|れいとうビーム,りゅうせいぐん,あおいほのお,だいちのちから
+Marshadow|マーシャドー|marshadow|かくとう,ゴースト|90,125,80,90,90,125|テクニシャン|ようき|A|シャドースチール,インファイト,かげうち,マッハパンチ
+DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,180,20,150|プレッシャー|むじゃき|A|サイコブースト,ばかぢから,しんそく,れいとうビーム`.split('\n').forEach(line => {
         const [key, name, id, types, st, ability, nature, style, moves] = line.split('|');
         const [baseHp, baseAttack, baseDefense, baseSpAttack, baseSpDefense, baseSpeed] = st.split(',').map(Number);
         pokemonBaseData[key] = { name, id, types: types.split(','), baseHp, baseAttack, baseDefense, baseSpAttack, baseSpDefense, baseSpeed, ability, nature, ai: 'aggressive',
@@ -18153,6 +18152,18 @@ if (move.category === 'status') {
            defender.isMaxGuard = false;
            defender.isKingShield = false;
            await showMessage(`${defender.name} の まもりが とかれた！`);
+       }
+       // シャドースチール：相手の能力上昇を奪ってから攻撃する（ノーマルタイプには効果がないので奪わない）
+       if (move.name === 'シャドースチール' && !defender.isProtected && !(defender.teraActive ? [defender.teraType] : [].concat(defender.types || [])).includes('ノーマル')) {
+           let stolen = false;
+           for (const [stat, stage] of Object.entries(defender.statStages)) {
+               if (stage > 0) {
+                   attacker.statStages[stat] = Math.min(6, (attacker.statStages[stat] || 0) + stage);
+                   defender.statStages[stat] = 0;
+                   stolen = true;
+               }
+           }
+           if (stolen) await showMessage(`${attacker.name} は ${defender.name} の のうりょくアップを うばいとった！`);
        }
        // かわらわり：リフレクター・ひかりのかべ・オーロラベールを壊してから攻撃する
        // （ゴーストタイプにはこうかがないので壊せない。まもっている相手にも届かない）
