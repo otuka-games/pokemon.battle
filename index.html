@@ -5692,6 +5692,8 @@ let playerWish = null;
 let opponentWish = null;
 let playerFutureSight = null;   // みらいよち：その側の場に向けて予知された攻撃
 let opponentFutureSight = null;
+let playerSafeguard = 0;           // しんぴのまもり：残りターン
+let opponentSafeguard = 0;
 
 let isBattleInProgress = false;
     let forcedSwitchPending = false;
@@ -7503,7 +7505,11 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
     // ============================================================
     const TRAINERS = {
         red:   { name: 'レッド',   iconDex: 6,  keys: [], items: [] },   // VS画面：リザードン
-        green: { name: 'グリーン', iconDex: 18, keys: [], items: [] }    // VS画面：ピジョット
+        green: { name: 'グリーン', iconDex: 18, keys: [], items: [] },   // VS画面：ピジョット
+        daigo: { name: 'ダイゴ',   iconDex: 376, keys: [], items: [] },  // VS画面：メタグロス
+        wataru:{ name: 'ワタル',   iconDex: 149, keys: [], items: [] },  // VS画面：カイリュー
+        mikuri:{ name: 'ミクリ',   iconDex: 350, keys: [], items: [] },  // VS画面：ミロカロス
+        shirona:{ name: 'シロナ',  iconDex: 445, keys: [], items: [] }   // VS画面：ガブリアス
     };
     let currentTrainer = null;
     const TRAINER_ENCOUNTER_RATE = 0.05;   // 1人あたりの出現率（0.05 = 5%）
@@ -7521,8 +7527,8 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
             if (!m) console.error('[trainer] 技データがありません:', name);
             return m;
         };
-        const add = (trainer, id, name, types, base, ability, nature, evs, item, moves) => {
-            const key = `trainer_${trainer}_${id}`;
+        const add = (trainer, id, name, types, base, ability, nature, evs, item, moves, mega) => {
+            const key = `trainer_${trainer}_${TRAINERS[trainer].keys.length}_${id}`;   // 同じ種類が複数いても別々に扱う
             const [baseHp, baseAttack, baseDefense, baseSpAttack, baseSpDefense, baseSpeed] = base;
             const [hp, atk, def, spa, spd, spe] = evs;
             Object.defineProperty(pokemonBaseData, key, {
@@ -7532,22 +7538,77 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
             });
             TRAINERS[trainer].keys.push(key);
             TRAINERS[trainer].items.push(item);
+            if (mega) (TRAINERS[trainer].megas ||= {})[key] = mega;   // メガシンカのルールがオンならメガストーンに持ち替える
         };
+        Object.assign(newMoves, {
+            'じたばた': { name: 'じたばた', power: 80, pp: 24, type: 'ノーマル', category: 'physical', accuracy: 100, isContact: true },
+            'あまごい': { name: 'あまごい', pp: 8, type: 'みず', category: 'status', accuracy: 101 },
+            'はかいこうせん': { name: 'はかいこうせん', power: 150, pp: 8, type: 'ノーマル', category: 'special', accuracy: 90, recharge: true },
+            'たつまき': { name: 'たつまき', power: 40, pp: 32, type: 'ドラゴン', category: 'special', accuracy: 100, secondary: { chance: 20, effect: 'flinch' } },
+            'つばさでうつ': { name: 'つばさでうつ', power: 60, pp: 56, type: 'ひこう', category: 'physical', accuracy: 100, isContact: true },
+            'きりさく': { name: 'きりさく', power: 70, pp: 32, type: 'ノーマル', category: 'physical', accuracy: 100, isContact: true, critPriority: 1 },
+            'しんぴのまもり': { name: 'しんぴのまもり', pp: 40, type: 'ノーマル', category: 'status', accuracy: 101 },
+            'まきびし': { name: 'まきびし', pp: 32, type: 'じめん', category: 'status', accuracy: 101 },
+            'はがねのつばさ': { name: 'はがねのつばさ', power: 70, pp: 40, type: 'はがね', category: 'physical', accuracy: 90, isContact: true, secondary: { chance: 10, effect: 'stat', stat: 'defense', stage: 1, self: true } }
+        });
         const PHYS = [2, 32, 0, 0, 0, 32], SPEC = [2, 0, 0, 32, 0, 32];
 
         add('red', 'pikachu', 'ピカチュウ', ['でんき'], [35,55,40,50,50,90], 'せいでんき', 'むじゃき', PHYS, 'でんきだま', ['ボルテッカー','でんこうせっか','ひかりのかべ','ほっぺすりすり']);
         add('red', 'lapras', 'ラプラス', ['みず','こおり'], [130,85,80,85,95,60], 'ちょすい', 'ひかえめ', [32,0,2,32,0,0], 'たべのこし', ['なみのり','ふぶき','こおりのつぶて','サイコキネシス']);
         add('red', 'snorlax', 'カビゴン', ['ノーマル'], [160,110,65,65,110,30], 'あついしぼう', 'いじっぱり', [32,32,0,0,2,0], 'オボンの実', ['のしかかり','ヘビーボンバー','かみくだく','10まんばりき']);
         add('red', 'venusaur', 'フシギバナ', ['くさ','どく'], [80,82,83,100,100,80], 'しんりょく', 'ひかえめ', [32,0,2,32,0,0], 'くろいヘドロ', ['リーフストーム','やどりぎのタネ','ヘドロばくだん','じしん']);
-        add('red', 'charizard', 'リザードン', ['ほのお','ひこう'], [78,84,78,109,85,100], 'もうか', 'おくびょう', SPEC, 'いのちのたま', ['だいもんじ','エアスラッシュ','きあいだま','おにび']);
-        add('red', 'blastoise', 'カメックス', ['みず'], [79,83,100,85,105,78], 'げきりゅう', 'ひかえめ', [32,0,2,32,0,0], 'たつじんのおび', ['ハイドロポンプ','ラスターカノン','あくのはどう','れいとうビーム']);
+        add('red', 'charizard', 'リザードン', ['ほのお','ひこう'], [78,84,78,109,85,100], 'もうか', 'おくびょう', SPEC, 'いのちのたま', ['だいもんじ','エアスラッシュ','きあいだま','おにび'], { variant: 'Y' });
+        add('red', 'blastoise', 'カメックス', ['みず'], [79,83,100,85,105,78], 'げきりゅう', 'ひかえめ', [32,0,2,32,0,0], 'たつじんのおび', ['ハイドロポンプ','ラスターカノン','あくのはどう','れいとうビーム'], {});
 
         add('green', 'alakazam', 'フーディン', ['エスパー'], [55,50,45,135,95,120], 'シンクロ', 'ひかえめ', SPEC, 'きあいのタスキ', ['サイコキネシス','みらいよち','シャドーボール','リフレクター']);
         add('green', 'machamp', 'カイリキー', ['かくとう'], [90,130,80,65,85,55], 'こんじょう', 'いじっぱり', PHYS, 'かえんだま', ['クロスチョップ','ビルドアップ','はたきおとす','どくづき']);
         add('green', 'aerodactyl', 'プテラ', ['いわ','ひこう'], [80,105,65,60,75,130], 'プレッシャー', 'ようき', PHYS, 'ちからのハチマキ', ['いわなだれ','かみくだく','アイアンヘッド','フリーフォール']);
         add('green', 'exeggutor', 'ナッシー', ['くさ','エスパー'], [95,95,85,125,75,55], 'ようりょくそ', 'ひかえめ', SPEC, 'しろいハーブ', ['リーフストーム','サイコキネシス','ヘドロばくだん','さいみんじゅつ']);
         add('green', 'arcanine', 'ウインディ', ['ほのお'], [90,110,80,100,80,95], 'いかく', 'いじっぱり', PHYS, 'いのちのたま', ['しんそく','フレアドライブ','かみなりのキバ','じならし']);
-        add('green', 'gyarados', 'ギャラドス', ['みず','ひこう'], [95,125,79,60,100,81], 'いかく', 'いじっぱり', PHYS, 'ラムのみ', ['アクアテール','かみくだく','こおりのキバ','りゅうのまい']);
+        add('green', 'gyarados', 'ギャラドス', ['みず','ひこう'], [95,125,79,60,100,81], 'いかく', 'いじっぱり', PHYS, 'ラムのみ', ['アクアテール','かみくだく','こおりのキバ','りゅうのまい'], {});
+
+        const dragonite = (nature, evs, item, moves, mega) => add('wataru', 'dragonite', 'カイリュー', ['ドラゴン','ひこう'], [91,134,95,100,100,80], 'マルチスケイル', nature, evs, item, moves, mega);
+        add('wataru', 'gyarados', 'ギャラドス', ['みず','ひこう'], [95,125,79,60,100,81], 'いかく', 'れいせい', [32,2,0,32,0,0], 'きあいのタスキ', ['じたばた','あまごい','なみのり','はかいこうせん']);
+        dragonite('ひかえめ', [32,0,2,32,0,0], 'たべのこし', ['でんじは','たつまき','かみなり','はかいこうせん']);
+        dragonite('ひかえめ', SPEC, 'ラムのみ', ['でんじは','たつまき','ふぶき','はかいこうせん']);
+        add('wataru', 'charizard', 'リザードン', ['ほのお','ひこう'], [78,84,78,109,85,100], 'もうか', 'むじゃき', SPEC, 'たつじんのおび', ['かえんほうしゃ','つばさでうつ','きりさく','はかいこうせん'], { variant: 'Y' });
+        add('wataru', 'aerodactyl', 'プテラ', ['いわ','ひこう'], [80,105,65,60,75,130], 'プレッシャー', 'ようき', PHYS, 'こだわりハチマキ', ['つばさでうつ','げんしのちから','いわなだれ','はかいこうせん']);
+        dragonite('むじゃき', [2,16,0,16,0,32], 'いのちのたま', ['だいもんじ','しんぴのまもり','げきりん','はかいこうせん'], {});
+
+        add('daigo', 'skarmory', 'エアームド', ['はがね','ひこう'], [65,80,140,40,70,70], 'するどいめ', 'わんぱく', [32,2,32,0,0,0], 'ゴツゴツメット', ['どくどく','つばめがえし','まきびし','はがねのつばさ']);
+        add('daigo', 'claydol', 'ネンドール', ['じめん','エスパー'], [60,70,105,70,120,75], 'ふゆう', 'ずぶとい', [32,0,32,0,2,0], 'ひかりのねんど', ['リフレクター','ひかりのかべ','げんしのちから','じしん']);
+        add('daigo', 'aggron', 'ボスゴドラ', ['はがね','いわ'], [70,110,180,60,60,50], 'がんじょう', 'ゆうかん', [32,32,0,2,0,0], 'じゃくてんほけん', ['かみなり','じしん','ソーラービーム','ドラゴンクロー'], {});
+        add('daigo', 'cradily', 'ユレイドル', ['いわ','くさ'], [86,81,97,81,107,43], 'きゅうばん', 'れいせい', [32,0,2,32,0,0], 'たべのこし', ['ギガドレイン','げんしのちから','ヘドロばくだん','あやしいひかり']);
+        add('daigo', 'armaldo', 'アーマルド', ['いわ','むし'], [75,125,100,70,80,45], 'カブトアーマー', 'いじっぱり', [32,32,2,0,0,0], 'いのちのたま', ['みずのはどう','げんしのちから','つばめがえし','きりさく']);
+        add('daigo', 'metagross', 'メタグロス', ['はがね','エスパー'], [80,135,130,95,90,70], 'クリアボディ', 'いじっぱり', [32,32,0,0,2,0], 'オボンの実', ['じしん','サイコキネシス','コメットパンチ','はかいこうせん'], {});
+
+        Object.assign(newMoves, {
+            'ぎんいろのかぜ': { name: 'ぎんいろのかぜ', power: 60, pp: 8, type: 'むし', category: 'special', accuracy: 100, boostAll: 10 },
+            'さしおさえ': { name: 'さしおさえ', pp: 24, type: 'あく', category: 'status', accuracy: 100 },
+            'だくりゅう': { name: 'だくりゅう', power: 90, pp: 16, type: 'みず', category: 'special', accuracy: 85 },
+            'アクアリング': { name: 'アクアリング', pp: 32, type: 'みず', category: 'status', accuracy: 101 },
+            'しおふき': { name: 'しおふき', power: 150, pp: 8, type: 'みず', category: 'special', accuracy: 100 }
+        });
+        const BULK = [32, 0, 2, 32, 0, 0];
+
+        add('mikuri', 'wailord', 'ホエルオー', ['みず'], [170,90,45,90,45,60], 'みずのベール', 'ひかえめ', SPEC, 'しめったいわ', ['ふぶき','あまごい','しおふき','すてみタックル']);
+        add('mikuri', 'tentacruel', 'ドククラゲ', ['みず','どく'], [80,70,65,80,120,100], 'クリアボディ', 'おくびょう', SPEC, 'くろいヘドロ', ['れいとうビーム','ハイドロポンプ','ヘドロばくだん','どくどく']);
+        add('mikuri', 'ludicolo', 'ルンパッパ', ['みず','くさ'], [80,70,70,90,100,70], 'すいすい', 'ひかえめ', BULK, 'たべのこし', ['なみのり','かげぶんしん','ギガドレイン','やどりぎのタネ']);
+        add('mikuri', 'whiscash', 'ナマズン', ['みず','じめん'], [110,78,73,76,71,60], 'どんかん', 'ゆうかん', [32,32,0,2,0,0], 'ラムのみ', ['じしん','なみのり','ドわすれ','はかいこうせん']);
+        add('mikuri', 'gyarados', 'ギャラドス', ['みず','ひこう'], [95,125,79,60,100,81], 'いかく', 'いじっぱり', PHYS, 'いのちのたま', ['りゅうのまい','じしん','はかいこうせん','なみのり']);
+        add('mikuri', 'milotic', 'ミロカロス', ['みず'], [95,60,79,100,125,81], 'ふしぎなうろこ', 'ずぶとい', [32,0,32,2,0,0], 'オボンの実', ['どくどく','なみのり','れいとうビーム','じこさいせい']);
+
+        add('shirona', 'spiritomb', 'ミカルゲ', ['ゴースト','あく'], [50,92,108,92,108,35], 'プレッシャー', 'れいせい', BULK, 'ラムのみ', ['あくのはどう','サイコキネシス','ぎんいろのかぜ','さしおさえ']);
+        add('shirona', 'roserade', 'ロズレイド', ['くさ','どく'], [60,70,65,125,105,90], 'しぜんかいふく', 'おくびょう', SPEC, 'きあいのタスキ', ['じんつうりき','シャドーボール','ヘドロばくだん','エナジーボール']);
+        add('shirona', 'gastrodon', 'トリトドン', ['みず','じめん'], [111,83,68,92,82,39], 'ねんちゃく', 'ひかえめ', BULK, 'たべのこし', ['だくりゅう','じしん','ヘドロばくだん','ストーンエッジ']);
+        add('shirona', 'lucario', 'ルカリオ', ['かくとう','はがね'], [70,110,70,115,70,90], 'ふくつのこころ', 'むじゃき', [2,16,0,16,0,32], 'いのちのたま', ['はどうだん','りゅうのはどう','じしん','サイコキネシス']);
+        add('shirona', 'milotic', 'ミロカロス', ['みず'], [95,60,79,100,125,81], 'ふしぎなうろこ', 'ひかえめ', BULK, 'かえんだま', ['アクアリング','ミラーコート','れいとうビーム','なみのり']);
+        add('shirona', 'garchomp', 'ガブリアス', ['ドラゴン','じめん'], [108,130,95,80,85,102], 'すながくれ', 'ようき', PHYS, 'オボンの実', ['ドラゴンダイブ','じしん','かわらわり','ギガインパクト']);
+        // ギガインパクトは撃ったあと反動で動けない
+        for (const key of [...TRAINERS.mikuri.keys, ...TRAINERS.shirona.keys]) {
+            const mv = pokemonBaseData[key].moves;
+            mv.forEach((m, i) => { if (m.name === 'ギガインパクト') mv[i] = { ...m, recharge: true }; });
+        }
     })();
     function startTrainerBattle(id) {
         const t = TRAINERS[id];
@@ -7555,6 +7616,14 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
         selectedOpponentKeys = [...t.keys];
         selectedOpponentItemNames = [...t.items];
         selectedOpponentMegaVariants = {};
+        if (megaRuleEnabled) {
+            t.keys.forEach((key, i) => {
+                const mega = t.megas?.[key];
+                if (!mega) return;
+                selectedOpponentItemNames[i] = 'メガストーン';
+                if (mega.variant) selectedOpponentMegaVariants[key] = mega.variant;
+            });
+        }
         showDifficultySelection();
     }
 
@@ -9936,11 +10005,12 @@ card.addEventListener('mousemove', (e) => {
     }
 }
 function selectRandomOpponentAndItem() {
-        // まれにトレーナーが乱入する（レッド5%・グリーン5%）
+        // まれにトレーナーが乱入する（1人あたり5%）
         currentTrainer = null;
         const roll = Math.random();
-        if (roll < TRAINER_ENCOUNTER_RATE * 2) {
-            startTrainerBattle(roll < TRAINER_ENCOUNTER_RATE ? 'red' : 'green');
+        const trainerIds = Object.keys(TRAINERS);
+        if (roll < TRAINER_ENCOUNTER_RATE * trainerIds.length) {
+            startTrainerBattle(trainerIds[Math.floor(roll / TRAINER_ENCOUNTER_RATE)]);
             return;
         }
 
@@ -10223,7 +10293,7 @@ function startGame(difficultyLevel) {
     // 新しい試合なのでステルスロックをリセット
     playerStealthRock = false;
     opponentStealthRock = false;
-    playerSpikes = 0; opponentSpikes = 0; playerWish = null; opponentWish = null; playerFutureSight = null; opponentFutureSight = null;
+    playerSpikes = 0; opponentSpikes = 0; playerWish = null; opponentWish = null; playerFutureSight = null; opponentFutureSight = null; playerSafeguard = 0; opponentSafeguard = 0;
     gmaxDot = { player: [], opponent: [] };
 
     // ========================================================
@@ -13231,6 +13301,11 @@ gameOver =
         await showMessage(
             ` ${second.pokemon.name} は ひるんで うごけない！`
         );
+        if (second.pokemon.ability === 'ふくつのこころ' && second.pokemon.statStages.speed < 6) {
+            second.pokemon.statStages.speed++;
+            updateStatDisplay(second.pokemon, document.getElementById(second.pokemon === playerPokemon ? 'player-stat-display' : 'opponent-stat-display'));
+            await showMessage(`${second.pokemon.name} の ふくつのこころ！ すばやさが あがった！`);
+        }
     }
 }
 
@@ -13542,6 +13617,8 @@ function getAIDamage(move, attacker, defender) {
     let power =
         Number(move.power);
     if (move.name === "おはかまいり") power = getLastRespectsPower(attacker);
+    if (move.name === 'しおふき') power = Math.max(1, Math.floor(150 * attacker.currentHp / attacker.maxHp));
+    if (move.name === 'じたばた') { const r = Math.floor(48 * attacker.currentHp / attacker.maxHp); power = r <= 1 ? 200 : r <= 4 ? 150 : r <= 9 ? 100 : r <= 16 ? 80 : r <= 32 ? 40 : 20; }
     if (move.name === 'ジャイロボール') {
         power = Math.min(150, Math.floor(25 * getAIEffectiveStat(defender, 'speed') / getAIEffectiveStat(attacker, 'speed')) + 1);
     }
@@ -15666,6 +15743,8 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
     if (!isKnockOff || damage <= 0 || hitSubstitute || !itemName) return false;
     if (itemName === 'メガストーン' || Z_CRYSTAL_TYPES[itemName]) return false;
 
+    if (defender.ability === 'ねんちゃく') return false;
+
     // 持ち物の削除とメッセージ表示を同じ場所で実行する。
     defender.item = null;
     await showMessage(`${itemName} を はたきおとした！`);
@@ -17497,6 +17576,11 @@ if (move.name === 'ふきとばし') {
         return false;
     }
 
+    if (defender.ability === 'きゅうばん') {
+        await showMessage(`${defender.name} は きゅうばんで はりついている！`);
+        return false;
+    }
+
     // ダイマックスしている相手は、ふきとばせない
     if (defender.dynamaxActive) {
         await showMessage('しかし ダイマックスしていて ふきとばせなかった！');
@@ -18213,6 +18297,11 @@ if (
 // 技を使ったことによる自分の能力変化
 // みがわりに当たった場合でも発動する
 // ========================================================
+if (finalDamage > 0 && move.boostAll && Math.random() * 100 < move.boostAll) {
+    for (const stat of ['attack','defense','spAttack','spDefense','speed']) attacker.statStages[stat] = Math.min(6, attacker.statStages[stat] + 1);
+    updateStatDisplay(attacker, document.getElementById(attacker === playerPokemon ? 'player-stat-display' : 'opponent-stat-display'));
+    await showMessage(`${attacker.name} の すべての のうりょくが あがった！`);
+}
 if (finalDamage > 0 && move.recharge) {
     attacker.rechargeTurn = currentTurn + 1;
 }
@@ -18421,6 +18510,7 @@ if (
 // ============================================================
 if (
     move.name === 'ドラゴンテール' &&
+    defender.ability !== 'きゅうばん' &&
     finalDamage > 0 &&
     defender.currentHp > 0 &&
     !defender.dynamaxActive &&
@@ -18620,6 +18710,7 @@ if (!move?.isDynamaxMove) {
     // ランダム状態異常と通常の secondary.status で判定を統一する。
     function canInflictSecondaryStatus(target, status) {
         if (!target || target.status != null || !status) return false;
+        if ((target === playerPokemon && playerSafeguard) || (target === opponentPokemon && opponentSafeguard)) return false;
 
         const types = Array.isArray(target.types) ? target.types : [];
         const ability = target.ability;
@@ -18868,6 +18959,9 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
         if (pokemon && pokemon.ability === 'さいせいりょく' && pokemon.currentHp > 0) {
             pokemon.currentHp = Math.min(pokemon.maxHp, pokemon.currentHp + Math.floor(pokemon.maxHp / 3));
         }
+        if (pokemon?.ability === 'しぜんかいふく' && pokemon.currentHp > 0) pokemon.status = null;
+        if (pokemon?.embargoItem) { pokemon.item = pokemon.embargoItem; pokemon.embargoItem = null; }
+        if (pokemon) pokemon.aquaRing = false;
         if (pokemon) { pokemon.saltCured = false; pokemon.disabledMove = null; pokemon.flashFireBoost = false; pokemon.cursed = false; pokemon.yawnTurns = 0; pokemon.gmaxTrap = null; }
     }
 
@@ -18903,6 +18997,19 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
     }
 
     async function applyFutureSightEndOfTurn() {
+        // さしおさえ：5ターンで持ち物が使えるようになる
+        for (const mon of [...playerTeam, ...opponentTeam]) {
+            if (mon?.embargoItem && --mon.embargoTurns <= 0) { mon.item = mon.embargoItem; mon.embargoItem = null; }
+        }
+        // アクアリング：毎ターン 最大HPの1/16を回復
+        for (const mon of [playerPokemon, opponentPokemon]) {
+            if (!mon?.aquaRing || mon.currentHp <= 0 || mon.currentHp >= mon.maxHp) continue;
+            mon.currentHp = Math.min(mon.maxHp, mon.currentHp + Math.max(1, Math.floor(mon.maxHp / 16)));
+            updateHpBars();
+            await showMessage(`${mon.name} は アクアリングで かいふくした！`);
+        }
+        if (playerSafeguard > 0) playerSafeguard--;
+        if (opponentSafeguard > 0) opponentSafeguard--;
         for (const isPlayerSide of [true, false]) {
             const sight = isPlayerSide ? playerFutureSight : opponentFutureSight;
             if (!sight) continue;
@@ -19331,6 +19438,31 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
     }
 
     break;
+            case 'あまごい':
+                if (weather.strong || weather.type === 'rain') { message = 'しかし うまくきまらなかった！'; break; }
+                weather.type = 'rain'; weather.turns = getWeatherRockTurns(attacker, 'rain'); updateWeatherIndicator();
+                message = 'あめが ふりはじめた！'; break;
+            case 'まきびし': {
+                const toPlayer = attacker !== playerPokemon;
+                if ((toPlayer ? playerSpikes : opponentSpikes) >= 3) { message = 'しかし うまくきまらなかった！'; break; }
+                if (toPlayer) playerSpikes++; else opponentSpikes++;
+                message = toPlayer ? 'じぶんの あしもとに まきびしが ちらばった！' : 'あいての あしもとに まきびしが ちらばった！'; break;
+            }
+            case 'しんぴのまもり': {
+                const mine = attacker === playerPokemon;
+                if (mine ? playerSafeguard : opponentSafeguard) { message = 'しかし うまくきまらなかった！'; break; }
+                if (mine) playerSafeguard = 5; else opponentSafeguard = 5;
+                message = `${attacker.name} は しんぴのベールに つつまれた！`; break;
+            }
+            case 'アクアリング':
+                if (attacker.aquaRing) { message = 'しかし うまくきまらなかった！'; break; }
+                attacker.aquaRing = true; message = `${attacker.name} は みずのリングを まとった！`; break;
+            case 'さしおさえ': {
+                const held = defender.item;
+                if (!held || defender.embargoItem || held.name === 'メガストーン' || Z_CRYSTAL_TYPES[held.name]) { message = 'しかし うまくきまらなかった！'; break; }
+                defender.embargoItem = held; defender.embargoTurns = 5; defender.item = null;
+                message = `${defender.name} は さしおさえられて どうぐが つかえなくなった！`; break;
+            }
             case 'てっぺき': attacker.statStages.defense = Math.min(6, attacker.statStages.defense + 2); message = `${attacker.name} の ぼうぎょが ぐーんと あがった！`; break;
             case 'コットンガード': attacker.statStages.defense = Math.min(6, attacker.statStages.defense + 3); message = `${attacker.name} の ぼうぎょが ぐぐーんと あがった！`; break;
             case 'あやしいひかり':
@@ -19340,6 +19472,8 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
                 }
                 if (field?.type === 'misty' && isPokemonGrounded(defender)) {
                     message = `しかし ミストフィールドに まもられている！`;
+                } else if (defender === playerPokemon ? playerSafeguard : opponentSafeguard) {
+                    message = `しかし しんぴのまもりに まもられている！`;
                 } else if (defender.isConfused) {
                     message = `しかし ${defender.name} は すでに こんらんしている！`;
                 } else {
@@ -21398,6 +21532,7 @@ const critRates = [
 ];
 
 let isCrit =
+    defender.ability !== 'カブトアーマー' &&
     Math.random() <
     critRates[Math.min(critStage, 3)];
     const atkStageFix = (stage) =>
@@ -21580,6 +21715,8 @@ if (defender.ability === "わざわいのうつわ") {
             movePower = ballWeather === 'none' ? 50 : 100;
         }
         if (move.name === "おはかまいり") movePower = getLastRespectsPower(attacker);
+        if (move.name === 'しおふき') movePower = Math.max(1, Math.floor(150 * attacker.currentHp / attacker.maxHp));
+        if (move.name === 'じたばた') { const r = Math.floor(48 * attacker.currentHp / attacker.maxHp); movePower = r <= 1 ? 200 : r <= 4 ? 150 : r <= 9 ? 100 : r <= 16 ? 80 : r <= 32 ? 40 : 20; }
         // ジャイロボール：自分が遅いほど強い。威力 = 25 × 相手の素早さ ÷ 自分の素早さ + 1（最大150）
         if (move.name === 'ジャイロボール') {
             movePower = Math.min(150, Math.floor(25 * getAIEffectiveStat(defender, 'speed') / getAIEffectiveStat(attacker, 'speed')) + 1);
@@ -22691,6 +22828,7 @@ isBattleInProgress = false;
         opponentPokemon.ability !== "クリアボディ" &&
         opponentPokemon.ability !== "きもったま" &&
         opponentPokemon.ability !== "せいしんりょく" &&
+        opponentPokemon.ability !== "どんかん" &&
         !isFlowerVeilProtected(opponentPokemon)
     ) {
         await showMessage(`じぶんの ${playerPokemon.name} の いかく！`);
@@ -22709,6 +22847,7 @@ isBattleInProgress = false;
         playerPokemon.ability !== "クリアボディ" &&
         playerPokemon.ability !== "きもったま" &&
         playerPokemon.ability !== "せいしんりょく" &&
+        playerPokemon.ability !== "どんかん" &&
         !isFlowerVeilProtected(playerPokemon)
     ) {
         await showMessage(`あいて の ${opponentPokemon.name} の いかく！`);
