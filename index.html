@@ -22539,6 +22539,7 @@ isBattleInProgress = false;
             if (stat && !mon.entryBoostUsed) {
                 mon.entryBoostUsed = true;
                 mon.statStages[stat] = Math.min(6, mon.statStages[stat] + 1);
+                updateStatDisplay(mon, document.getElementById(`${s2}-stat-display`));
                 await showMessage(`${mon.name} の ${mon.ability}！ ${stat === 'attack' ? 'こうげき' : 'ぼうぎょ'}が あがった！`);
             }
             const w = { 'おわりのだいち': 'sun', 'はじまりのうみ': 'rain', 'デルタストリーム': 'none', 'ひひいろのこどう': 'sun' }[mon.ability];
