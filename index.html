@@ -3468,7 +3468,12 @@ document.getElementById("reset-no-button");
             label = `${DEX_BY_N.get(opp.dex).ja}好き`;
         }
         setDexImage(document.getElementById('vs-img-left'), me.dex, me.shiny);
-        setDexImage(document.getElementById('vs-img-right'), opp.dex, opp.shiny);
+        const rightImg = document.getElementById('vs-img-right');
+        const trainerIcon = !onlineMode && currentTrainer && TRAINERS[currentTrainer].iconUrl;
+        if (trainerIcon) {
+            rightImg.dataset.spriteRequestToken = 'trainer-icon';   // 前回の画像の差し替え処理を無効にする
+            rightImg.src = trainerIcon;
+        } else setDexImage(rightImg, opp.dex, opp.shiny);
         document.getElementById('vs-msg-text').textContent = `あいての ${label}が あらわれた！`;
         ov.style.display = 'flex';
         ov.classList.remove('vs-play'); void ov.offsetWidth; ov.classList.add('vs-play');
@@ -5694,6 +5699,8 @@ let playerFutureSight = null;   // みらいよち：その側の場に向けて
 let opponentFutureSight = null;
 let playerSafeguard = 0;           // しんぴのまもり：残りターン
 let opponentSafeguard = 0;
+let playerTailwind = 0;            // おいかぜ：残りターン
+let opponentTailwind = 0;
 
 let isBattleInProgress = false;
     let forcedSwitchPending = false;
@@ -5716,6 +5723,8 @@ let isBattleInProgress = false;
         でんき: 13, エスパー: 14, こおり: 15, ドラゴン: 16, あく: 17, フェアリー: 18
     };
     const ITEM_SPRITE_SLUGS = {
+        'ピントレンズ': 'scope-lens',
+        'フォーカスレンズ': 'zoom-lens', 'ひこうのジュエル': 'flying-gem',
         'でんきだま': 'light-ball',
         'きあいのタスキ': 'focus-sash',
         'こだわりハチマキ': 'choice-band',
@@ -7509,7 +7518,15 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
         daigo: { name: 'ダイゴ',   iconDex: 376, keys: [], items: [] },  // VS画面：メタグロス
         wataru:{ name: 'ワタル',   iconDex: 149, keys: [], items: [] },  // VS画面：カイリュー
         mikuri:{ name: 'ミクリ',   iconDex: 350, keys: [], items: [] },  // VS画面：ミロカロス
-        shirona:{ name: 'シロナ',  iconDex: 445, keys: [], items: [] }   // VS画面：ガブリアス
+        shirona:{ name: 'シロナ',  iconDex: 445, keys: [], items: [] },  // VS画面：ガブリアス
+        adeku: { name: 'アデク',   iconDex: 637, keys: [], items: [] },  // VS画面：ウルガモス
+        iris:  { name: 'アイリス', iconDex: 612, keys: [], items: [] },  // VS画面：オノノクス
+        karne: { name: 'カルネ',   iconDex: 282, keys: [], items: [] },  // VS画面：サーナイト
+        kukui: { name: 'ククイ博士', iconDex: 745, keys: [], items: [],   // VS画面：ルガルガン（たそがれのすがた）
+                 iconUrl: 'https://play.pokemonshowdown.com/sprites/gen5/lycanroc-dusk.png' },
+        dande: { name: 'ダンデ',   iconDex: 6,   keys: [], items: [], gmaxId: 'charizard',   // VS画面：キョダイマックスリザードン
+                 iconUrl: 'https://play.pokemonshowdown.com/sprites/gen5/charizard-gmax.png' },
+        omodaka: { name: 'オモダカ', iconDex: 970, keys: [], items: [] }   // VS画面：キラフロル
     };
     let currentTrainer = null;
     // トレーナーの「誰か」が出る確率の合計。人数を増やしても 10% のまま変えないこと（1人あたりは人数で均等割り）
@@ -7610,21 +7627,119 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
             const mv = pokemonBaseData[key].moves;
             mv.forEach((m, i) => { if (m.name === 'ギガインパクト') mv[i] = { ...m, recharge: true }; });
         }
+
+        Object.assign(newMoves, {
+            'さきどり': { name: 'さきどり', pp: 32, type: 'ノーマル', category: 'status', accuracy: 101 },
+            'アフロブレイク': { name: 'アフロブレイク', power: 120, pp: 24, type: 'ノーマル', category: 'physical', accuracy: 100, isContact: true },
+            'しっぺがえし': { name: 'しっぺがえし', power: 50, pp: 16, type: 'あく', category: 'physical', accuracy: 100, isContact: true },
+            'とける': { name: 'とける', pp: 64, type: 'どく', category: 'status', accuracy: 101, apiTarget: 'user', apiStatChanges: [{ stat: 'defense', change: 2 }] },
+            'もろはのずつき': { name: 'もろはのずつき', power: 150, pp: 8, type: 'いわ', category: 'physical', accuracy: 80, isContact: true },
+            'ハサミギロチン': { name: 'ハサミギロチン', power: 1, pp: 8, type: 'ノーマル', category: 'physical', accuracy: 30, isContact: true }
+        });
+
+        add('adeku', 'accelgor', 'アギルダー', ['むし'], [80,70,40,100,60,145], 'うるおいボディ', 'おくびょう', SPEC, 'きあいのタスキ', ['むしのさざめき','きあいだま','さきどり','エナジーボール']);
+        add('adeku', 'bouffalant', 'バッフロン', ['ノーマル'], [95,110,95,40,95,55], 'そうしょく', 'いじっぱり', PHYS, 'いのちのたま', ['アフロブレイク','メガホーン','じしん','ストーンエッジ']);
+        add('adeku', 'druddigon', 'クリムガン', ['ドラゴン'], [77,120,90,60,90,48], 'さめはだ', 'いじっぱり', [32,32,2,0,0,0], 'たつじんのおび', ['げきりん','ばかぢから','つじぎり','しっぺがえし']);
+        add('adeku', 'vanilluxe', 'バイバニラ', ['こおり'], [71,95,85,110,95,79], 'アイスボディ', 'ひかえめ', SPEC, 'ひかりのねんど', ['ふぶき','ラスターカノン','ひかりのかべ','とける']);
+        add('adeku', 'escavalier', 'シュバルゴ', ['むし','はがね'], [70,135,105,60,105,20], 'むしのしらせ', 'ゆうかん', [32,32,0,0,2,0], 'オボンの実', ['シザークロス','アイアンヘッド','つばめがえし','ギガインパクト']);
+        add('adeku', 'volcarona', 'ウルガモス', ['むし','ほのお'], [85,60,65,135,105,100], 'ほのおのからだ', 'ひかえめ', SPEC, 'ラムのみ', ['オーバーヒート','ちょうのまい','むしのさざめき','はかいこうせん']);
+
+        add('iris', 'hydreigon', 'サザンドラ', ['あく','ドラゴン'], [92,105,90,125,90,98], 'ふゆう', 'ひかえめ', SPEC, 'ものしりメガネ', ['りゅうのはどう','きあいだま','だいもんじ','なみのり']);
+        add('iris', 'aggron', 'ボスゴドラ', ['はがね','いわ'], [70,110,180,60,60,50], 'いしあたま', 'いじっぱり', [32,32,2,0,0,0], 'ちからのハチマキ', ['もろはのずつき','すてみタックル','ボディパージ','じしん']);
+        add('iris', 'salamence', 'ボーマンダ', ['ドラゴン','ひこう'], [95,135,80,110,80,100], 'いかく', 'むじゃき', [2,16,0,16,0,32], 'いのちのたま', ['りゅうせいぐん','だいもんじ','かみくだく','じしん']);
+        add('iris', 'lapras', 'ラプラス', ['みず','こおり'], [130,85,80,85,95,60], 'ちょすい', 'ひかえめ', [32,0,2,32,0,0], 'フォーカスレンズ', ['ハイドロポンプ','かみなり','ふぶき','うたう']);
+        add('iris', 'archeops', 'アーケオス', ['いわ','ひこう'], [75,140,65,112,65,110], 'よわき', 'ようき', PHYS, 'ひこうのジュエル', ['ストーンエッジ','ドラゴンクロー','アクロバット','がむしゃら']);
+        add('iris', 'haxorus', 'オノノクス', ['ドラゴン'], [76,147,90,60,70,97], 'かたやぶり', 'ようき', PHYS, 'きあいのタスキ', ['りゅうのまい','げきりん','じしん','ハサミギロチン']);
+        for (const key of [...TRAINERS.adeku.keys, ...TRAINERS.iris.keys]) {
+            const mv = pokemonBaseData[key].moves;
+            mv.forEach((m, i) => { if (m.name === 'ギガインパクト') mv[i] = { ...m, recharge: true }; });
+        }
+
+        Object.assign(newMoves, {
+            'アクセルロック': { name: 'アクセルロック', power: 40, pp: 32, type: 'いわ', category: 'physical', accuracy: 100, isContact: true, priority: 1 },
+            'ブレイククロー': { name: 'ブレイククロー', power: 75, pp: 16, type: 'ノーマル', category: 'physical', accuracy: 95, isContact: true, secondary: { chance: 50, effect: 'stat', stat: 'defense', stage: -1 } },
+            'おいかぜ': { name: 'おいかぜ', pp: 24, type: 'ひこう', category: 'status', accuracy: 101 },
+            'DDラリアット': { name: 'DDラリアット', power: 85, pp: 16, type: 'あく', category: 'physical', accuracy: 100, isContact: true },
+            'フライングプレス': { name: 'フライングプレス', power: 100, pp: 16, type: 'かくとう', category: 'physical', accuracy: 95, isContact: true },
+            'ハロウィン': { name: 'ハロウィン', pp: 32, type: 'ゴースト', category: 'status', accuracy: 100 }
+        });
+
+        add('karne', 'hawlucha', 'ルチャブル', ['かくとう','ひこう'], [78,92,75,74,63,118], 'じゅうなん', 'ようき', PHYS, 'オボンの実', ['つるぎのまい','フライングプレス','シザークロス','どくづき']);
+        add('karne', 'tyrantrum', 'ガチゴラス', ['いわ','ドラゴン'], [82,121,119,69,59,71], 'がんじょうあご', 'いじっぱり', PHYS, 'こだわりハチマキ', ['もろはのずつき','ドラゴンクロー','かみくだく','じしん']);
+        add('karne', 'aurorus', 'アマルルガ', ['いわ','こおり'], [123,77,72,99,92,58], 'フリーズスキン', 'ひかえめ', BULK, 'ひかりのねんど', ['ふぶき','かみなり','リフレクター','ひかりのかべ']);
+        add('karne', 'gourgeist', 'パンプジン', ['ゴースト','くさ'], [65,90,122,58,75,84], 'ものひろい', 'いじっぱり', [32,32,2,0,0,0], 'たべのこし', ['ゴーストダイブ','タネばくだん','かげうち','ハロウィン']);
+        add('karne', 'goodra', 'ヌメルゴン', ['ドラゴン'], [90,100,70,110,150,80], 'そうしょく', 'ひかえめ', BULK, 'たいきゅうチョッキ', ['りゅうのはどう','だいもんじ','きあいだま','だくりゅう']);
+        add('karne', 'gardevoir', 'サーナイト', ['エスパー','フェアリー'], [68,65,65,125,115,80], 'トレース', 'ひかえめ', SPEC, 'こだわりメガネ', ['サイコキネシス','ムーンフォース','10まんボルト','シャドーボール'], {});
+        // がんじょうあご の対象になる噛みつき技
+        for (const key of TRAINERS.karne.keys) {
+            const mv = pokemonBaseData[key].moves;
+            mv.forEach((m, i) => { if (m.name === 'かみくだく') mv[i] = { ...m, isburb: true }; });
+        }
+
+        add('kukui', 'lycanroc-dusk', 'ルガルガン', ['いわ'], [75,117,65,55,65,110], 'するどいめ', 'ようき', PHYS, 'きあいのタスキ', ['ストーンエッジ','ステルスロック','アクセルロック','かみくだく']);
+        add('kukui', 'braviary', 'ウォーグル', ['ノーマル','ひこう'], [100,123,75,57,75,80], 'するどいめ', 'いじっぱり', PHYS, 'ラムのみ', ['ブレイブバード','ブレイククロー','ふきとばし','おいかぜ']);
+        add('kukui', 'snorlax', 'カビゴン', ['ノーマル'], [160,110,65,65,110,30], 'あついしぼう', 'いじっぱり', [32,32,0,0,2,0], 'たべのこし', ['10まんばりき','のしかかり','かみくだく','ヘビーボンバー']);
+        add('kukui', 'ninetales-alola', 'キュウコン', ['こおり','フェアリー'], [73,67,75,81,100,109], 'ゆきがくれ', 'おくびょう', SPEC, 'たつじんのおび', ['ふぶき','マジカルシャイン','こおりのつぶて','しんぴのまもり']);
+        add('kukui', 'magnezone', 'ジバコイル', ['でんき','はがね'], [70,70,115,130,90,60], 'がんじょう', 'ひかえめ', BULK, 'じゃくてんほけん', ['10まんボルト','ラスターカノン','でんじは','ミラーコート']);
+        // ここから下の3匹は、対戦のたびに どれか1匹だけ選ばれる
+        add('kukui', 'incineroar', 'ガオガエン', ['ほのお','あく'], [95,115,90,80,90,60], 'もうか', 'いじっぱり', [32,32,0,0,2,0], 'いのちのたま', ['フレアドライブ','クロスチョップ','DDラリアット','げきりん'], { z: 'ほのおZ' });
+        add('kukui', 'primarina', 'アシレーヌ', ['みず','フェアリー'], [80,74,74,126,116,60], 'げきりゅう', 'ひかえめ', BULK, 'オボンの実', ['うたかたのアリア','ムーンフォース','ハイパーボイス','アクアジェット'], { z: 'みずZ' });
+        add('kukui', 'decidueye', 'ジュナイパー', ['くさ','ゴースト'], [78,107,75,100,100,70], 'しんりょく', 'いじっぱり', PHYS, 'たつじんのおび', ['リーフブレード','ブレイブバード','かげぬい','ふいうち'], { z: 'くさZ' });
+        TRAINERS.kukui.randomKeys = TRAINERS.kukui.keys.splice(-3);
+        TRAINERS.kukui.randomItems = TRAINERS.kukui.items.splice(-3);
+
+        Object.assign(newMoves, {
+            'ほのおのちかい': { name: 'ほのおのちかい', power: 80, pp: 16, type: 'ほのお', category: 'special', accuracy: 100 },
+            'ワイドブレイカー': { name: 'ワイドブレイカー', power: 60, pp: 24, type: 'ドラゴン', category: 'physical', accuracy: 100, isContact: true, secondary: { chance: 100, effect: 'stat', stat: 'attack', stage: -1 } },
+            'エレキボール': { name: 'エレキボール', power: 60, pp: 16, type: 'でんき', category: 'special', accuracy: 100 },
+            'いえき': { name: 'いえき', pp: 16, type: 'どく', category: 'status', accuracy: 100 },
+            'ルミナコリジョン': { name: 'ルミナコリジョン', power: 80, pp: 16, type: 'エスパー', category: 'special', accuracy: 100, secondary: { chance: 100, effect: 'stat', stat: 'spDefense', stage: -2 } },
+            'ニードルガード': { name: 'ニードルガード', pp: 16, type: 'くさ', category: 'status', accuracy: 101, priority: 4 },
+            'ゆきなだれ': { name: 'ゆきなだれ', power: 60, pp: 16, type: 'こおり', category: 'physical', accuracy: 100, isContact: true, priority: -4 },
+            'テラバースト': { name: 'テラバースト', power: 80, pp: 16, type: 'ノーマル', category: 'special', accuracy: 100 }
+        });
+        const FAST_MIX = [2, 32, 0, 0, 0, 32];
+
+        add('dande', 'charizard', 'リザードン', ['ほのお','ひこう'], [78,84,78,109,85,100], 'もうか', 'おくびょう', SPEC, 'ヨロギのみ', ['ほのおのちかい','りゅうのはどう','エアスラッシュ','おにび']);
+        add('dande', 'haxorus', 'オノノクス', ['ドラゴン'], [76,147,90,60,70,97], 'かたやぶり', 'せっかち', FAST_MIX, 'ピントレンズ', ['ワイドブレイカー','いわなだれ','にらみつける','バークアウト']);
+        add('dande', 'aegislash', 'ギルガルド', ['はがね','ゴースト'], [60,50,140,50,140,60], 'バトルスイッチ', 'のんき', [32,0,32,0,2,0], 'オボンの実', ['キングシールド','つるぎのまい','かげうち','アイアンヘッド']);
+        add('dande', 'mr-rime', 'バリコオル', ['こおり','エスパー'], [80,85,75,110,100,70], 'バリアフリー', 'れいせい', [2,0,32,0,32,0], 'ゴツゴツメット', ['ねこだまし','なまける','フリーズドライ','サイコキネシス']);
+        add('dande', 'seismitoad', 'ガマゲロゲ', ['みず','じめん'], [105,95,75,85,75,74], 'ちょすい', 'ひかえめ', BULK, 'しめったいわ', ['あまごい','ウェザーボール','マッドショット','いえき']);
+        // ここから下の3匹は、対戦のたびに どれか1匹だけ選ばれる
+        add('dande', 'rillaboom', 'ゴリランダー', ['くさ'], [100,125,90,60,70,85], 'しんりょく', 'ひかえめ', BULK, 'たいきゅうチョッキ', ['くさのちかい','だいちのちから','きあいだま','バークアウト']);
+        add('dande', 'cinderace', 'エースバーン', ['ほのお'], [80,116,75,65,75,119], 'リベロ', 'ひかえめ', SPEC, 'こだわりスカーフ', ['ほのおのちかい','シャドーボール','きあいだま','エレキボール']);
+        add('dande', 'inteleon', 'インテレオン', ['みず'], [70,85,65,125,65,120], 'げきりゅう', 'ひかえめ', SPEC, 'たつじんのおび', ['みずのちかい','シャドーボール','ふぶき','マッドショット']);
+        TRAINERS.dande.randomKeys = TRAINERS.dande.keys.splice(-3);
+        TRAINERS.dande.randomItems = TRAINERS.dande.items.splice(-3);
+
+        add('omodaka', 'glimmora', 'キラフロル', ['いわ','どく'], [83,55,90,130,81,86], 'どくげしょう', 'おくびょう', SPEC, 'きあいのタスキ', ['パワージェム','ヘドロウェーブ','だいちのちから','ひかりのかべ']);
+        add('omodaka', 'espathra', 'クエスパトラ', ['エスパー'], [95,60,60,101,60,105], 'びんじょう', 'おくびょう', SPEC, 'たべのこし', ['ルミナコリジョン','マジカルシャイン','シャドーボール','まもる']);
+        add('omodaka', 'chesnaught', 'ブリガロン', ['くさ','かくとう'], [88,107,122,74,75,64], 'ぼうだん', 'わんぱく', [32,2,32,0,0,0], 'オボンの実', ['ニードルガード','やどりぎのタネ','ドレインパンチ','ビルドアップ']);
+        add('omodaka', 'avalugg', 'クレベース', ['こおり'], [95,117,184,44,46,28], 'マイペース', 'わんぱく', [32,2,32,0,0,0], 'ゴツゴツメット', ['ゆきなだれ','ヘビーボンバー','じしん','ボディプレス']);
+        add('omodaka', 'dragapult', 'ドラパルト', ['ドラゴン','ゴースト'], [88,120,75,100,75,142], 'クリアボディ', 'むじゃき', [2,16,0,16,0,32], 'いのちのたま', ['ドラゴンアロー','ふいうち','10まんボルト','シャドーボール']);
+        add('omodaka', 'kingambit', 'ドドゲザン', ['あく','はがね'], [100,135,120,60,85,50], 'そうだいしょう', 'いじっぱり', [32,32,0,0,2,0], 'ラムのみ', ['アイアンヘッド','ドゲザン','テラバースト','ストーンエッジ']);
     })();
     function startTrainerBattle(id) {
         const t = TRAINERS[id];
         currentTrainer = id;
         selectedOpponentKeys = [...t.keys];
         selectedOpponentItemNames = [...t.items];
-        selectedOpponentMegaVariants = {};
-        if (megaRuleEnabled) {
-            t.keys.forEach((key, i) => {
-                const mega = t.megas?.[key];
-                if (!mega) return;
-                selectedOpponentItemNames[i] = 'メガストーン';
-                if (mega.variant) selectedOpponentMegaVariants[key] = mega.variant;
-            });
+        if (t.randomKeys) {
+            const r = Math.floor(Math.random() * t.randomKeys.length);
+            selectedOpponentKeys.push(t.randomKeys[r]);
+            selectedOpponentItemNames.push(t.randomItems[r]);
         }
+        selectedOpponentMegaVariants = {};
+        selectedOpponentKeys.forEach((key, i) => {
+            const special = t.megas?.[key];
+            if (!special) return;
+            if (special.z) {
+                if (zRuleEnabled) selectedOpponentItemNames[i] = special.z;
+            } else if (megaRuleEnabled) {
+                selectedOpponentItemNames[i] = 'メガストーン';
+                if (special.variant) selectedOpponentMegaVariants[key] = special.variant;
+            }
+        });
         showDifficultySelection();
     }
 
@@ -7667,6 +7782,8 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
     customApplyOverrides();
 
 const MEGA_DATA = {
+    "サーナイト": { stone: "メガストーン", form: { name: "メガサーナイト", types: ["エスパー","フェアリー"], ability: "フェアリースキン", baseAttack: 85, baseDefense: 65, baseSpAttack: 165, baseSpDefense: 135, baseSpeed: 100,
+        spriteFront: "https://play.pokemonshowdown.com/sprites/gen5/gardevoir-mega.png", spriteBack: "https://play.pokemonshowdown.com/sprites/gen5-back/gardevoir-mega.png" } },
     "日食ネクロズマ": { stone: "ウルトラネクロZ", form: { name: "ウルトラネクロズマ", types: ["エスパー","ドラゴン"], ability: "ブレインフォース", baseAttack: 167, baseDefense: 97, baseSpAttack: 167, baseSpDefense: 97, baseSpeed: 129,
         spriteFront: "https://play.pokemonshowdown.com/sprites/gen5/necrozma-ultra.png", spriteBack: "https://play.pokemonshowdown.com/sprites/gen5-back/necrozma-ultra.png" } },
     "月食ネクロズマ": { stone: "ウルトラネクロZ", form: { name: "ウルトラネクロズマ", types: ["エスパー","ドラゴン"], ability: "ブレインフォース", baseAttack: 167, baseDefense: 97, baseSpAttack: 167, baseSpDefense: 97, baseSpeed: 129,
@@ -10294,7 +10411,7 @@ function startGame(difficultyLevel) {
     // 新しい試合なのでステルスロックをリセット
     playerStealthRock = false;
     opponentStealthRock = false;
-    playerSpikes = 0; opponentSpikes = 0; playerWish = null; opponentWish = null; playerFutureSight = null; opponentFutureSight = null; playerSafeguard = 0; opponentSafeguard = 0;
+    playerSpikes = 0; opponentSpikes = 0; playerWish = null; opponentWish = null; playerFutureSight = null; opponentFutureSight = null; playerSafeguard = 0; opponentSafeguard = 0; playerTailwind = 0; opponentTailwind = 0;
     gmaxDot = { player: [], opponent: [] };
 
     // ========================================================
@@ -12927,10 +13044,14 @@ if (difficulty === "online" && onlineRole === "host") {
 if (dynamaxRuleEnabled && difficulty !== "online" && !opponentSwitched && !opponentPokemon.dynamaxUsed && !opponentPokemon.dynamaxActive) {
     // V12.1: 盤面評価で「今使うのが一番得か」を判断する。判断できない時だけ従来の確率に戻す。
     let v12Dyna;
+    // ダンデは リザードンが場に出たら必ずキョダイマックス（ほかのポケモンには使わない）
+    const signatureId = currentTrainer ? TRAINERS[currentTrainer].gmaxId : null;
     if (difficulty !== 'easy' && window.AI_V12 && typeof window.AI_V12.shouldDynamax === 'function') {
         try { v12Dyna = window.AI_V12.shouldDynamax(); } catch (e) { console.warn('[AI V12] dynamax', e); }
     }
-    if (typeof v12Dyna === 'boolean') {
+    if (signatureId) {
+        if (opponentPokemon.id === signatureId) opponentPokemon.pendingDynamax = true;
+    } else if (typeof v12Dyna === 'boolean') {
         if (v12Dyna) opponentPokemon.pendingDynamax = true;
     } else {
         const aiDynamaxChance = difficulty === 'hard' ? 0.30 : difficulty === 'normal' ? 0.12 : 0;
@@ -13227,6 +13348,14 @@ if (opponentSwitched) {
                 : playerMove
     };
 
+    // しっぺがえし・フォーカスレンズ・さきどり用に、行動順と相手の技を控える
+    const secondHpBefore = second.pokemon.currentHp;
+    first.pokemon.hitThisTurn = false;
+    first.pokemon.movesSecond = false;
+    first.pokemon.foeMove = second.move;
+    second.pokemon.movesSecond = true;
+    second.pokemon.foeMove = null;
+
     gameOver =
         await handleAttack(
             first.pokemon,
@@ -13239,6 +13368,8 @@ if (opponentSwitched) {
         await resumeInputAfterAbortedRound();
         return;
     }
+
+    second.pokemon.hitThisTurn = second.pokemon.currentHp < secondHpBefore;
 
     // ダイマックス中はひるまない
     if (second.pokemon.dynamaxActive) second.pokemon.isFlinched = false;
@@ -13618,6 +13749,10 @@ function getAIDamage(move, attacker, defender) {
     let power =
         Number(move.power);
     if (move.name === "おはかまいり") power = getLastRespectsPower(attacker);
+    if (move.name === 'エレキボール') { const r = getPokemonSpeed(attacker) / Math.max(1, getPokemonSpeed(defender)); power = r >= 4 ? 150 : r >= 3 ? 120 : r >= 2 ? 80 : r >= 1 ? 60 : 40; }
+    if (move.name === 'ゆきなだれ' && attacker.movesSecond && attacker.foeMove === null && attacker.hitThisTurn) power *= 2;
+    if (move.name === 'しっぺがえし' && attacker.movesSecond) power *= 2;
+    if (move.name === 'アクロバット' && (!attacker.item || attacker.item.used)) power *= 2;
     if (move.name === 'しおふき') power = Math.max(1, Math.floor(150 * attacker.currentHp / attacker.maxHp));
     if (move.name === 'じたばた') { const r = Math.floor(48 * attacker.currentHp / attacker.maxHp); power = r <= 1 ? 200 : r <= 4 ? 150 : r <= 9 ? 100 : r <= 16 ? 80 : r <= 32 ? 40 : 20; }
     if (move.name === 'ジャイロボール') {
@@ -14346,7 +14481,7 @@ function getAIRecoilPenalty(
 ) {
 
     const recoilMoves = [
-        "フレアドライブ",
+        "フレアドライブ", "アフロブレイク",
         "ワイルドボルト",
         "ブレイブバード",
         "もろはのずつき",
@@ -15986,6 +16121,32 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
             await showMessage(`${getShownName(defender)} には\nあたらなかった！`);
             return false;
         }
+        if (attacker && move && move.name === 'テラバースト') {
+            move = { ...move, type: attacker.teraActive ? attacker.teraType : 'ノーマル', category: attacker.attack >= attacker.spAttack ? 'physical' : 'special' };
+        }
+        // ニードルガード：触れた相手に最大HPの1/8ダメージ
+        if (attacker && defender && move && move.isContact && move.category !== 'status' && defender.isProtected && defender.isSpikyGuard) {
+            attacker.currentHp = Math.max(0, attacker.currentHp - Math.floor(attacker.maxHp / 8));
+            updateHpBars();
+            await showMessage(`${getShownName(attacker)} は ニードルガードで きずついた！`);
+            if (attacker.currentHp <= 0) return await checkFainted(attacker, attacker === playerPokemon);
+        }
+        // ぼうだん：弾や爆弾の技を受けない
+        if (attacker && defender && move && attacker !== defender && defender.ability === 'ぼうだん' && attacker.ability !== 'かたやぶり'
+            && ['シャドーボール','きあいだま','エナジーボール','ヘドロばくだん','エレキボール','ウェザーボール','はどうだん','タネばくだん','かえんボール','かふんだんご'].includes(move.name)) {
+            await showMessage(`${getShownName(attacker)} の ${move.name}！`);
+            await showMessage(`${defender.name} は ぼうだんで ふせいだ！`);
+            return false;
+        }
+        if (attacker && move && move.name === 'さきどり') {
+            const foe = attacker.foeMove;
+            await showMessage(`${getShownName(attacker)} の さきどり！`);
+            if (!foe || foe.category === 'status' || !(foe.power > 1)) {
+                await showMessage('しかし うまくきまらなかった！');
+                return false;
+            }
+            move = { ...foe, power: Math.floor(foe.power * 1.5), currentPp: 1 };
+        }
         if (attacker && move && move.name === 'みらいよち') {
             attacker.lastUsedMoveName = move.name;
             attacker.revealedMoveNames = attacker.revealedMoveNames || [];
@@ -16000,7 +16161,7 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
             }
             return false;
         }
-        if (attacker) attacker.stellarCurrentMove = null;
+        if (attacker) { attacker.stellarCurrentMove = null; attacker.isSpikyGuard = false; }
         // 使った技を記録（相手ポケモンのホバー表示用）
         if (attacker && move) {
             const realName = move.originalMoveName || move.name;
@@ -16091,6 +16252,12 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
             attacker.ability !== 'スカイスキン' && getItemMoveTypes(move).includes('ノーマル')) {
             attacker.item.used = true;
             await showMessage(`${attacker.name} の ノーマルジュエルが ノーマルタイプの 威力を 高めた！`);
+        }
+
+        // ひこうのジュエル：1回使うとなくなる
+        if (isDamaging && dealt > 0 && attacker.item?.name === 'ひこうのジュエル' && !attacker.item.used && getItemMoveTypes(move).includes('ひこう')) {
+            attacker.item.used = true;
+            await showMessage(`${attacker.name} の ひこうのジュエルが ひこうタイプの 威力を 高めた！`);
         }
 
         // いのちのたま：反動
@@ -16438,7 +16605,7 @@ if (defender.currentHp <= 0) {
     // 反動技は、相手を倒した場合でも反動を受ける
     // ========================================================
     const recoilMoves = [
-        "フレアドライブ",
+        "フレアドライブ", "アフロブレイク",
         "ワイルドボルト",
         "ブレイブバード",
         "もろはのずつき",
@@ -16450,7 +16617,7 @@ if (defender.currentHp <= 0) {
 
     if (
         recoilMoves.includes(move.name) &&
-        attacker.ability !== "マジックガード"
+        attacker.ability !== "マジックガード" && attacker.ability !== 'いしあたま'
     ) {
         // 相手が使った場合は、実際に減ったHP(実数値)の1/3
         const recoilBaseMulti =
@@ -16458,7 +16625,7 @@ if (defender.currentHp <= 0) {
                 ? Math.max(0, hpBeforeMulti - defender.currentHp)
                 : damage;
         const recoilDamage =
-            Math.floor(recoilBaseMulti / 3);
+            Math.floor(recoilBaseMulti / (move.name === "もろはのずつき" ? 2 : move.name === "アフロブレイク" ? 4 : 3));
 
         if (recoilDamage > 0) {
 
@@ -17514,6 +17681,24 @@ return await checkFainted(
 }
 
 // ============================================================
+// ハサミギロチン（一撃必殺）
+// ============================================================
+if (move.name === "ハサミギロチン") {
+    await showMessage(`${attacker.name} の ハサミギロチン！`);
+    if (Math.random() * 100 >= move.accuracy) { await showMessage('しかし こうげきは はずれた！'); return false; }
+    const defTypes = defender.teraActive && defender.teraType !== 'ステラ' ? [defender.teraType] : defender.types;
+    if (defTypes.includes('ゴースト') || defender.dynamaxActive || (defender.ability === 'がんじょう' && attacker.ability !== 'かたやぶり')) {
+        await showMessage(`しかし ${defender.name} には きかなかった！`);
+        return false;
+    }
+    if (defender.hasSubstitute) { defender.hasSubstitute = false; defender.substituteHp = 0; await showMessage('みがわりは こわれてしまった！'); return false; }
+    defender.currentHp = 0;
+    updateHpBars();
+    await showMessage('いちげき ひっさつ！');
+    return await checkFainted(defender, defender === playerPokemon, attacker);
+}
+
+// ============================================================
 // ぜったいれいど
 // ============================================================
 if (move.name === "ぜったいれいど") {
@@ -17684,6 +17869,7 @@ if (move.category === 'status') {
 
         function getActualAccuracy(attacker, defender, move) {
     let acc = move.accuracy;
+    if (attacker.item?.name === 'フォーカスレンズ' && attacker.movesSecond && acc <= 100) acc *= 1.2;
     if (acc === undefined || acc === null) return 101;
 
     // けむりだま × げいげきスコープ
@@ -18143,15 +18329,15 @@ for(let hit = 0; hit < hitCount; hit++){
     // 相手を倒してこのループを抜ける場合、下の通常反動処理に到達しないため、
     // ここで反動技の反動を適用する。
     const recoilMovesOnFaint = [
-        "フレアドライブ", "ワイルドボルト", "ブレイブバード",
+        "フレアドライブ", "アフロブレイク", "ワイルドボルト", "ブレイブバード",
         "もろはのずつき", "すてみタックル", "ボルテッカー", "ウェーブタックル", "ウッドハンマー"
     ];
-    if (recoilMovesOnFaint.includes(move.name) && attacker.ability !== "マジックガード") {
+    if (recoilMovesOnFaint.includes(move.name) && attacker.ability !== "マジックガード" && attacker.ability !== 'いしあたま') {
         // 相手が使った場合は、実際に減ったHP(実数値)の1/3
         const recoilBaseOnFaint = attacker === opponentPokemon
             ? Math.max(0, hpBeforeHit - defender.currentHp)
             : currentDamage;
-        const recoilDamageOnFaint = Math.floor(recoilBaseOnFaint / (move.name === "もろはのずつき" ? 2 : 3));
+        const recoilDamageOnFaint = Math.floor(recoilBaseOnFaint / (move.name === "もろはのずつき" ? 2 : move.name === "アフロブレイク" ? 4 : 3));
         if (recoilDamageOnFaint > 0) {
             await showMessage(`${attacker.name} は はんどうで ダメージを うけた！`);
             attacker.currentHp = Math.max(0, attacker.currentHp - recoilDamageOnFaint);
@@ -18210,7 +18396,7 @@ for(let hit = 0; hit < hitCount; hit++){
 // 相手を倒した場合も必ず反動を受ける
 // ========================================================
 const recoilMoves = [
-    "フレアドライブ",
+    "フレアドライブ", "アフロブレイク",
     "ワイルドボルト",
     "ブレイブバード",
     "もろはのずつき",
@@ -18222,13 +18408,13 @@ const recoilMoves = [
 
 if (
     recoilMoves.includes(move.name) &&
-    attacker.ability !== "マジックガード"
+    attacker.ability !== "マジックガード" && attacker.ability !== 'いしあたま'
 ) {
     // 相手が使った場合は、実際に減ったHP(実数値)の1/3
     const recoilBase = attacker === opponentPokemon
         ? Math.max(0, hpBeforeHit - defender.currentHp)
         : currentDamage;
-    const recoilDamage = Math.floor(recoilBase / (move.name === "もろはのずつき" ? 2 : 3));
+    const recoilDamage = Math.floor(recoilBase / (move.name === "もろはのずつき" ? 2 : move.name === "アフロブレイク" ? 4 : 3));
 
     if (recoilDamage > 0) {
         await showMessage(
@@ -18963,6 +19149,9 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
         if (pokemon?.ability === 'しぜんかいふく' && pokemon.currentHp > 0) pokemon.status = null;
         if (pokemon?.embargoItem) { pokemon.item = pokemon.embargoItem; pokemon.embargoItem = null; }
         if (pokemon) pokemon.aquaRing = false;
+        if (pokemon?.suppressedAbility) { pokemon.ability = pokemon.suppressedAbility; pokemon.suppressedAbility = null; }
+        if (pokemon?.typesBeforeHalloween) { pokemon.types = pokemon.typesBeforeHalloween; pokemon.typesBeforeHalloween = null; }
+        if (pokemon?.tracedFrom && !pokemon.megaEvolved) { pokemon.ability = pokemon.tracedFrom; pokemon.tracedFrom = null; }
         if (pokemon) { pokemon.saltCured = false; pokemon.disabledMove = null; pokemon.flashFireBoost = false; pokemon.cursed = false; pokemon.yawnTurns = 0; pokemon.gmaxTrap = null; }
     }
 
@@ -18998,6 +19187,14 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
     }
 
     async function applyFutureSightEndOfTurn() {
+        for (const mon of [...playerTeam, ...opponentTeam]) if (mon) { mon.movesSecond = false; mon.foeMove = null; }
+        // うるおいボディ：雨なら ターンの終わりに 状態異常が治る
+        for (const mon of [playerPokemon, opponentPokemon]) {
+            if (mon?.ability === 'うるおいボディ' && mon.status && mon.currentHp > 0 && weather.type === 'rain') {
+                mon.status = null; updateHpBars();
+                await showMessage(`${mon.name} は うるおいボディで じょうたいが なおった！`);
+            }
+        }
         // さしおさえ：5ターンで持ち物が使えるようになる
         for (const mon of [...playerTeam, ...opponentTeam]) {
             if (mon?.embargoItem && --mon.embargoTurns <= 0) { mon.item = mon.embargoItem; mon.embargoItem = null; }
@@ -19011,6 +19208,8 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
         }
         if (playerSafeguard > 0) playerSafeguard--;
         if (opponentSafeguard > 0) opponentSafeguard--;
+        if (playerTailwind > 0) playerTailwind--;
+        if (opponentTailwind > 0) opponentTailwind--;
         for (const isPlayerSide of [true, false]) {
             const sight = isPlayerSide ? playerFutureSight : opponentFutureSight;
             if (!sight) continue;
@@ -19464,6 +19663,26 @@ if (move.name === "ミイラしばり" && defender.currentHp > 0) {
                 defender.embargoItem = held; defender.embargoTurns = 5; defender.item = null;
                 message = `${defender.name} は さしおさえられて どうぐが つかえなくなった！`; break;
             }
+            case 'おいかぜ': {
+                const mine = attacker === playerPokemon;
+                if (mine ? playerTailwind : opponentTailwind) { message = 'しかし うまくきまらなかった！'; break; }
+                if (mine) playerTailwind = 4; else opponentTailwind = 4;
+                message = `${attacker.name} の うしろから おいかぜが ふきはじめた！`; break;
+            }
+            case 'ハロウィン':
+                if (defender.types.includes('ゴースト')) { message = 'しかし うまくきまらなかった！'; break; }
+                defender.typesBeforeHalloween = defender.types;
+                defender.types = [...defender.types, 'ゴースト'];
+                message = `${defender.name} に ゴーストタイプが ついかされた！`; break;
+            case 'いえき':
+                if (!defender.ability || defender.ability === 'バトルスイッチ') { message = 'しかし うまくきまらなかった！'; break; }
+                defender.suppressedAbility = defender.ability; defender.ability = '';
+                message = `${defender.name} の とくせいが きえた！`; break;
+            case 'ニードルガード':
+                if (attacker.protectUsed && Math.random() >= 1/3) { attacker.isProtected = false; message = 'しかし しっぱいした！'; }
+                else { attacker.isProtected = true; attacker.isSpikyGuard = true; attacker.isKingShield = false; message = `${attacker.name} は まもりの たいせいに はいった！`; }
+                attacker.protectUsed = attacker.isProtected;
+                break;
             case 'てっぺき': attacker.statStages.defense = Math.min(6, attacker.statStages.defense + 2); message = `${attacker.name} の ぼうぎょが ぐーんと あがった！`; break;
             case 'コットンガード': attacker.statStages.defense = Math.min(6, attacker.statStages.defense + 3); message = `${attacker.name} の ぼうぎょが ぐぐーんと あがった！`; break;
             case 'あやしいひかり':
@@ -21406,6 +21625,7 @@ function chooseBestOpponentSwitch() {
         if (pokemon.item && pokemon.item.name === 'こだわりスカーフ') {
             speed *= 1.5;
         }
+        if ((pokemon === playerPokemon && playerTailwind) || (pokemon === opponentPokemon && opponentTailwind)) speed *= 2;
         return speed;
     }
 
@@ -21523,7 +21743,7 @@ function calculateDamageCore(move, attacker, defender) {
     let effectivenessMessage = '';
     let powerMessage = '';   // 威力が2倍になったときの専用メッセージ
     const level = 50;
-    const critStage = move.critPriority || 0;
+    const critStage = (move.critPriority || 0) + (attacker.item?.name === 'ピントレンズ' ? 1 : 0);
 
 const critRates = [
     1 / 24, // 通常
@@ -21586,6 +21806,11 @@ const defStageFix = (stage) =>
             const waterAbsorbHeal = Math.min(defender.maxHp - defender.currentHp, Math.floor(defender.maxHp / 4));
             defender.currentHp += waterAbsorbHeal;
             return { damage: 0, effectivenessMessage: waterAbsorbHeal > 0 ? `${defender.name} の ちょすい！\nHPを かいふくした！` : `${defender.name} の ちょすい！\nこうかが ないようだ…` };
+        }
+        if (defender.ability === 'そうしょく' && attackTypes.includes('くさ')) {
+            defender.statStages.attack = Math.min(6, defender.statStages.attack + 1);
+            updateStatDisplay(defender, document.getElementById(defender === playerPokemon ? 'player-stat-display' : 'opponent-stat-display'));
+            return { damage: 0, effectivenessMessage: `${defender.name} の そうしょく！\nこうげきが あがった！` };
         }
         // もらいび：ほのお技を受けない。自分のほのお技の威力が1.5倍になる
         if (defender.ability === 'もらいび' && attackTypes.includes('ほのお')) {
@@ -21716,6 +21941,10 @@ if (defender.ability === "わざわいのうつわ") {
             movePower = ballWeather === 'none' ? 50 : 100;
         }
         if (move.name === "おはかまいり") movePower = getLastRespectsPower(attacker);
+        if (move.name === 'エレキボール') { const r = getPokemonSpeed(attacker) / Math.max(1, getPokemonSpeed(defender)); movePower = r >= 4 ? 150 : r >= 3 ? 120 : r >= 2 ? 80 : r >= 1 ? 60 : 40; }
+        if (move.name === 'ゆきなだれ' && attacker.movesSecond && attacker.foeMove === null && attacker.hitThisTurn) movePower *= 2;
+        if (move.name === 'しっぺがえし' && attacker.movesSecond) movePower *= 2;
+        if (move.name === 'アクロバット' && (!attacker.item || attacker.item.used)) movePower *= 2;
         if (move.name === 'しおふき') movePower = Math.max(1, Math.floor(150 * attacker.currentHp / attacker.maxHp));
         if (move.name === 'じたばた') { const r = Math.floor(48 * attacker.currentHp / attacker.maxHp); movePower = r <= 1 ? 200 : r <= 4 ? 150 : r <= 9 ? 100 : r <= 16 ? 80 : r <= 32 ? 40 : 20; }
         // ジャイロボール：自分が遅いほど強い。威力 = 25 × 相手の素早さ ÷ 自分の素早さ + 1（最大150）
@@ -21749,6 +21978,8 @@ if (defender.ability === "わざわいのうつわ") {
 }
         if ((attacker.ability === 'もうか' && attacker.currentHp / attacker.maxHp <= 1/3 && attackTypes.includes('ほのお')) || (attacker.ability === 'げきりゅう' && attacker.currentHp / attacker.maxHp <= 1/3 && attackTypes.includes('みず')) || (attacker.ability === 'しんりょく' && attacker.currentHp / attacker.maxHp <= 1/3 && attackTypes.includes('くさ')) || (attacker.ability === 'むしのしらせ' && attacker.currentHp / attacker.maxHp <= 1/3 && attackTypes.includes('むし'))) movePower *= 1.5;
         if (attacker.ability === 'テクニシャン' && move.power <= 60) movePower *= 1.5;
+        if (attacker.ability === 'よわき' && attacker.currentHp * 2 <= attacker.maxHp) movePower *= 0.5;
+        if (attacker.item?.name === 'ひこうのジュエル' && !attacker.item.used && move.category !== 'status' && attackTypes.includes('ひこう')) movePower *= 1.3;
         if (attacker.item && attacker.item.name === 'こだわりハチマキ' && move.category === 'physical') movePower *= 1.5;
         if (attacker.item?.name === 'でんきだま' && attacker.id === 'pikachu' && move.category !== 'status') movePower *= 2;
         if (attacker.item && attacker.item.name === 'こだわりメガネ' && move.category === 'special') movePower *= 1.5;
@@ -21877,7 +22108,7 @@ const typeMultiplier = attackTypes.reduce((moveMultiplier, attackingType) => {
         const multiplier = move.name === "フリーズドライ" && attackingType === "こおり" && defendingType === "みず"
             ? 2
             : (typeChart[attackingType]?.[defendingType] ?? 1);
-        return defMultiplier * multiplier;
+        return defMultiplier * multiplier * (move.name === 'フライングプレス' ? (typeChart['ひこう']?.[defendingType] ?? 1) : 1);
     }, 1);
     return moveMultiplier * againstDefender;
 }, 1);
@@ -22716,6 +22947,15 @@ isBattleInProgress = false;
     }
 
     async function handleAbilityEffectsOnEntryCore(side = "both") {
+    for (const s2 of (side === 'both' ? ['player', 'opponent'] : [side])) {
+        const mon = s2 === 'player' ? playerPokemon : opponentPokemon;
+        const foe = s2 === 'player' ? opponentPokemon : playerPokemon;
+        if (mon?.ability === 'トレース' && foe?.ability && foe.ability !== 'トレース') {
+            mon.tracedFrom = 'トレース';
+            mon.ability = foe.ability;
+            await showMessage(`${mon.name} は ${foe.name} の ${foe.ability}を トレースした！`);
+        }
+    }
     // 「場に出たとき」の特性は、実際に今回出てきた側だけ発動する。
     // これにより、相手が交代したときに自分の「いかく」などがもう一度発動するのを防ぐ。
     const playerEntered = side === "player" || side === "both";
