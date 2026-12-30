@@ -1853,7 +1853,6 @@ const LEGEND_ITEMS = {
     'こころのしずく': [['ラティアス','ラティオス'], 'エスパー・ドラゴン技の威力が1.2倍になる', {}]
 };
 const ownsLegendItem = (item, name) => !!EXCLUSIVE_Z[item]?.[0].includes(name) || [].concat(LEGEND_ITEMS[item]?.[0]).includes(name) || (item === 'ウルトラネクロZ' && name === '月食ネクロズマ');
-const isUltraReady = p => p?.item?.name === 'ウルトラネクロZ' && ['日食ネクロズマ','月食ネクロズマ'].includes(p.name) && zRuleEnabled;
 const LEGEND_BOOST_TYPES = {
     'ディアルガ': [['だいこんごうだま','こんごうだま'], ['はがね','ドラゴン']],
     'パルキア': [['だいしらたま','しらたま'], ['みず','ドラゴン']],
@@ -5566,6 +5565,8 @@ let selectedOpponentItemName;
     let sublegendAllowed = safeStorage.getItem('sublegendAllowed') !== 'false';
 
     let zRuleEnabled = safeStorage.getItem('zRuleEnabled') !== 'false';
+    // zRuleEnabled を参照するので、その宣言と同じスコープに置く（外に置くと「たたかう」で止まる）
+    const isUltraReady = p => p?.item?.name === 'ウルトラネクロZ' && ['日食ネクロズマ','月食ネクロズマ'].includes(p.name) && zRuleEnabled;
     let megaRuleEnabled = safeStorage.getItem('megaRuleEnabled') !== 'false';
     function isPokemonAllowed(key) {
         const name = String(pokemonBaseData[key]?.name || '');
