@@ -7512,7 +7512,8 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
         shirona:{ name: 'シロナ',  iconDex: 445, keys: [], items: [] }   // VS画面：ガブリアス
     };
     let currentTrainer = null;
-    const TRAINER_ENCOUNTER_RATE = 0.05;   // 1人あたりの出現率（0.05 = 5%）
+    // トレーナーの「誰か」が出る確率の合計。人数を増やしても 10% のまま変えないこと（1人あたりは人数で均等割り）
+    const TRAINER_ENCOUNTER_TOTAL_RATE = 0.10;
     (function setupTrainerParties() {
         const newMoves = {
             'ほっぺすりすり': { name: 'ほっぺすりすり', power: 20, pp: 32, type: 'でんき', category: 'physical', accuracy: 100, isContact: true, secondary: { chance: 100, effect: 'status', status: 'paralyze' } },
@@ -10005,12 +10006,12 @@ card.addEventListener('mousemove', (e) => {
     }
 }
 function selectRandomOpponentAndItem() {
-        // まれにトレーナーが乱入する（1人あたり5%）
+        // まれにトレーナーが乱入する（全員あわせて10%）
         currentTrainer = null;
         const roll = Math.random();
         const trainerIds = Object.keys(TRAINERS);
-        if (roll < TRAINER_ENCOUNTER_RATE * trainerIds.length) {
-            startTrainerBattle(trainerIds[Math.floor(roll / TRAINER_ENCOUNTER_RATE)]);
+        if (roll < TRAINER_ENCOUNTER_TOTAL_RATE) {
+            startTrainerBattle(trainerIds[Math.floor(roll / TRAINER_ENCOUNTER_TOTAL_RATE * trainerIds.length)]);
             return;
         }
 
