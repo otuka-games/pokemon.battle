@@ -8477,6 +8477,32 @@ const MEGA_VARIANTS = {
         }
     ]
 };
+// HPが変わらない姿には HPの種族値が書かれていないので、元の値を補う（詳細パッチで undefined になるのを防ぐ）
+for (const [name, data] of Object.entries(MEGA_DATA)) {
+    const base = Object.values(pokemonBaseData).find(p => p.name === name);
+    for (const form of [data.form, data.ashForm?.form]) if (form && base) form.baseHp ??= base.baseHp;
+}
+// メガミュウツー（X＝物理型 / Y＝特殊型）
+(function addMegaMewtwo() {
+    const make = (key, styleLabel, types, ability, atk, def, spa, spd, spe, nature, evs, moves) => ({
+        key, label: 'メガミュウツー' + key, styleLabel,
+        form: { name: 'メガミュウツー' + key, types, ability, baseHp: 106, baseAttack: atk, baseDefense: def, baseSpAttack: spa, baseSpDefense: spd, baseSpeed: spe,
+                spriteFront: `https://play.pokemonshowdown.com/sprites/gen5/mewtwo-mega${key.toLowerCase()}.png`,
+                spriteBack: `https://play.pokemonshowdown.com/sprites/gen5-back/mewtwo-mega${key.toLowerCase()}.png` },
+        set: { nature, ai: 'aggressive', attackIv: 31, evs, moves }
+    });
+    const move = (name, type, category, power, accuracy, pp, extra = {}) => ({ name, type, category, power, accuracy, pp, ...extra });
+    const psystrike = move('サイコブレイク', 'エスパー', 'special', 100, 100, 16);
+    const recover = { name: 'じこさいせい', type: 'ノーマル', category: 'status', accuracy: 101, pp: 8 };
+    MEGA_VARIANTS['ミュウツー'] = [
+        make('X', '物理型', ['エスパー','かくとう'], 'ふくつのこころ', 190, 100, 154, 100, 130, 'ようき', { hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32 },
+            [move('インファイト', 'かくとう', 'physical', 120, 100, 8, { isContact: true }), move('しねんのずつき', 'エスパー', 'physical', 80, 90, 24, { isContact: true }), move('れいとうパンチ', 'こおり', 'physical', 75, 100, 24, { isContact: true }), recover]),
+        make('Y', '特殊型', ['エスパー'], 'ふみん', 150, 70, 194, 120, 140, 'おくびょう', { hp: 2, atk: 0, def: 0, spa: 32, spd: 0, spe: 32 },
+            [psystrike, move('はどうだん', 'かくとう', 'special', 80, 101, 32), move('れいとうビーム', 'こおり', 'special', 90, 100, 16), recover])
+    ];
+    MEGA_DATA['ミュウツー'] = { stone: 'メガストーン', form: MEGA_VARIANTS['ミュウツー'][0].form };
+})();
+
 MEGA_VARIANTS["ライチュウ"] = [
     {
         key: "X", label: "メガライチュウX", styleLabel: "物理型",
@@ -8552,8 +8578,12 @@ function buildMegaStatBlockHtml(f) {
 // メガ進化できるポケモン（型が1種類のもの）のメガ後の種族値
 function buildMegaInfoHtml(p) {
     const m = (typeof MEGA_DATA !== 'undefined') && MEGA_DATA[p.name];
-    if (!m || getMegaVariantList(p.name)) return '';
-    return [m.form, m.ashForm && m.ashForm.form].filter(Boolean).map(buildMegaStatBlockHtml).join('');
+    const itemForms = Object.entries(LEGEND_ITEMS)
+        .filter(([, v]) => v[0] === p.name && v[2]?.id)
+        .map(([item, v]) => buildMegaStatBlockHtml({ ...p, ...v[2], name: `${p.name}（${item}）` }));
+    if (!m || getMegaVariantList(p.name)) return itemForms.join('');
+    return itemForms.join('') + [m.form, m.ashForm && m.ashForm.form].filter(Boolean)
+        .map(f => buildMegaStatBlockHtml({ ...f, baseHp: f.baseHp ?? p.baseHp })).join('');   // HPが変わらない姿は元の値を使う
 }
 // ポケモン選択時のカーソルツールチップ。メガが2種類いるポケモンは型を2つ並べて表示する。
 function buildSelectionTooltipHtml(p) {
@@ -9243,6 +9273,7 @@ function getShownName(pokemon){
     }
 
     function showTeamPreview(difficultyKey) {
+        greninjaAbility = null;
         // ランダム選出：相手の6匹との相性を見て、CPUと同じ方法でテラスタイプを決める（表示前に確定）
         if (autoPlayerTera && !onlineMode && teraRuleEnabled && pendingDifficultyLevel !== 'easy' && window.AI_V12?.chooseTeraTypes) {
             try {
@@ -9448,7 +9479,30 @@ function getShownName(pokemon){
         return scored.slice(0, 3).map(x => x.i);
     }
 
+    let greninjaAbility = null;   // 対戦ごとに選び直す
+    function askGreninjaAbility(done) {
+        if (document.getElementById('greninja-ability-chooser')) return;
+        const wrap = document.createElement('div');
+        wrap.id = 'greninja-ability-chooser';
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;';
+        const box = document.createElement('div');
+        box.style.cssText = 'background:#fff;color:#111;border:3px solid #1f2937;border-radius:10px;padding:16px;display:grid;gap:10px;width:min(340px,100%);text-align:center;';
+        box.innerHTML = '<p style="font-weight:800;">ゲッコウガのとくせいを選んでください</p>';
+        for (const name of ['へんげんじざい', 'きずなへんげ']) {
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.textContent = name; btn.className = 'btn-primary border-2 border-gray-800 font-bold py-2 px-4 rounded';
+            btn.onclick = () => { greninjaAbility = name; wrap.remove(); done(); };
+            box.appendChild(btn);
+        }
+        wrap.appendChild(box); document.body.appendChild(wrap);
+    }
+
     function confirmTeamPreview() {
+        if (!greninjaAbility && !onlineMode && tpSelected.length === 3 && tpSelected.some(i => pokemonBaseData[selectedPlayerKeys[i]]?.name === 'ゲッコウガ')) {
+            stopTeamPreviewTimer();
+            askGreninjaAbility(confirmTeamPreview);
+            return;
+        }
         if (typeof selectionTooltip !== 'undefined' && selectionTooltip) selectionTooltip.style.display = 'none';
         if (tpSelected.length !== 3) return;
         stopTeamPreviewTimer();
@@ -10726,6 +10780,9 @@ function determineOpponentItem(pokemon) {
     
     async function startBattleSequence() {
         disableMoves();
+    if (!onlineMode && greninjaAbility) {
+        for (const mon of playerTeam) if (mon.name === 'ゲッコウガ') mon.ability = greninjaAbility;
+    }
         await handleAbilityEffectsOnEntry("both");
         await showMessage(
     `${getShownName(playerPokemon)} は どうする？`,
