@@ -1390,8 +1390,9 @@ body.smartphone-mode #opponent-item-selection-grid .item-card p.text-xs { font-s
                       <option value="0">パーティー1</option><option value="1">パーティー2</option><option value="2">パーティー3</option><option value="3">パーティー4</option><option value="4">パーティー5</option><option value="5">パーティー6</option>
                     </select>
                     <div style="display:flex;gap:6px;margin-bottom:12px;">
-                      <input id="party-name-input" type="text" maxlength="12" placeholder="パーティー名（12文字まで）" aria-label="パーティー名" style="flex:1;min-width:0;padding:9px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;">
+                      <input id="party-name-input" type="text" maxlength="20" placeholder="パーティー名（20文字まで）" aria-label="パーティー名" style="flex:1;min-width:0;padding:9px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;">
                       <button id="party-name-save-button" type="button" class="btn-neutral border-2 border-gray-800 font-bold py-2 px-3 rounded" style="flex:none;">名前を変更</button>
+                      <button id="party-reset-button" type="button" class="btn-neutral border-2 border-gray-800 font-bold py-2 px-3 rounded" style="flex:none;">リセット</button>
                     </div>
                     <div id="party-register-slots" style="display:grid;gap:10px;"></div>
                     <style>
@@ -3707,7 +3708,7 @@ document.getElementById("reset-no-button");
         }
     }
 
-    const PARTY_NAME_MAX = 12;
+    const PARTY_NAME_MAX = 20;
     function readSavedPartyNames() {
         const names = Array(PARTY_SLOT_COUNT).fill('');
         try {
@@ -4110,7 +4111,7 @@ document.getElementById("reset-no-button");
             pokemonSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
             itemSelect.addEventListener('change', () => { updateSlotImages(); refreshPartyDuplicates(); });
             shinyCheck.addEventListener('change', () => updateSlotImages());
-            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,itemSelect,variantRow,extraRow,infoBox);
+            row.append(label,pokemonImageBox,pokemonCell,itemImageBox,addItemSearch(itemSelect),variantRow,extraRow,infoBox);
             partyRegisterSlots.appendChild(row);
             partyRegisterSelects.push({pokemonSelect,itemSelect,variantSelect,teraSelect,shinyCheck});
             updateSlotImages();
@@ -4176,6 +4177,39 @@ document.getElementById("reset-no-button");
         refreshPartyNameOptions();
         updateUseRegisteredPartyButton();
     });
+    // 使わなくなったパーティーを消す（選んでいる枠だけ）
+    document.getElementById('party-reset-button')?.addEventListener('click', () => {
+        const parties = readSavedParties(), names = readSavedPartyNames();
+        if (!parties[editingPartyIndex] && !names[editingPartyIndex]) { renderPartyRegisterSlots(); partyRegisterStatus.textContent = 'この枠は未登録です。'; return; }
+        if (!window.confirm('「' + getPartyName(editingPartyIndex) + '」を削除しますか？元に戻せません。')) return;
+        parties[editingPartyIndex] = null;
+        names[editingPartyIndex] = '';
+        if (!saveParties(parties, names)) { partyRegisterStatus.textContent = '削除できませんでした。ブラウザの保存領域を確認してください。'; return; }
+        renderPartyRegisterSlots();
+        refreshPartyNameOptions();
+        updateUseRegisteredPartyButton();
+        partyRegisterStatus.textContent = 'パーティーをリセットしました。';
+    });
+    // 持ち物の名前検索（ひらがな・カタカナはどちらでも一致）
+    function addItemSearch(select) {
+        const norm = t => t.normalize('NFKC').replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).toLowerCase();
+        const all = Array.from(select.options);
+        const box = document.createElement('div');
+        box.style.cssText = 'min-width:0;display:flex;flex-direction:column;gap:4px;';
+        const input = document.createElement('input');
+        input.type = 'search'; input.placeholder = '持ち物を検索'; input.setAttribute('aria-label', '持ち物を検索');
+        input.style.cssText = 'min-width:0;width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;background:white;color:#111;font-size:16px;';
+        input.addEventListener('input', () => {
+            const q = norm(input.value.trim()), current = select.value;
+            const hits = all.filter(o => !o.value || o.value === current || norm(o.value).includes(q));
+            select.replaceChildren(...hits);
+            select.value = current;
+            all[0].textContent = q && !hits.some(o => o.value && norm(o.value).includes(q)) ? '見つかりません' : '持ち物を選択';
+            refreshPartyDuplicates();
+        });
+        box.append(input, select);
+        return box;
+    }
     // 名前だけ変更（登録済みの中身はそのまま）
     partyNameSaveButton?.addEventListener('click', () => {
         const names = readSavedPartyNames();
@@ -9221,7 +9255,7 @@ function getShownName(pokemon){
                 const types = window.AI_V12.chooseTeraTypes(selectedPlayerKeys, selectedPlayerItemNames, selectedOpponentKeys, selectedOpponentItemNames, pendingDifficultyLevel);
                 if (Array.isArray(types) && types.length === selectedPlayerKeys.length && types.every(t => TERA_TYPES.includes(t))) {
                     selectedPlayerTeraTypes = selectedPlayerKeys.map((key, i) =>
-                        getOgerponFixedTeraType(pokemonBaseData[key], selectedPlayerItemNames[i]) || types[i]);
+                        getOgerponFixedTeraType(pokemonBaseData[key], selectedPlayerItemNames[i]) || curateTera(key, types[i]));
                 }
             } catch (e) { console.warn('[AI V12] tera type select failed', e); }
         }
@@ -9471,6 +9505,7 @@ function getShownName(pokemon){
         if (teraRuleEnabled && pendingDifficultyLevel !== 'easy' && window.AI_V12 && typeof window.AI_V12.chooseTeraTypes === 'function') {
             try {
                 v12TeraTypes = window.AI_V12.chooseTeraTypes(selectedOpponentKeys, selectedOpponentItemNames, selectedPlayerKeys, selectedPlayerItemNames, pendingDifficultyLevel);
+                v12TeraTypes = v12TeraTypes?.map((t, i) => curateTera(selectedOpponentKeys[i], t));
                 if (!Array.isArray(v12TeraTypes) || v12TeraTypes.length !== selectedOpponentKeys.length || v12TeraTypes.some(t => !TERA_TYPES.includes(t))) v12TeraTypes = null;
             } catch (e) { console.warn('[AI V12] tera type select failed', e); v12TeraTypes = null; }
         }
@@ -9665,7 +9700,8 @@ function selectRandomPlayerPokemon() {
     updatePokemonSelectionPreview('player');
 
     // 持ち物とテラスタイプは、CPUと同じ基準で自動で決める
-    selectedPlayerItemNames = selectedPlayerKeys.map(key => determineOpponentItem(pokemonBaseData[key]));
+    const usedPlayerItems = new Set();
+    selectedPlayerItemNames = selectedPlayerKeys.map(key => pickTeamItem(pokemonBaseData[key], usedPlayerItems));
     currentPlayerItemIndex = getPickCount();
 
     selectedPlayerMegaVariants = {};
@@ -10233,7 +10269,50 @@ function handleOpponentItemSelect(itemName) {
     //  (a) 自分の技に含まれるタイプ
     //  (b) 元タイプの弱点(等倍超え)の攻撃をすべて「いまひとつ」か「効果なし」にできるタイプ
     // のどちらかからランダムに選ぶ。候補が空なら元の1つ目のタイプ。
+    // ポケモンごとのテラスタイプ候補（弱点消し・タイプ一致の火力強化を基準に選定）
+    const TERA_POOL = `フシギバナ:水鋼妖|リザードン:地竜草|カメックス:草鋼妖|ライチュウ:氷草飛|ニドキング:毒地水|キュウコン:水鋼超|ウインディ:普草妖|ガラルヤドラン:水悪鋼|ゲンガー:霊妖悪
+ガルーラ:普霊毒|スターミー:水超妖|ギャラドス:飛地鋼|メタモン:霊鋼妖|サンダース:電氷妖|カビゴン:霊毒妖|サンダー:鋼水妖|カイリュー:普鋼飛|メガニウム:鋼水毒
+マリルリ:水鋼妖|ブラッキー:毒妖水|ヤドキング:水妖悪|ハッサム:虫鋼水|ヘラクロス:闘虫霊|エアームド:水妖竜|キングドラ:水竜鋼|ポリゴン2:霊毒妖|ハピナス:霊毒妖
+エンテイ:普妖草|バンギラス:霊妖飛|バシャーモ:炎闘飛|ラグラージ:鋼水毒|ペリッパー:地草鋼|キノガッサ:水毒鋼|ハリテヤマ:闘悪鋼|ヤミラミ:鋼妖毒|クチート:悪妖鋼
+ボスゴドラ:闘飛妖|コータス:草妖水|ザングース:普霊悪|ミロカロス:鋼妖草|カクレオン:普霊妖|オニゴーリ:霊水毒|ボーマンダ:鋼飛地|メタグロス:鋼水妖|レジアイス:水毒妖
+ラティアス:鋼妖水|ラティオス:鋼超竜|ゴウカザル:炎闘悪|エンペルト:草飛水|ムクホーク:飛普闘|トリデプス:闘水妖|ガブリアス:鋼地炎|ルカリオ:闘鋼普|カバルドン:水飛妖
+ユキノオー:水鋼炎|ジバコイル:飛水電|トゲキッス:水鋼炎|グライオン:水毒普|ポリゴンZ:普霊妖|水ロトム:鋼妖悪|ヒートロトム:水妖鋼|ヒスイダイケンキ:悪水毒|ドリュウズ:飛水草
+ローブシン:闘悪鋼|エルフーン:鋼毒霊|ドレディア:草炎闘|ワルビアル:地悪妖|ゾロアーク:悪毒霊|ママンボウ:鋼毒妖|ナットレイ:水飛妖|サザンドラ:鋼妖悪|ウルガモス:地草水
+ゲッコウガ:水悪毒|フラエッテ(永遠):鋼地妖|ギルガルド:鋼霊普|ニンフィア:鋼炎毒|ジュナイパー:霊鋼水|ガオガエン:水草妖|アシレーヌ:鋼草毒|ドヒドイデ:鋼草妖
+グソクムシャ:水鋼虫|ミミッキュ:霊妖水|ゴリランダー:草炎毒|エースバーン:炎飛悪|アーマーガア:水飛妖|サダイジャ:水鋼竜|オーロンゲ:毒鋼水|イエッサン♂:妖普超
+水ウーラオス:水鋼毒|悪ウーラオス:悪毒妖|ガチグマ:普霊|暁ガチグマ:地毒水|イダイトウ♂:水霊普|オオニューラ:闘悪飛|マスカーニャ:悪草毒|ラウドボーン:水妖草
+イッカネズミ:普霊鋼|オリーヴァ:水毒鋼|キョジオーン:水霊竜|ヘイラッシャ:鋼妖草|ドドゲザン:悪飛炎|サーフゴー:鋼水飛|カミツオロチ:炎鋼毒|ドラパルト:竜霊鋼
+ヒードラン:草飛妖|クレセリア:毒妖鋼|コバルオン:闘水鋼|テラキオン:岩闘鋼|ビリジオン:草炎毒|霊トルネロス:鋼飛悪|霊ボルトロス:電飛氷|化ランドロス:地飛水|霊ランドロス:水飛鋼
+カプ・コケコ:電飛妖|カプ・テテフ:超妖炎|カプ・ブルル:草炎鋼|カプ・レヒレ:鋼水炎|マッシブーン:闘地鋼|フェローチェ:虫闘氷|テッカグヤ:水毒妖|カミツルギ:鋼闘悪|ゼラオラ:電氷草
+レジエレキ:電氷|ブリザポス:水鋼闘|ハバタクカミ:妖鋼炎|テツノツツミ:氷水霊|テツノカイナ:草飛水|テツノドクガ:草地水|パオジアン:悪氷霊|ディンルー:水毒妖|イーユイ:炎霊妖
+トドロクツキ:鋼飛悪|テツノブジン:闘妖鋼|ウネルミナモ:水草妖|タケルライコ:電妖飛|テツノカシラ:水草炎|ブリジュラス:飛妖電
+ミュウツー:超闘炎|ルギア:鋼妖普|ホウオウ:草普妖|レックウザ:普飛鋼|レシラム:炎妖鋼|ゼクロム:電鋼草|イベルタル:悪毒妖|ムゲンダイナ:飛水妖|黒馬バドレックス:霊悪妖
+白馬バドレックス:水炎妖|コライドン:炎闘鋼|ミライドン:電妖飛|ネクロズマ:鋼水妖|キュレム:地鋼氷|ブラックキュレム:地氷電|ホワイトキュレム:地炎氷|アタックデオキシス:超霊闘
+カイオーガ:水電草|グラードン:炎地草|ディアルガ:飛炎鋼|パルキア:水妖鋼|ギラティナ:妖普霊|ゼルネアス:妖鋼炎|ソルガレオ:水妖炎|ルナアーラ:妖悪霊|ザシアン:妖鋼地
+ザマゼンタ:闘竜鋼|日食ネクロズマ:鋼超地|月食ネクロズマ:悪超妖|マーシャドー:霊闘悪`;
+    const TERA_CHAR = { 普:'ノーマル', 炎:'ほのお', 水:'みず', 電:'でんき', 草:'くさ', 氷:'こおり', 闘:'かくとう', 毒:'どく', 地:'じめん', 飛:'ひこう', 超:'エスパー', 虫:'むし', 岩:'いわ', 霊:'ゴースト', 竜:'ドラゴン', 悪:'あく', 鋼:'はがね', 妖:'フェアリー' };
+    function teraPool(key) {
+        const name = pokemonBaseData[key]?.name;
+        const entry = TERA_POOL.split(/[|\n]/).find(e => e.split(':')[0] === name);
+        return entry ? [...entry.split(':')[1]].map(c => TERA_CHAR[c]) : null;
+    }
+    // 相性判定で選んだタイプが候補の外なら、候補から選び直す
+    function curateTera(key, type) {
+        const list = teraPool(key);
+        return !list || list.includes(type) ? type : list[Math.floor(Math.random() * list.length)];
+    }
+    // 同じチームで持ち物がかぶらないように抽選する（メガストーンは重複可）
+    function pickTeamItem(pokemon, used) {
+        let item = determineOpponentItem(pokemon);
+        for (let i = 0; i < 40 && item !== 'メガストーン' && used.has(item); i++) item = determineOpponentItem(pokemon);
+        // 候補が1つしかないポケモン同士がかぶったときは、汎用の持ち物に替える
+        if (item !== 'メガストーン' && used.has(item)) item = ['オボンの実','ラムのみ','いのちのたま','きあいのタスキ','たべのこし','ゴツゴツメット'].find(n => !used.has(n)) || item;
+        used.add(item);
+        return item;
+    }
     function pickOpponentTeraType(key) {
+        const curated = teraPool(key);
+        if (curated) return curated[Math.floor(Math.random() * curated.length)];
         const data = pokemonBaseData[key] || {};
         const origTypes = Array.isArray(data.types) ? data.types : [data.types].filter(Boolean);
         const candidates = new Set();
@@ -10450,13 +10529,12 @@ function startGame(difficultyLevel) {
         return pokemon;
     });
 
+    const usedOpponentItems = new Set(selectedOpponentItemNames.filter(n => n && n !== 'random'));
     opponentTeam = selectedOpponentKeys.map((key, index) => {
 
         const itemName =
             selectedOpponentItemNames[index] === 'random'
-                ? determineOpponentItem(
-                    pokemonBaseData[key]
-                )
+                ? pickTeamItem(pokemonBaseData[key], usedOpponentItems)
                 : selectedOpponentItemNames[index];
 
         let opponentBaseData = customOriginalPokemonBaseData[key] || pokemonBaseData[key];
@@ -10603,7 +10681,7 @@ safeSessionStorage.setItem(
 function determineOpponentItem(pokemon) {
     if (pokemon.name === 'ゼルネアス') return 'パワフルハーブ';
     const own = Object.keys(LEGEND_ITEMS).find(n => !['こころのしずく','カプZ'].includes(n) && ownsLegendItem(n, pokemon.name) && (zRuleEnabled || !(EXCLUSIVE_Z[n] || n === 'ウルトラネクロZ')));
-    if (own) return own;
+    if (own && (!EXCLUSIVE_Z[own]?.[4] || Math.random() < 0.35)) return own;
 
     // ===== 持ち物の候補 =====
     // 方針：効果がはっきりした持ち物だけ。こだわり系・たいきゅうチョッキは変化技を持つと選ばない。
@@ -10634,12 +10712,14 @@ function determineOpponentItem(pokemon) {
 化ランドロス:O T|霊ランドロス:L S H|カプ・コケコ:MG SC O|カプ・テテフ:O T LUM|カプ・ブルル:HB O AV|カプ・レヒレ:L S
 ミュウツー:O LUM T|ルギア:L|ホウオウ:L S|レックウザ:O LUM T|レシラム:O LUM L|ゼクロム:LUM O T|イベルタル:O AV SC|ムゲンダイナ:L SL
 黒馬バドレックス:T O LUM|白馬バドレックス:WP LUM L|コライドン:HB SC AV O|ミライドン:MG SC AV O|ネクロズマ:L WP O|キュレム:L O LUM|ブラックキュレム:LUM WP O|ホワイトキュレム:O SC MG AV
-アタックデオキシス:T WH O`;
+アタックデオキシス:T WH O|ソルガレオ:L LUM WP|ルナアーラ:O L LUM|マーシャドー:T O LUM`;
     const entry = pools.split(/[|\n]/).find(e => e.split(':')[0] === pokemon.name);
     const hasStatus = (pokemon.moves || []).some(m => m.category === 'status');
     let list = entry
         ? entry.split(':')[1].split(' ').map(c => codes[c] || c)
         : ['いのちのたま', 'きあいのタスキ', 'オボンの実', 'たべのこし', 'ラムのみ'];
+    const countOf = c => (pokemon.moves || []).filter(m => m.category === c).length;
+    list = list.filter(n => !(n === 'こだわりハチマキ' && countOf('physical') < 3) && !(n === 'こだわりメガネ' && countOf('special') < 3));
     list = list.filter(n => !(hasStatus && (n.startsWith('こだわり') || n === 'たいきゅうチョッキ')))
                .filter(n => zRuleEnabled || !/Z$/.test(n));
     if (MEGA_DATA[pokemon.name] && megaRuleEnabled) list = [...list, 'メガストーン', 'メガストーン', 'メガストーン'];
@@ -22811,6 +22891,11 @@ function endGame(playerWon) {
 
     function showMessage(text, duration = 1500, messageAlreadyGuestView = false, guestMessageOverride = null) {
     battleLogPush(text);
+    // 能力が変わる処理はたくさんあるので、ここでまとめて表示を合わせる
+    for (const [side, mon] of [['player', playerPokemon], ['opponent', opponentPokemon]]) {
+        const el = document.getElementById(`${side}-stat-display`);
+        if (mon?.statStages && el) updateStatDisplay(mon, el);
+    }
     return new Promise(resolve => {
         messageText.style.display = '';
         // text は常にローカル画面（オーナーならオーナー視点）に表示する。
