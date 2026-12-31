@@ -3737,32 +3737,30 @@ document.getElementById("reset-no-button");
     }
 
     // ===== パーティーの共有コード =====
-    // 16文字（英大文字・英小文字・数字のみ）。6匹分の「ポケモン番号・持ち物番号」を1つの数にして62進数で表す。
-    //   1匹あたり： ポケモン番号(0〜159) × 持ち物コード(0〜111)  ※メガストーンはメガの型も持ち物コードに含める
-    //   最後に確認用の数(0〜1023)をつけて、打ち間違いを見つける。
+    // 16文字（英大文字と数字のみ）。見た目はランダムだが、同じ内容からは同じコードになる（サーバーを使わないため）。
+    //   ポケモン6匹は「組み合わせ」の番号、持ち物は6個の番号にして、確認用の数を付けて全体をかき混ぜる。
+    //   そのため読み込むと、6匹はゲーム内の一覧の順に並ぶ。
     // 番号は pokemonBaseData / items の並び順。新しい項目は必ず「末尾に追加」すること（途中に入れると古いコードがずれる）。
-    // 入りきらない／型が多すぎる場合だけ、長い形式 PBP1:<base64(JSON)> にする（予備）。
     const PARTY_CODE_LEN = 16;
-    const PARTY_CODE_POKE_CAP = 160;
+    const PARTY_CODE_POKE_CAP = 200;
     const PARTY_CODE_ITEM_CAP = 112;
     const PARTY_CODE_MEGA_BASE = 108;     // 108=型の指定なしのメガストーン、109〜111=型の1〜3番目
-    const PARTY_CODE_CHECK_BITS = 1024n;
-    const PARTY_CODE_CHECK_MOD = 1021n;
-    const PARTY_CODE_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-    function partyCodeToBase62(n) {
-        let out = '';
-        while (n > 0n) { out = PARTY_CODE_ALPHABET[Number(n % 62n)] + out; n /= 62n; }
-        return out.padStart(PARTY_CODE_LEN, '0');
+    const PARTY_CODE_CHECK = 47n;
+    const PARTY_CODE_SPACE = 36n ** 16n;
+    const PARTY_CODE_MUL = 3202034522624059733n;   // 36と互いに素
+    const PARTY_CODE_ADD = 7046029254386353131n;
+    function partyCodeInverse(a, m) {
+        let [r0, r1, t0, t1] = [m, a % m, 0n, 1n];
+        while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [t0, t1] = [t1, t0 - q * t1]; }
+        return (t0 + m) % m;
     }
-    function partyCodeFromBase62(text) {
-        let n = 0n;
-        for (const ch of text) {
-            const d = PARTY_CODE_ALPHABET.indexOf(ch);
-            if (d < 0) return null;
-            n = n * 62n + BigInt(d);
-        }
-        return n;
+    function partyCodeChoose(n, k) {
+        if (n < k) return 0n;
+        let out = 1n;
+        for (let i = 1; i <= k; i++) out = out * BigInt(n - k + i) / BigInt(i);
+        return out;
     }
+    const partyCodeCheckOf = data => (data * 31n + data / 1009n + 17n) % PARTY_CODE_CHECK;
     function partyCodeLists() {
         const pokeKeys = Object.keys(pokemonBaseData);
         const itemKeys = Object.keys(items).filter(k => k !== 'メガストーン');
@@ -3772,40 +3770,35 @@ document.getElementById("reset-no-button");
     function encodePartyShareCode(name, party) {
         try {
             const { pokeKeys, itemKeys } = partyCodeLists();
-            const slotRadix = BigInt(PARTY_CODE_POKE_CAP * PARTY_CODE_ITEM_CAP);
-            let n = 0n;
-            for (const slot of party) {
+            const slots = party.map(slot => {
                 const pi = pokeKeys.indexOf(slot.pokemonKey);
-                if (pi < 0) throw new Error('pokemon');
-                let ii;
+                let ii = itemKeys.indexOf(slot.itemName);
                 if (slot.itemName === 'メガストーン') {
                     ii = PARTY_CODE_MEGA_BASE;
                     if (slot.megaVariant) {
-                        const pk = pokemonBaseData[slot.pokemonKey];
-                        const list = pk && getMegaVariantList(pk.name);
+                        const list = getMegaVariantList(pokemonBaseData[slot.pokemonKey]?.name);
                         const idx = list ? list.findIndex(x => x.key === slot.megaVariant) : -1;
-                        if (idx < 0 || idx > 2) throw new Error('variant');
-                        ii = PARTY_CODE_MEGA_BASE + 1 + idx;
+                        if (idx < 0 || idx > 2) return null;
+                        ii += 1 + idx;
                     }
-                } else {
-                    ii = itemKeys.indexOf(slot.itemName);
-                    if (ii < 0) throw new Error('item');
                 }
-                n = n * slotRadix + BigInt(pi * PARTY_CODE_ITEM_CAP + ii);
-            }
-            const code = partyCodeToBase62(n * PARTY_CODE_CHECK_BITS + (n % PARTY_CODE_CHECK_MOD));
-            if (code.length !== PARTY_CODE_LEN) throw new Error('length');
-            return code;
+                return pi < 0 || ii < 0 ? null : { pi, ii };
+            });
+            if (slots.length !== 6 || slots.includes(null) || new Set(slots.map(x => x.pi)).size !== 6) return null;
+            slots.sort((x, y) => x.pi - y.pi);
+            const rank = slots.reduce((sum, x, i) => sum + partyCodeChoose(x.pi, i + 1), 0n);
+            const data = slots.reduce((n, x) => n * BigInt(PARTY_CODE_ITEM_CAP) + BigInt(x.ii), rank);
+            const n = data * PARTY_CODE_CHECK + partyCodeCheckOf(data);
+            const mixed = (n * PARTY_CODE_MUL + PARTY_CODE_ADD) % PARTY_CODE_SPACE;
+            return mixed.toString(36).toUpperCase().padStart(PARTY_CODE_LEN, '0');
         } catch (error) {
-            // 予備：長い形式
-            const payload = { n: name || '', p: party.map(slot => slot.megaVariant ? [slot.pokemonKey, slot.itemName, slot.megaVariant] : [slot.pokemonKey, slot.itemName]) };
-            return 'PBP1:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+            return null;
         }
     }
     function decodePartyShareCode(text) {
         try {
             const raw = String(text || '').trim();
-            // 長い形式（予備）
+            // 以前の長い形式（PBP1:）も読めるようにしておく
             const long = raw.match(/PBP1:([A-Za-z0-9+/=_-]+)/);
             if (long) {
                 const payload = JSON.parse(decodeURIComponent(escape(atob(long[1].replace(/-/g, '+').replace(/_/g, '/')))));
@@ -3817,37 +3810,37 @@ document.getElementById("reset-no-button");
                 });
                 return isValidSavedParty(party) ? { name: String(payload.n || '').slice(0, PARTY_NAME_MAX), party } : null;
             }
-            // 16文字の形式
-            const m = raw.match(new RegExp('(?<![0-9A-Za-z])[0-9A-Za-z]{' + PARTY_CODE_LEN + '}(?![0-9A-Za-z])'));
+            // 16文字の形式（小文字で入力されても読める）
+            const m = raw.toUpperCase().match(/(?<![0-9A-Z])[0-9A-Z]{16}(?![0-9A-Z])/);
             if (!m) return null;
-            const total = partyCodeFromBase62(m[0]);
-            if (total === null) return null;
-            let n = total / PARTY_CODE_CHECK_BITS;
-            if (total % PARTY_CODE_CHECK_BITS !== n % PARTY_CODE_CHECK_MOD) return null;
+            let mixed = 0n;
+            for (const ch of m[0]) mixed = mixed * 36n + BigInt(parseInt(ch, 36));
+            const n = (mixed - PARTY_CODE_ADD + PARTY_CODE_SPACE) * partyCodeInverse(PARTY_CODE_MUL, PARTY_CODE_SPACE) % PARTY_CODE_SPACE;
+            let data = n / PARTY_CODE_CHECK;
+            if (n % PARTY_CODE_CHECK !== partyCodeCheckOf(data)) return null;
             const { pokeKeys, itemKeys } = partyCodeLists();
-            const slotRadix = BigInt(PARTY_CODE_POKE_CAP * PARTY_CODE_ITEM_CAP);
-            const party = [];
-            for (let i = 0; i < 6; i++) {
-                const v = Number(n % slotRadix); n /= slotRadix;
-                const pokemonKey = pokeKeys[Math.floor(v / PARTY_CODE_ITEM_CAP)];
-                const ii = v % PARTY_CODE_ITEM_CAP;
-                if (!pokemonKey) return null;
-                const slot = { pokemonKey };
+            const itemIds = [];
+            for (let i = 0; i < 6; i++) { itemIds.unshift(Number(data % BigInt(PARTY_CODE_ITEM_CAP))); data /= BigInt(PARTY_CODE_ITEM_CAP); }
+            let rank = data;
+            if (rank >= partyCodeChoose(PARTY_CODE_POKE_CAP, 6)) return null;
+            const pokeIds = [];
+            for (let k = 6, v = PARTY_CODE_POKE_CAP - 1; k >= 1; k--, v--) {
+                while (partyCodeChoose(v, k) > rank) v--;
+                rank -= partyCodeChoose(v, k);
+                pokeIds.unshift(v);
+            }
+            const party = pokeIds.map((pi, i) => {
+                const slot = { pokemonKey: pokeKeys[pi] || '', itemName: '' };
+                const ii = itemIds[i];
                 if (ii >= PARTY_CODE_MEGA_BASE) {
                     slot.itemName = 'メガストーン';
                     if (ii > PARTY_CODE_MEGA_BASE) {
-                        const pk = pokemonBaseData[pokemonKey];
-                        const list = pk && getMegaVariantList(pk.name);
-                        if (!list || !list[ii - PARTY_CODE_MEGA_BASE - 1]) return null;
-                        slot.megaVariant = list[ii - PARTY_CODE_MEGA_BASE - 1].key;
+                        const variant = getMegaVariantList(pokemonBaseData[slot.pokemonKey]?.name)?.[ii - PARTY_CODE_MEGA_BASE - 1];
+                        if (!variant) slot.itemName = ''; else slot.megaVariant = variant.key;
                     }
-                } else {
-                    slot.itemName = itemKeys[ii];
-                    if (!slot.itemName) return null;
-                }
-                party.unshift(slot);
-            }
-            if (n !== 0n) return null;
+                } else slot.itemName = itemKeys[ii] || '';
+                return slot;
+            });
             return isValidSavedParty(party) ? { name: '', party } : null;
         } catch (error) {
             return null;
@@ -4229,10 +4222,11 @@ document.getElementById("reset-no-button");
         });
         if (!isValidSavedParty(party)) { partyRegisterStatus.textContent = '共有するには、6匹すべてのポケモンと持ち物を選んでください。'; return; }
         const code = encodePartyShareCode((partyNameInput?.value || '').trim(), party);
+        if (!code) { partyRegisterStatus.textContent = 'コードを作れませんでした。同じポケモンが入っていないか確認してください。'; return; }
         if (partyShareCode) { partyShareCode.value = code; partyShareCode.select(); }
         let copied = false;
         try { await navigator.clipboard.writeText(code); copied = true; } catch (error) { try { copied = document.execCommand('copy'); } catch (e) { copied = false; } }
-        partyRegisterStatus.textContent = copied ? '共有コードをコピーしました（英数字16文字。パーティー名・テラスタイプ・色違いは含まれません）。相手に送って、「コードを読み込む」で使ってもらえます。' : '共有コードを表示しました。枠内の文字列をコピーして送ってください。';
+        partyRegisterStatus.textContent = copied ? '共有コードをコピーしました（英大文字と数字の16文字。パーティー名・テラスタイプ・色違いは含まれません）。相手に送って、「コードを読み込む」で使ってもらえます。' : '共有コードを表示しました。枠内の文字列をコピーして送ってください。';
     });
     // 共有コードを読み込み、フォームに反映する（保存はしない）
     partyShareLoadButton?.addEventListener('click', () => {
