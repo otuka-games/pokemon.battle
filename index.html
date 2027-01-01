@@ -1834,7 +1834,7 @@ class="col-span-1 border-2 border-gray-800 rounded p-1 btn-neutral">
 // 伝説の専用持ち物。[持ち主, 説明, 変化後の姿]
 // 専用Zクリスタル：[使えるポケモン, 元の技, Zワザ名, 威力, タイプ]
 const EXCLUSIVE_Z = {
-    'ガオガエンZ': [['ガオガエン'], 'ダークラリアット', 'ハイパーダーククラッシャー', 180, 'あく'],
+    'ガオガエンZ': [['ガオガエン'], 'DDラリアット', 'ハイパーダーククラッシャー', 180, 'あく'],
     'アシレーヌZ': [['アシレーヌ'], 'うたかたのアリア', 'わだつみのシンフォニア', 195, 'みず'],
     'ジュナイパーZ': [['ジュナイパー'], 'かげぬい', 'シャドーアローズストライク', 180, 'ゴースト'],
     'ミミッキュZ': [['ミミッキュ'], 'じゃれつく', 'ぽかぼかフレンドタイム', 190, 'フェアリー'],
@@ -6779,7 +6779,7 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
     })();
 
     // ===== 専用Zワザの元になる技 =====
-    [['Incineroar','ダークラリアット',85,'あく',3], ['Decidueye','かげぬい',80,'ゴースト',3], ['snorlax','ギガインパクト',150,'ノーマル',1,true]].forEach(([key, name, power, type, slot, recharge]) => {
+    [['Incineroar','DDラリアット',85,'あく',3], ['Decidueye','かげぬい',80,'ゴースト',3], ['snorlax','ギガインパクト',150,'ノーマル',1,true]].forEach(([key, name, power, type, slot, recharge]) => {
         const moves = pokemonBaseData[key]?.moves;
         if (moves && !moves.some(m => m.name === name)) moves[Math.min(slot, moves.length)] = { name, power, type, category: 'physical', accuracy: recharge ? 90 : 100, pp: recharge ? 8 : 16, isContact: true, ...(recharge ? { recharge: true } : {}) };
     });
@@ -6800,7 +6800,7 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
       return sp;
     }
     // 技名の表記を公式表記にそろえたため、保存済みの旧表記も読み替える。
-    const CUSTOM_MOVE_NAME_ALIASES = { 'きのこのほうし':'キノコのほうし', 'たねばくだん':'タネばくだん', 'やどりぎのたね':'やどりぎのタネ', 'ひけんちえなみ':'ひけん・ちえなみ', '\uFF11\uFF10まんボルト':'10まんボルト', '\uFF11\uFF10まんばりき':'10まんばりき' };
+    const CUSTOM_MOVE_NAME_ALIASES = { 'シードボム':'タネばくだん', 'ダークラリアット':'DDラリアット', 'きのこのほうし':'キノコのほうし', 'たねばくだん':'タネばくだん', 'やどりぎのたね':'やどりぎのタネ', 'ひけんちえなみ':'ひけん・ちえなみ', '\uFF11\uFF10まんボルト':'10まんボルト', '\uFF11\uFF10まんばりき':'10まんばりき' };
     function customRenameSavedMoves(moves) {
       return Array.isArray(moves) ? moves.map(m => (m && CUSTOM_MOVE_NAME_ALIASES[m.name]) ? { ...m, name: CUSTOM_MOVE_NAME_ALIASES[m.name] } : m) : moves;
     }
@@ -6992,7 +6992,7 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
       ,'グロウパンチ':{name:'グロウパンチ',power:50,pp: 32,type:'かくとう',category:'physical',accuracy:100,isContact:true,secondary:{chance:100,effect:'stat',stat:'attack',stage:1,self:true}}
       ,'サイコショック':{name:'サイコショック',power:80,pp: 16,type:'エスパー',category:'special',accuracy:100}
       ,'シグナルビーム':{name:'シグナルビーム',power:75,pp: 24,type:'むし',category:'special',accuracy:100,secondary:{chance:10,effect:'confuse'}}
-      ,'シードボム':{name:'シードボム',power:80,pp: 24,type:'くさ',category:'physical',accuracy:100}
+      ,'タネばくだん':{name:'タネばくだん',power:80,pp: 24,type:'くさ',category:'physical',accuracy:100}
       ,'スカイアッパー':{name:'スカイアッパー',power:85,pp: 24,type:'かくとう',category:'physical',accuracy:90,isContact:true}
       ,'ナイトバースト':{name:'ナイトバースト',power:85,pp: 16,type:'あく',category:'special',accuracy:95,secondary:{chance:40,effect:'stat',stat:'spDefense',stage:-1}}
       ,'ドラムアタック':{name:'ドラムアタック',power:80,pp: 16,type:'くさ',category:'physical',accuracy:100,secondary:{chance:100,effect:'stat',stat:'speed',stage:-1}}
@@ -7584,7 +7584,7 @@ DeoxysAttack|アタックデオキシス|deoxys-attack|エスパー|50,180,20,18
             'ほっぺすりすり': { name: 'ほっぺすりすり', power: 20, pp: 32, type: 'でんき', category: 'physical', accuracy: 100, isContact: true, secondary: { chance: 100, effect: 'status', status: 'paralyze' } },
             'みらいよち': { name: 'みらいよち', power: 120, pp: 16, type: 'エスパー', category: 'special', accuracy: 100 },
             'クロスチョップ': { name: 'クロスチョップ', power: 100, pp: 8, type: 'かくとう', category: 'physical', accuracy: 80, isContact: true, critPriority: 1 },
-            'フリーフォール': { name: 'フリーフォール', power: 60, pp: 16, type: 'ひこう', category: 'physical', accuracy: 90, isContact: true },
+            'フリーフォール': { name: 'フリーフォール', power: 60, pp: 16, type: 'ひこう', category: 'physical', accuracy: 100, isContact: true },
             'こおりのキバ': { name: 'こおりのキバ', power: 65, pp: 24, type: 'こおり', category: 'physical', accuracy: 95, isContact: true, secondary: [{ chance: 10, effect: 'status', status: 'freeze' }, { chance: 10, effect: 'flinch' }] }
         };
         const move = (name) => {
@@ -16279,6 +16279,17 @@ async function applyKnockOffEffect(attacker, defender, move, damage, hitSubstitu
             await showMessage(`${getShownName(defender)} には\nあたらなかった！`);
             return false;
         }
+        // 定義に追加効果が書かれていない技を、公式の効果に合わせる
+        const officialEffects = {
+            'げんしのちから': { boostAll: 10 }, 'ぎんいろのかぜ': { boostAll: 10 },
+            'つららおとし': { secondary: { chance: 30, effect: 'flinch' } },
+            'しねんのずつき': { secondary: { chance: 20, effect: 'flinch' } },
+            'れいとうパンチ': { secondary: { chance: 10, effect: 'status', status: 'freeze' } },
+            'れいとうビーム': { secondary: { chance: 10, effect: 'status', status: 'freeze' } },
+            'だくりゅう': { secondary: { chance: 30, effect: 'stat', stat: 'accuracy', stage: -1 } },
+            'インファイト': { self: { stats: [{ stat: 'defense', stage: -1 }, { stat: 'spDefense', stage: -1 }] } }
+        };
+        if (move && officialEffects[move.name] && !move.secondary && !move.self && !move.boostAll) move = { ...move, ...officialEffects[move.name] };
         if (attacker && move && move.name === 'テラバースト') {
             move = { ...move, type: attacker.teraActive ? attacker.teraType : 'ノーマル', category: attacker.attack >= attacker.spAttack ? 'physical' : 'special' };
         }
@@ -18029,6 +18040,11 @@ if (move.category === 'status') {
     let acc = move.accuracy;
     if (attacker.item?.name === 'フォーカスレンズ' && attacker.movesSecond && acc <= 100) acc *= 1.2;
     if (acc === undefined || acc === null) return 101;
+    // 命中率・回避率のランク（かげぶんしん、だくりゅう など）
+    if (acc <= 100) {
+        const stage = Math.max(-6, Math.min(6, (attacker.statStages?.accuracy || 0) - (defender.statStages?.evasion || 0)));
+        acc *= stage >= 0 ? (3 + stage) / 3 : 3 / (3 - stage);
+    }
 
     // けむりだま × げいげきスコープ
     if (
@@ -19153,6 +19169,8 @@ if (!move?.isDynamaxMove) {
                         target.statStages[effect.stat] = nextStage;
 
                         const statName = {
+                            accuracy:'命中率',
+                            evasion:'回避率',
                             attack:'こうげき',
                             defense:'ぼうぎょ',
                             spAttack:'とくこう',
