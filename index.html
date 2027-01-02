@@ -3671,7 +3671,11 @@ document.getElementById("reset-no-button");
         renderHistory();
     }
 
+    let ratedBattle = false;          // レートバトル中かどうか
+    let registeredGmaxPreset = {};    // 登録パーティーで決めたキョダイマックスの有無
     function startBattleFromOpening() {
+        ratedBattle = false;
+        registeredGmaxPreset = {};
         openingScreen.classList.add('hidden');
         openingScreen.style.display = 'none';
 
@@ -4218,6 +4222,10 @@ document.getElementById("reset-no-button");
         const ordinaryItems = party.map(slot => slot.itemName).filter(name => name !== 'メガストーン');
         if (new Set(ordinaryItems).size !== ordinaryItems.length) { partyRegisterStatus.textContent = '持ち物は重複できません（メガストーンを除く）。'; return; }
         const parties = readSavedParties();
+        party.forEach(slot => {
+            const old = parties[editingPartyIndex]?.find(o => o.pokemonKey === slot.pokemonKey);
+            if (typeof old?.gmax === 'boolean') slot.gmax = old.gmax;
+        });
         parties[editingPartyIndex] = party;
         const savedNames = readSavedPartyNames();
         if (partyNameInput) savedNames[editingPartyIndex] = partyNameInput.value.trim().slice(0, PARTY_NAME_MAX);
@@ -4308,6 +4316,8 @@ document.getElementById("reset-no-button");
         // 登録の時点で決めた色違い
         selectedPlayerShinies = {};
         party.forEach(slot => { if (slot.shiny) selectedPlayerShinies[slot.pokemonKey] = true; });
+        registeredGmaxPreset = {};
+        party.forEach(slot => { if (typeof slot.gmax === 'boolean') registeredGmaxPreset[slot.pokemonKey] = slot.gmax; });
         currentPlayerItemIndex = getPickCount();
         autoPlayerTera = false;
         const afterLoadout = () => proceedAfterPlayerLoadout('登録パーティーを送信しました。相手の選出を待っています…');
@@ -4350,8 +4360,8 @@ document.getElementById("reset-no-button");
             const saved = readSavedParties().map((party, i) => ({ party, i })).filter(x => x.party);
             box.replaceChildren(tbEl('h2', '', saved.length ? '使うパーティーをえらぶ' : 'レートバトルにはパーティーが必要です'));
             saved.forEach(({ party, i }) => box.appendChild(tbButton(
-                `${getPartyName(i)}（${party.map(s => pokemonBaseData[s.pokemonKey].name).join('・')}）`, 'tb-choice', () => {
-                    o.remove(); startBattleFromOpening(); updateUseRegisteredPartyButton();
+                getPartyName(i), 'tb-choice', () => {
+                    o.remove(); startBattleFromOpening(); ratedBattle = true; updateUseRegisteredPartyButton();
                     registeredPartySelect.value = String(i); useRegisteredPartyButton.click();
                 })));
             box.append(tbButton('📋 パーティーを組む', 'opening-button btn-secondary', () => { o.remove(); tbOpenBuilder(); }),
@@ -4375,7 +4385,7 @@ document.getElementById("reset-no-button");
             const st = calculateStats(p);
             const evs = p.evs ? { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, ...p.evs }
                 : { hp: 1, atk: p.baseAttack >= p.baseSpAttack ? 32 : 0, def: 0, spa: p.baseSpAttack > p.baseAttack ? 32 : 0, spd: 0, spe: 32 };
-            return { pokemonKey: key, itemName: '', teraType: tbTypes(p)[0], shiny: false, evs,
+            return { pokemonKey: key, itemName: '', teraType: tbTypes(p)[0], shiny: false, gmax: true, evs,
                 nature: natures[p.nature] ? p.nature : (st.nature || Object.keys(natures)[0]), moves: p.moves.map(m => m.name) };
         };
         const load = () => {
@@ -4403,6 +4413,7 @@ document.getElementById("reset-no-button");
                 const p = pokemonBaseData[s.pokemonKey];
                 const out = { pokemonKey: s.pokemonKey, itemName: s.itemName, teraType: getOgerponFixedTeraType(p, s.itemName) || s.teraType };
                 if (s.shiny) out.shiny = true;
+                if (GMAX_DATA[p.id]) out.gmax = s.gmax !== false;
                 if (s.itemName === 'メガストーン' && s.megaVariant) out.megaVariant = s.megaVariant;
                 return out;
             });
@@ -4468,6 +4479,14 @@ document.getElementById("reset-no-button");
                 const shiny = tbEl('label', 'tb-note'), check = tbEl('input'); check.type = 'checkbox'; check.checked = !!s.shiny;
                 check.onchange = () => { s.shiny = check.checked; change(); render(); };
                 shiny.append(check, ' 色違い✨'); left.append(tera, shiny);
+                if (GMAX_DATA[p.id]) {
+                    const g = tbEl('select'); g.setAttribute('aria-label', 'キョダイマックス');
+                    g.add(new Option('キョダイマックスする', '1'));
+                    g.add(new Option('キョダイマックスしない（ふつうのダイマックス）', '0'));
+                    g.value = s.gmax === false ? '0' : '1';
+                    g.onchange = () => { s.gmax = g.value === '1'; change(); };
+                    left.appendChild(g);
+                }
                 const megas = s.itemName === 'メガストーン' && getMegaVariantList(p.name);
                 if (megas) {
                     const v = tbEl('select'); megas.forEach(m => v.add(new Option(m.name || m.key, m.key)));
@@ -10077,7 +10096,7 @@ function getShownName(pokemon){
         }
 
         // ★ CPU戦で、相手の6匹にカミツオロチがいたら、カミツオロチ軸の最強パーティに差し替える
-        if (selectedOpponentKeys.includes('Hydrapple')) {
+        if ((!ratedBattle || currentTrainer) && selectedOpponentKeys.includes('Hydrapple')) {
             selectedOpponentKeys = [...HYDRAPPLE_SUPER_PARTY.keys];
             selectedOpponentItemNames = [...HYDRAPPLE_SUPER_PARTY.items];
         }
@@ -10962,7 +10981,9 @@ function handleOpponentItemSelect(itemName) {
             selectRandomOpponentAndItem();
             return;
         }
-        await askPartyGigantamaxChoices(selectedPlayerKeys);
+        const gmaxPreset = registeredGmaxPreset;
+        registeredGmaxPreset = {};
+        await askPartyGigantamaxChoices(selectedPlayerKeys, gmaxPreset);
         if (onlineMode) {
             onlineLocalItemsReady = true;
             onlineLocalPartySent = true;
@@ -10972,7 +10993,51 @@ function handleOpponentItemSelect(itemName) {
             onlineTryShowPreview();
             return;
         }
+        if (ratedBattle) { startRatedOpponent(); return; }
         showOpponentSelection();
+    }
+
+    // ---- レートバトル：自分のレートに比例した強さの相手を作る ----
+    // 強さ 0（レート1）〜 1（レート2815以上）
+    function ratedStrength() { return Math.max(0, Math.min(1, (rating - 1) / 2814)); }
+    function startRatedOpponent() {
+        // 特殊プレイヤー（トレーナー）は、レートに関係なくランダムバトルと同じ確率で乱入する
+        currentTrainer = null;
+        const roll = Math.random();
+        const trainerIds = Object.keys(TRAINERS);
+        if (roll < TRAINER_ENCOUNTER_TOTAL_RATE) {
+            startTrainerBattle(trainerIds[Math.floor(roll / TRAINER_ENCOUNTER_TOTAL_RATE * trainerIds.length)]);
+            return;
+        }
+        const t = ratedStrength();
+        const power = key => {
+            const p = customOriginalPokemonBaseData[key] || pokemonBaseData[key];
+            return p.baseHp + p.baseDefense + p.baseSpDefense + p.baseSpeed * 0.8
+                + Math.max(p.baseAttack, p.baseSpAttack) * 1.5 + Math.min(p.baseAttack, p.baseSpAttack) * 0.2;
+        };
+        // 弱い順に並べ、レートに応じた位置の一帯から6匹を抽選する
+        const ranked = allowedPokemonKeys().filter(k => k !== 'Ditto' && k !== 'HydrappleSupport')
+            .sort((a, b) => power(a) - power(b));
+        const width = Math.max(18, Math.floor(ranked.length * 0.12));
+        const start = Math.round(t * Math.max(0, ranked.length - width));
+        const pool = ranked.slice(start, start + width);
+        const species = key => pokemonBaseData[key].name.replace(/^(水|ヒート|ブラック|ホワイト|黒馬|白馬|日食|月食|アタック|化|霊|暁|悪|ヒスイ)/, '');
+        const used = new Set(), keys = [];
+        while (keys.length < getPickCount() && pool.length) {
+            const key = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+            if (used.has(species(key))) continue;
+            used.add(species(key));
+            keys.push(key);
+        }
+        // 持ち物：レートが高いほど、そのポケモン向きの持ち物（メガストーンなど）を持つ
+        const simpleItems = ['オボンの実', 'ラムのみ', 'たべのこし', 'ゴツゴツメット', 'じゃくてんほけん', 'たつじんのおび'];
+        selectedOpponentItemNames = keys.map(() => Math.random() < t
+            ? 'random'
+            : simpleItems.splice(Math.floor(Math.random() * simpleItems.length), 1)[0]);
+        selectedOpponentKeys = keys;
+        selectedOpponentMegaVariants = {};
+        opponentSelectionScreen.style.display = 'none';
+        showTeamPreview(rating < 300 ? 'easy' : rating < 1020 ? 'normal' : 'hard');
     }
     // 見せ合いで選んだ3匹（元の6匹中のindex）に対応するテラスタイプだけを残す
     function pickTeraTypesForSelection(allKeys, allTeraTypes, indices) {
@@ -11156,6 +11221,13 @@ function startGame(difficultyLevel) {
             opponentBaseData = applyMegaVariantSet(opponentBaseData, opponentVariantKey);
         }
         opponentBaseData = applyOgerponMaskForm(opponentBaseData, itemName);
+        if (ratedBattle && !onlineMode && !currentTrainer) {
+            const physical = opponentBaseData.baseAttack >= opponentBaseData.baseSpAttack;
+            const full = { hp: 1, atk: physical ? 32 : 0, def: 0, spa: physical ? 0 : 32, spd: 0, spe: 32, ...opponentBaseData.evs };
+            const scale = ratedStrength();
+            opponentBaseData = { ...opponentBaseData,
+                evs: Object.fromEntries(Object.entries(full).map(([k, v]) => [k, Math.round((Number(v) || 0) * scale)])) };
+        }
         const pokemon = createPokemonInstance(opponentBaseData);
         pokemon.megaVariant = opponentVariantKey;
 
@@ -11869,8 +11941,8 @@ function askGigantamaxChoice(pokemon, opts = {}) {
 }
 
 // パーティ作成・選出時：キョダイマックスできるポケモンごとに、キョダイマックスするかを先に決めておく。
-async function askPartyGigantamaxChoices(keys) {
-    selectedPlayerGmax = {};
+async function askPartyGigantamaxChoices(keys, preset = {}) {
+    selectedPlayerGmax = { ...preset };
     if (!dynamaxRuleEnabled) return;
     for (const key of (keys || [])) {
         if (key in selectedPlayerGmax) continue;
