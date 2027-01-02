@@ -4459,7 +4459,7 @@ document.getElementById("reset-no-button");
             team.forEach((t, i) => {
                 const q = pokemonBaseData[t.pokemonKey];
                 const b = tbButton('', 'tb-tab' + (i === slot ? ' on' : ''), () => { slot = i; field = t.pokemonKey ? 'stats' : 'pokemon'; render(); });
-                if (q) { const img = tbEl('img'); img.src = getSpriteUrl({ id: q.id }); img.alt = ''; b.appendChild(img); }
+                if (q) { const img = tbEl('img'); img.alt = ''; b.appendChild(img); setPokemonSprite(img, { id: q.id, isShiny: t.shiny, _shinySoundPlayed: true }, false); }
                 b.appendChild(tbEl('span', '', q ? q.name : `${i + 1}匹目 ＋`));
                 tabs.appendChild(b);
             });
@@ -8164,9 +8164,9 @@ const customOriginalPokemonBaseData = JSON.parse(JSON.stringify(pokemonBaseData)
         iris:  { name: 'アイリス', iconDex: 612, keys: [], items: [] },  // VS画面：オノノクス
         karne: { name: 'カルネ',   iconDex: 282, keys: [], items: [] },  // VS画面：サーナイト
         kukui: { name: 'ククイ博士', iconDex: 745, keys: [], items: [],   // VS画面：ルガルガン（たそがれのすがた）
-                 iconUrl: 'https://play.pokemonshowdown.com/sprites/gen5/lycanroc-dusk.png' },
+                 iconUrl: 'https://play.pokemonshowdown.com/sprites/ani/lycanroc-dusk.gif' },
         dande: { name: 'ダンデ',   iconDex: 6,   keys: [], items: [], gmaxId: 'charizard',   // VS画面：キョダイマックスリザードン
-                 iconUrl: 'https://play.pokemonshowdown.com/sprites/gen5/charizard-gmax.png' },
+                 iconUrl: 'https://play.pokemonshowdown.com/sprites/ani/charizard-gmax.gif' },
         omodaka: { name: 'オモダカ', iconDex: 970, keys: [], items: [] }   // VS画面：キラフロル
     };
     let currentTrainer = null;
@@ -9272,13 +9272,15 @@ function openMegaVariantChooser(pokemonKey, onChoose) {
         btn.className = 'variant-chooser-btn';
         btn.style.cssText = 'text-align:left;background:#f8fafc;color:#111;border:3px solid #334155;border-radius:8px;padding:10px;cursor:pointer;font-size:.74rem;line-height:1.6;';
         const img = document.createElement('img');
-        img.src = f.spriteFront; img.alt = f.name;
+        img.alt = f.name;
         img.style.cssText = 'display:block;margin:0 auto 6px;height:80px;object-fit:contain;image-rendering:pixelated;';
-        img.onerror = () => {
-            const alt = String(f.spriteFront).replace(/-megaz\.gif$/, '-mega.gif');
-            if (alt !== img.src && alt !== f.spriteFront) { img.onerror = () => { img.style.display = 'none'; }; img.src = alt; }
-            else img.style.display = 'none';
-        };
+        // 動くGIFを順に試し、どれも無いときだけ元の画像を出す
+        const megaSlug = String(f.spriteFront).match(/\/([^/?#]+)\.(?:gif|png|webp)$/i)?.[1] || '';
+        const megaUrls = /^\d/.test(megaSlug) ? [] : [`https://play.pokemonshowdown.com/sprites/ani/${megaSlug.replace(/-megaz$/, '-mega')}.gif`];
+        megaUrls.push(f.spriteFront);
+        let megaTry = 0;
+        img.onerror = () => { if (++megaTry < megaUrls.length) img.src = megaUrls[megaTry]; else img.style.display = 'none'; };
+        img.src = megaUrls[0];
         const head = document.createElement('div');
         head.style.cssText = 'font-weight:700;font-size:.85rem;text-align:center;';
         head.textContent = `${f.name}（${v.styleLabel}）`;
@@ -12609,6 +12611,17 @@ btn.onmouseout = () => {
 
     // PokeAPIの第5世代BWアニメーションGIF。従来のドット絵と同じテイスト。
     const gen5AnimatedSpriteCache = new Map();
+    // Showdown の GIF のファイル名（メガ・ばけのかわ・フォルム違いに対応）
+    function showdownSlug(pokemon, id) {
+        const form = pokemon.megaEvolved && pokemon.megaSpriteFront ? pokemon.megaSpriteFront
+            : pokemon.disguiseBroken && pokemon.bustedSpriteFront ? pokemon.bustedSpriteFront : '';
+        const file = String(form).match(/\/([^/?#]+)\.(?:gif|png|webp)(?:[?#].*)?$/i)?.[1];
+        // serebii の画像は図鑑番号の名前なので、ファイル名には使えない
+        if (file && !/^\d/.test(file)) return file.toLowerCase().replace(/-mega-([xyz])$/, '-mega$1');
+        if (pokemon.megaEvolved) return `${id}-mega`;
+        if (id === 'aegislash' && pokemon.form === 'blade') return 'aegislash-blade';
+        return id.replace(/^(tapu|porygon|iron|walking)-/, '$1');
+    }
     async function setPokemonSprite(img, pokemon, back = false) {
         if (!img || !pokemon) return;
         const id = String(pokemon.id || '').toLowerCase();
@@ -12620,22 +12633,6 @@ btn.onmouseout = () => {
         // 男性フォームのファイル名は indeedee.gif（女性フォームは indeedee-f.gif）。
         // 第9世代のポケモンはPokeAPIにBWアニメGIFが無いため、Showdownの第5世代風アニメGIF(gen5ani)を使う。
         // 無い場合はonerrorで第5世代の静止ドット絵に戻る。
-        const showdownGen5AniIds = ['indeedee', 'maushold', 'sinistcha', 'grimmsnarl'];
-        if (showdownGen5AniIds.includes(id) && !pokemon.megaEvolved) {
-            const staticFallback = img.src;
-            // 通常のShowdown GIFではなく、第5世代風ドット絵アニメーションを使用する。
-            const aniFolder = back
-                ? (pokemon.isShiny ? 'gen5ani-back-shiny' : 'gen5ani-back')
-                : (pokemon.isShiny ? 'gen5ani-shiny' : 'gen5ani');
-            img.onerror = () => {
-                if (img.dataset.spriteRequestToken === token) {
-                    img.onerror = null;
-                    img.src = staticFallback;
-                }
-            };
-            img.src = `https://play.pokemonshowdown.com/sprites/${aniFolder}/${id}.gif`;
-            return;
-        }
         // これら5匹も他のポケモンと同じ第5世代の静止ドット絵を維持する。
         // 学習データ取得処理と共通のPokeAPI別名表を使い、ゲーム内IDの表記揺れを統一する。
         let apiId = pokemon.pokeApiId || (typeof customPokeApiSlug === 'function' ? customPokeApiSlug(pokemon) : id);
@@ -12697,13 +12694,14 @@ btn.onmouseout = () => {
             : (pokemon.isShiny ? (animated.front_shiny || animated.front_default) : animated.front_default)));
         const candidates = gif ? [gif] : [];
         // BWのGIFは図鑑No.649まで。以降はShowdownの第5世代風GIF → 通常GIFの順に試す。
-        // （メガなどの特殊な姿はファイル名が異なるため対象外）
-        if (!pokemon.megaEvolved && !pokemon.disguiseBroken && id !== 'aegislash') {
+        {
             const suffix = (back ? '-back' : '') + (pokemon.isShiny ? '-shiny' : '');
+            const slug = showdownSlug(pokemon, id);
             candidates.push(
-                `https://play.pokemonshowdown.com/sprites/gen5ani${suffix}/${id}.gif`,
-                `https://play.pokemonshowdown.com/sprites/ani${suffix}/${id}.gif`
+                `https://play.pokemonshowdown.com/sprites/gen5ani${suffix}/${slug}.gif`,
+                `https://play.pokemonshowdown.com/sprites/ani${suffix}/${slug}.gif`
             );
+            if (data?.id) candidates.push(`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/${back ? 'back/' : ''}${pokemon.isShiny ? 'shiny/' : ''}${data.id}.gif`);
         }
         // ゼルネアスのBW GIFは「716.gif」ではなく「716-active.gif」という名前で置かれている。
         if (id === 'xerneas') {
