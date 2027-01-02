@@ -6796,7 +6796,9 @@ function applyOgerponMaskForm(base, itemName) {
     }
     if (base && base.name === OGERPON_BASE_NAME && OGERPON_MASK_FORMS[itemName]) {
         const f = OGERPON_MASK_FORMS[itemName];
-        return { ...f, evs: { ...f.evs }, moves: JSON.parse(JSON.stringify(f.moves)) };
+        // ツタこんぼうは、お面のタイプ（2つ目のタイプ）になる
+        const moves = JSON.parse(JSON.stringify(f.moves)).map(m => m.name === 'ツタこんぼう' ? { ...m, type: f.types[1] } : m);
+        return { ...f, evs: { ...f.evs }, moves };
     }
     return base;
 }
