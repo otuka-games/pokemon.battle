@@ -221,6 +221,16 @@
 #tb-builder { background:#eef2f7; padding:10px; font-size:13px; }
 #tb-builder > * { max-width:900px; margin-left:auto; margin-right:auto; }
 #tb-builder input, #tb-builder select { min-width:0; padding:7px; border:2px solid #555; border-radius:6px; background:#fff; color:#111; font-size:16px; }
+#tb-share { position:fixed; inset:0; z-index:1950; display:flex; overflow:auto; padding:14px; background:rgba(0,0,0,.65); color:#111; }
+#tb-share .tb-dialog { text-align:left; font-size:13px; }
+#tb-share h2 { text-align:center; font-weight:bold; font-size:16px; }
+.tb-share-sec { display:flex; flex-direction:column; gap:6px; padding:10px; background:#eef2f7; border:2px solid #222; border-radius:8px; }
+.tb-share-sec h3 { font-weight:bold; }
+.tb-code { box-sizing:border-box; width:100%; padding:9px; border:2px solid #555; border-radius:6px; background:#fff; color:#111; font-size:16px; text-align:center; }
+.tb-share-msg { min-height:1.5em; text-align:center; font-weight:bold; color:#b91c1c; }
+.tb-share-msg.ok { color:#15803d; }
+.tb-danger { color:#b91c1c; border-color:#b91c1c; }
+#tb-share button:disabled { opacity:.45; cursor:default; }
 .tb-row { display:flex; flex-wrap:wrap; gap:6px; }
 .tb-status { min-height:1.5em; font-weight:bold; color:#b91c1c; }
 .tb-tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; }
@@ -4443,10 +4453,7 @@ document.getElementById("reset-no-button");
             title.oninput = () => { name = title.value; change(); };
             head.append(tbButton('‹ もどる', 'tb-btn', () => { if (leaveOk()) root.remove(); }), select, title,
                 tbButton('保存する', 'tb-btn tb-primary', save),
-                tbButton('共有コード・削除', 'tb-btn', () => {
-                    if (!leaveOk()) return;
-                    root.remove(); editingPartyIndex = index; renderPartyRegisterSlots(); partyRegisterModal.style.display = 'flex';
-                }));
+                tbButton('共有コード・削除', 'tb-btn', openShare));
 
             const tabs = tbEl('div', 'tb-tabs');
             team.forEach((t, i) => {
@@ -4511,6 +4518,73 @@ document.getElementById("reset-no-button");
             const scroll = root.scrollTop;
             root.replaceChildren(head, tbEl('p', 'tb-status', status), tabs, card, panel);
             root.scrollTop = scroll;
+        }
+
+        // ---- 共有コード・削除（編成画面の上に重ねて開く） ----
+        function openShare() {
+            const o = tbOverlay('tb-share'), box = tbEl('div', 'tb-dialog');
+            o.appendChild(box);
+            o.onclick = e => { if (e.target === o) o.remove(); };
+            const msg = tbEl('p', 'tb-share-msg'); msg.setAttribute('role', 'status');
+            const say = (text, ok) => { msg.textContent = text; msg.classList.toggle('ok', !!ok); };
+            const section = (title, ...children) => {
+                const sec = tbEl('section', 'tb-share-sec');
+                sec.append(tbEl('h3', '', title), ...children);
+                return sec;
+            };
+
+            // 今の編成をコードにする
+            const out = tbEl('input', 'tb-code'); out.readOnly = true; out.setAttribute('aria-label', '自分の共有コード');
+            out.onfocus = () => out.select();
+            const party = team.map(t => {
+                const slot = { pokemonKey: t.pokemonKey, itemName: t.itemName };
+                if (t.itemName === 'メガストーン' && t.megaVariant) slot.megaVariant = t.megaVariant;
+                return slot;
+            });
+            const code = isValidSavedParty(party) ? encodePartyShareCode(name.trim(), party) : null;
+            out.value = code || '';
+            out.placeholder = '6匹と持ち物を選ぶと表示されます';
+            const copy = tbButton('コピーする', 'tb-btn tb-primary', async () => {
+                let copied = false;
+                try { await navigator.clipboard.writeText(code); copied = true; }
+                catch (e) { out.select(); try { copied = document.execCommand('copy'); } catch (err) { copied = false; } }
+                say(copied ? 'コピーしました。' : 'コピーできませんでした。コードを長押しして選んでください。', copied);
+            });
+            copy.disabled = !code;
+
+            // コードを読み込む（保存はしない）
+            const input = tbEl('input', 'tb-code'); input.placeholder = '受け取ったコードを貼り付ける';
+            input.setAttribute('aria-label', '読み込む共有コード'); input.autocomplete = 'off';
+            const read = tbButton('読み込む', 'tb-btn tb-primary', () => {
+                const decoded = decodePartyShareCode(input.value);
+                if (!decoded) return say('コードを読み取れませんでした。そのまま貼り付けてください。');
+                if (!leaveOk()) return;
+                team = decoded.party.map(d => ({ ...newSet(d.pokemonKey), ...d }));
+                if (decoded.name) name = decoded.name;
+                slot = 0; field = 'stats'; dirty = true;
+                status = '読み込みました。残すには「保存する」を押してください。';
+                o.remove(); render();
+            });
+
+            // このパーティーを削除する
+            const saved = !!(readSavedParties()[index] || readSavedPartyNames()[index]);
+            const remove = tbButton(saved ? `「${getPartyName(index)}」を削除する` : 'この枠はまだ保存されていません', 'tb-btn tb-danger', () => {
+                if (!window.confirm(`「${getPartyName(index)}」を削除しますか？元に戻せません。`)) return;
+                const parties = readSavedParties(), names = readSavedPartyNames();
+                parties[index] = null; names[index] = '';
+                if (!saveParties(parties, names)) return say('削除できませんでした。ブラウザの保存領域を確認してください。');
+                updateUseRegisteredPartyButton(); refreshPartyNameOptions();
+                load(); status = '削除しました。';
+                o.remove(); render();
+            });
+            remove.disabled = !saved;
+
+            box.append(tbEl('h2', '', '共有コード・削除'),
+                section('このパーティーを共有する', out, copy,
+                    tbEl('p', 'tb-note', 'ポケモンと持ち物が伝わります。テラスタイプ・技・色違いなどは含まれません。')),
+                section('コードから読み込む', input, read),
+                msg, remove,
+                tbButton('閉じる', 'tb-btn', () => o.remove()));
         }
 
         function renderStats(panel, s, p) {
